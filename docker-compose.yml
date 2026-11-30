@@ -1,5 +1,5 @@
-# Postgres 16 con pgvector para el curso.
-# docker compose up -d  → crea las bases "tienda" (desarrollo) y "tienda_test" (tests).
+# Postgres 16 con pgvector y Redis para el curso.
+# docker compose up -d  → crea las bases "tienda" (desarrollo) y "tienda_test" (tests), y levanta Redis.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -16,6 +16,12 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 5s
       retries: 10
+
+  # Redis para las colas de BullMQ (módulo 6).
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
 
 volumes:
   datos:

@@ -1,8 +1,11 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import type { Queue } from 'bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
 import { Repository } from 'typeorm';
+import { COLA_VECTORIZACION } from '../colas/colas.module';
 import { EmbeddingsService } from '../llm/embeddings.service';
 import { Producto, type Categoria, type Talla } from './producto.entity';
 
@@ -44,6 +47,7 @@ export class ProductosVectorizacion {
   constructor(
     @InjectRepository(Producto) private readonly repo: Repository<Producto>,
     private readonly embeddings: EmbeddingsService,
+    @InjectQueue(COLA_VECTORIZACION) private readonly cola: Queue<{ sku: string }>,
   ) {}
 
   // "proveedor/modelo": si cambia, todas las filas quedan pendientes.
@@ -96,27 +100,41 @@ export class ProductosVectorizacion {
     if (producto) await this.vectorizarYGuardar([producto]);
   }
 
-  // Por ahora, en el mismo proceso y sin reintentos: si falla, el producto queda
-  // pendiente y el próximo backfill lo arregla. En el módulo 6 esto pasa a una cola.
+  // El evento solo encola: la vectorización corre en un worker con reintentos (módulo 6).
+  // - deduplication: tres ediciones seguidas del mismo producto = un solo job.
+  // - keepLastIfActive: si llega una edición mientras el job corre, se agenda otro al terminar.
+  // Si se agotan los reintentos, el producto queda pendiente y el backfill lo arregla.
   @OnEvent(EVENTO_TEXTO_CAMBIADO, { async: true })
   async alCambiarTexto({ sku }: { sku: string }) {
-    try {
-      await this.sincronizar(sku);
-    } catch (error) {
-      this.logger.warn(`No se pudo vectorizar ${sku}; queda pendiente: ${(error as Error).message}`);
-    }
+    await this.cola.add(
+      'sincronizar',
+      { sku },
+      {
+        deduplication: { id: `producto:${sku}`, keepLastIfActive: true },
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 2_000 }, // 2 s, 4 s, 8 s, 16 s
+        removeOnComplete: true,
+        removeOnFail: { age: 7 * 24 * 3600 }, // los fallidos se guardan una semana para revisarlos
+      },
+    );
   }
 
   private async vectorizarYGuardar(productos: Producto[]) {
     const textos = productos.map(textoParaEmbedding);
     const vectores = await this.embeddings.vectorizar(textos); // fuera de la transacción
     await this.repo.manager.transaction(async (tx) => {
-      for (const [i, producto] of productos.entries()) {
-        await tx.update(Producto, producto.sku, {
-          embedding: vectores[i],
-          embeddingHash: hashTexto(textos[i], this.modelo),
-          embeddingModelo: this.modelo,
-        });
+      for (const [i, p] of productos.entries()) {
+        // Escritura optimista: solo si el texto sigue siendo el que se vectorizó.
+        // Si alguien lo editó mientras esperábamos al proveedor, este vector ya no sirve.
+        await tx.update(
+          Producto,
+          { sku: p.sku, nombre: p.nombre, descripcion: p.descripcion, categoria: p.categoria, color: p.color },
+          {
+            embedding: vectores[i],
+            embeddingHash: hashTexto(textos[i], this.modelo),
+            embeddingModelo: this.modelo,
+          },
+        );
       }
     });
   }

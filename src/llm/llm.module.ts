@@ -9,6 +9,7 @@ import { crearEmbeddingsMock } from './embeddings-mock';
 import { EmbeddingsService } from './embeddings.service';
 import { EMBEDDING_MODEL, LLM_MODEL } from './llm.constants';
 import { LlmService } from './llm.service';
+import { UsoService } from './uso.service';
 import { crearModeloMock } from './modelo-mock';
 
 // Elige el modelo según AI_PROVIDER. Cambiar de proveedor = cambiar el .env.
@@ -53,7 +54,8 @@ export function crearModeloEmbeddings(config: ConfigService<Env, true>): Embeddi
     { provide: EMBEDDING_MODEL, inject: [ConfigService], useFactory: crearModeloEmbeddings },
     LlmService,
     EmbeddingsService,
+    UsoService,
   ],
-  exports: [LlmService, EmbeddingsService],
+  exports: [LlmService, EmbeddingsService, UsoService],
 })
 export class LlmModule {}

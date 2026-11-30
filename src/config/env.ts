@@ -14,6 +14,13 @@ export const envSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(3000),
     DATABASE_URL: z.string().url().default(DATABASE_URL_DEV),
+    // Redis para las colas (módulo 6).
+    REDIS_URL: z.string().url().default('redis://localhost:6379'),
+    // Tope de tokens (entrada + salida) por día. Vacío = sin tope.
+    PRESUPUESTO_TOKENS_DIARIO: z.preprocess(
+      (v) => (v === '' ? undefined : v), // "PRESUPUESTO_TOKENS_DIARIO=" vacío en el .env
+      z.coerce.number().int().positive().optional(),
+    ),
     // mock = modelo de prueba local: el proyecto funciona sin API key.
     AI_PROVIDER: z.enum(['mock', 'anthropic', 'openai', 'google']).default('mock'),
     // El id del modelo según tu proveedor, por ejemplo claude-haiku-5-5.

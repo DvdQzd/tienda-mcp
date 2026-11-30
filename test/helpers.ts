@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { LanguageModelV4Content, LanguageModelV4GenerateResult } from '@ai-sdk/provider';
 import type { MockEmbeddingModelV4, MockLanguageModelV4 } from 'ai/test';
+import IORedis from 'ioredis';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
@@ -23,6 +24,11 @@ export async function crearApp(
     vectorizarProductos?: boolean;
   } = {},
 ) {
+  // Colas vacías: ningún job de un test anterior se procesa en este.
+  const redis = new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
+  await redis.flushdb();
+  await redis.quit();
+
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LLM_MODEL)
     .useValue(opciones.modelo ?? crearModeloMock())
@@ -34,7 +40,9 @@ export async function crearApp(
 
   await app
     .get(DataSource)
-    .query('TRUNCATE productos, documentos, fragmentos RESTART IDENTITY CASCADE');
+    .query(
+      'TRUNCATE productos, documentos, fragmentos, conversaciones, mensajes, uso_diario RESTART IDENTITY CASCADE',
+    );
   await app.get(ProductosSeed).sembrar();
   await app.get(DocumentosService).indexarCarpeta();
   if (opciones.vectorizarProductos) await app.get(ProductosVectorizacion).backfill();

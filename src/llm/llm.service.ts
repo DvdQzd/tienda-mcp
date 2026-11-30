@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   generateText,
   NoObjectGeneratedError,
@@ -12,6 +12,7 @@ import {
 } from 'ai';
 import type { z } from 'zod';
 import { LLM_MODEL } from './llm.constants';
+import { UsoService } from './uso.service';
 
 export interface Consulta {
   instrucciones?: string; // el "system prompt"
@@ -32,9 +33,14 @@ export interface Extraccion<S extends z.ZodType> {
 
 export interface Conversacion {
   instrucciones?: string;
-  pregunta: string;
+  // Una pregunta suelta, o la conversación completa (memoria) terminando en la pregunta.
+  pregunta?: string;
+  mensajes?: ModelMessage[];
   herramientas: ToolSet;
   maxPasos?: number; // límite de vueltas modelo → herramienta → modelo
+  timeoutMs?: number; // tiempo máximo de toda la conversación
+  abortSignal?: AbortSignal;
+  alTerminarPaso?: (pasos: PasoHerramienta[]) => void | Promise<void>; // para reportar progreso
 }
 
 export interface PasoHerramienta {
@@ -46,6 +52,7 @@ export interface PasoHerramienta {
 export interface RespuestaConHerramientas extends Respuesta {
   completa: boolean; // false si se cortó por el límite de pasos
   pasos: PasoHerramienta[];
+  mensajesNuevos: ModelMessage[]; // lo que hay que guardar en la memoria
 }
 
 // El modelo respondió, pero ni corrigiendo cumplió el formato.
@@ -65,9 +72,14 @@ export class ExtraccionFallidaError extends Error {
 export class LlmService {
   private readonly logger = new Logger(LlmService.name);
 
-  constructor(@Inject(LLM_MODEL) private readonly modelo: LanguageModel) {}
+  // UsoService es opcional para poder probar LlmService solo, sin base de datos.
+  constructor(
+    @Inject(LLM_MODEL) private readonly modelo: LanguageModel,
+    @Optional() private readonly uso?: UsoService,
+  ) {}
 
   async generar({ instrucciones, pregunta }: Consulta): Promise<Respuesta> {
+    await this.uso?.verificar();
     const resultado = await generateText({
       model: this.modelo,
       instructions: instrucciones,
@@ -75,12 +87,14 @@ export class LlmService {
       maxRetries: 2,
       timeout: 30_000,
     });
+    await this.uso?.registrar(resultado.usage);
     return { texto: resultado.text, uso: resumirUso(resultado.usage) };
   }
 
   // Devuelve el resultado en streaming: el controlador decide cómo enviarlo.
   // abortSignal corta la llamada al proveedor si el cliente se desconecta (y deja de costar).
-  transmitir({ instrucciones, pregunta }: Consulta, abortSignal?: AbortSignal) {
+  async transmitir({ instrucciones, pregunta }: Consulta, abortSignal?: AbortSignal) {
+    await this.uso?.verificar();
     return streamText({
       model: this.modelo,
       instructions: instrucciones,
@@ -88,6 +102,9 @@ export class LlmService {
       maxRetries: 2,
       timeout: 60_000,
       abortSignal,
+      onEnd: async ({ totalUsage }) => {
+        await this.uso?.registrar(totalUsage);
+      },
     });
   }
 
@@ -96,33 +113,43 @@ export class LlmService {
   async conversar({
     instrucciones,
     pregunta,
+    mensajes,
     herramientas,
     maxPasos = 5,
+    timeoutMs = 60_000,
+    abortSignal,
+    alTerminarPaso,
   }: Conversacion): Promise<RespuestaConHerramientas> {
+    await this.uso?.verificar();
+    const pasos: PasoHerramienta[] = [];
     const resultado = await generateText({
       model: this.modelo,
       instructions: instrucciones,
-      prompt: pregunta,
+      messages: mensajes ?? [{ role: 'user', content: pregunta ?? '' }],
       tools: herramientas,
       stopWhen: stepCountIs(maxPasos),
       maxRetries: 2,
-      timeout: 60_000,
+      timeout: timeoutMs,
+      abortSignal,
+      onStepEnd: async ({ content }) => {
+        for (const parte of content) {
+          if (parte.type === 'tool-result' || parte.type === 'tool-error') {
+            pasos.push({ herramienta: parte.toolName, entrada: parte.input, ok: parte.type === 'tool-result' });
+            this.logger.log(`tool ${parte.toolName} ${parte.type === 'tool-result' ? 'ok' : 'falló'}`);
+          }
+        }
+        await alTerminarPaso?.([...pasos]);
+      },
     });
-
-    const pasos = resultado.steps.flatMap((paso) =>
-      paso.content.flatMap((parte) =>
-        parte.type === 'tool-result' || parte.type === 'tool-error'
-          ? [{ herramienta: parte.toolName, entrada: parte.input, ok: parte.type === 'tool-result' }]
-          : [],
-      ),
-    );
-    pasos.forEach((p) => this.logger.log(`tool ${p.herramienta} ${p.ok ? 'ok' : 'falló'}`));
+    await this.uso?.registrar(resultado.totalUsage);
 
     return {
       texto: resultado.text,
       // Si el último paso todavía pedía herramientas, se cortó por el límite.
       completa: resultado.finishReason !== 'tool-calls',
       pasos,
+      // Cada paso trae sus propios mensajes (llamadas, resultados, texto): todos van a la memoria.
+      mensajesNuevos: resultado.steps.flatMap((paso) => paso.response.messages),
       uso: resumirUso(resultado.totalUsage),
     };
   }
@@ -137,6 +164,7 @@ export class LlmService {
     const mensajes: ModelMessage[] = [{ role: 'user', content: texto }];
 
     for (let intento = 0; ; intento++) {
+      await this.uso?.verificar();
       try {
         const resultado = await generateText({
           model: this.modelo,
@@ -146,6 +174,7 @@ export class LlmService {
           maxRetries: 2,
           timeout: 30_000,
         });
+        await this.uso?.registrar(resultado.usage);
         return resultado.output as z.infer<S>;
       } catch (error) {
         // Errores de red o de API key no se corrigen pidiéndole otra cosa al modelo.

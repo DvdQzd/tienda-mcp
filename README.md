@@ -9,13 +9,13 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 ## Requisitos
 
 - Node.js 20 o superior
-- Docker (para Postgres + pgvector), o un Postgres 16 propio con las extensiones `vector` y `unaccent`
+- Docker (para Postgres + pgvector y Redis), o un Postgres 16 propio con las extensiones `vector` y `unaccent` y un Redis 7
 
 ## Correr
 
 ```bash
 npm install
-docker compose up -d   # Postgres 16 + pgvector, con las bases tienda y tienda_test
+docker compose up -d   # Postgres 16 + pgvector (bases tienda y tienda_test) y Redis 7
 cp .env.example .env   # opcional: sin .env usa los modelos de prueba (mock)
 npm run start:dev
 ```
@@ -70,12 +70,25 @@ El asistente (`/asistente/chat`) y el servidor MCP tienen la herramienta `buscar
 
 Con `EMBEDDINGS_PROVIDER=mock` los embeddings son una bolsa de palabras: encuentran fragmentos que comparten palabras con la pregunta, pero no sinónimos. Para búsqueda por significado, usa un proveedor real y vuelve a indexar.
 
+## Agentes en producción
+
+- **Memoria:** `/asistente/chat` acepta `conversacionId`. La conversación (preguntas, llamadas a herramientas y resultados) se guarda en Postgres y se le manda al modelo en cada pregunta: los últimos 20 mensajes, empezando siempre en uno del usuario. Los resultados de herramientas de turnos anteriores se compactan para no volver a pagarlos.
+- **Tareas en segundo plano:** `POST /asistente/tareas` responde `202` con un id y el trabajo corre en un worker de BullMQ (hasta 10 pasos, 2 minutos, 2 tareas a la vez). `GET /asistente/tareas/:id` muestra el estado, los pasos a medida que ocurren y el resultado. Sin reintentos automáticos: un agente que ya escribió no debe repetirse.
+- **Vectorización por cola:** editar un producto encola un job con reintentos (backoff exponencial) y deduplicación por producto. La escritura del vector es optimista: si el texto cambió mientras se esperaba al proveedor, ese vector se descarta.
+- **Control de costos:** cada llamada suma sus tokens en `uso_diario`. Con `PRESUPUESTO_TOKENS_DIARIO`, al llegar al tope la API responde `429` sin llamar al modelo.
+
+```bash
+curl -X POST localhost:3000/asistente/tareas -H 'content-type: application/json' -d '{"pregunta":"Revisa el stock bajo y arma un resumen para reponer"}'
+# → { "id": "1", "estado": "waiting" }
+curl localhost:3000/asistente/tareas/1
+```
+
 ## Productos vectorizados (búsqueda por significado)
 
 Cada producto guarda el embedding de su texto descriptivo (nombre, categoría, color y descripción; nunca precio, stock ni talla), junto con el hash de ese texto y el modelo que lo generó.
 
 - **Backfill:** vectoriza lo pendiente por lotes, con paginación por llave y una transacción por lote. Si se corta, la siguiente corrida sigue desde donde quedó. Al arrancar corre en segundo plano (`VECTORIZAR_AL_ARRANCAR=true`); para catálogos grandes, `npm run build && npm run vectorizar -- 100`.
-- **Sincronización:** crear un producto o cambiar su texto (`POST /productos`, `PATCH /productos/:sku`, con `x-staff-key`) borra el vector viejo en la misma actualización y dispara un evento que calcula el nuevo. Cambiar solo el precio no vuelve a vectorizar.
+- **Sincronización:** crear un producto o cambiar su texto (`POST /productos`, `PATCH /productos/:sku`, con `x-staff-key`) borra el vector viejo en la misma actualización y encola el cálculo del nuevo. Cambiar solo el precio no vuelve a vectorizar.
 - **Cambio de modelo:** las filas vectorizadas con otro modelo vuelven a quedar pendientes, y las políticas se re-indexan solas al arrancar.
 - `GET /productos/vectorizacion` muestra cuántos productos están al día.
 
@@ -94,7 +107,7 @@ El esquema lo definen las migraciones de `src/database/migrations/` (SQL explíc
 ## Tests
 
 ```bash
-docker compose up -d   # los tests usan la base tienda_test
+docker compose up -d   # los tests usan la base tienda_test y la db 1 de Redis
 npm test
 ```
 
@@ -161,6 +174,10 @@ src/
 │   ├── documentos.herramientas.ts # buscar_politicas para el asistente
 │   ├── documentos.mcp.ts        # buscar_politicas por MCP
 │   └── documentos.controller.ts # /documentos/buscar y /documentos/indexar
+├── colas/
+│   └── colas.module.ts          # BullMQ: colas vectorizacion y tareas-agente
+├── conversaciones/              # memoria del asistente (conversaciones y mensajes en Postgres)
+├── tareas/                      # tareas en segundo plano: API, service y worker
 ├── common/
 │   ├── acceso.service.ts        # clave del equipo (STAFF_API_KEY), comparación en tiempo constante
 │   └── zod-validation.pipe.ts   # valida bodies con Zod
@@ -170,6 +187,7 @@ src/
 │   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
 │   ├── embeddings.service.ts    # embed / embedMany con dimensión fija (768)
 │   ├── embeddings-mock.ts       # embeddings de prueba (bolsa de palabras)
+│   ├── uso.service.ts           # tokens por día y presupuesto diario
 │   └── modelo-mock.ts           # modelo de prueba sin API key
 ├── asistente/
 │   ├── asistente.controller.ts  # /asistente/preguntar, /stream, /buscar y /chat
@@ -185,4 +203,4 @@ src/
     └── productos.mcp.ts         # las mismas capacidades como tools MCP
 ```
 
-Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, Postgres 16 + pgvector 0.6 (probado con clientes MCP 1.x y 2.x).
+Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, BullMQ 6, Postgres 16 + pgvector 0.6, Redis 7 (probado con clientes MCP 1.x y 2.x).

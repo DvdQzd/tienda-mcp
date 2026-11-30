@@ -1,4 +1,5 @@
 import { Body, Controller, Headers, HttpCode, Post, Res, UseFilters } from '@nestjs/common';
+import type { ModelMessage } from 'ai';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
@@ -8,29 +9,23 @@ import { ExtraccionFallidaError, LlmService } from '../llm/llm.service';
 import { DocumentosHerramientas } from '../documentos/documentos.herramientas';
 import { ProductosHerramientas } from '../productos/productos.herramientas';
 import { ProductosService } from '../productos/productos.service';
+import { ConversacionesService } from '../conversaciones/conversaciones.service';
 import { crearSchemaFiltros } from './filtros.schema';
+import { INSTRUCCIONES_CHAT, INSTRUCCIONES_EQUIPO } from './instrucciones';
 
 const INSTRUCCIONES = `Eres el asistente de una tienda online chilena de poleras y polerones.
 Responde en español de Chile, breve y amable.
 Todavía no tienes acceso al catálogo ni al stock: si te preguntan por eso, dilo con honestidad.`;
 
-const INSTRUCCIONES_CHAT = `Eres el asistente de una tienda online chilena de poleras y polerones.
-Responde en español de Chile, breve y amable. Precios en pesos chilenos, con formato $12.990.
-Para cualquier dato de productos, precios o stock usa las herramientas: nunca inventes ni supongas.
-Para preguntas sobre despacho, cambios, devoluciones, cuidado de prendas, tallas o pagos,
-usa buscar_politicas y responde solo con lo que digan los fragmentos, citando la fuente
-(por ejemplo: "según la política de Cambios y devoluciones..."). Si no encuentras la
-respuesta en las políticas, dilo y sugiere escribir a la tienda.
-Si una herramienta falla, revisa lo que enviaste y corrige antes de rendirte.`;
-
-const INSTRUCCIONES_EQUIPO = `${INSTRUCCIONES_CHAT}
-Hablas con alguien del equipo de la tienda. Antes de ajustar stock, confirma que tienes
-el SKU exacto, la cantidad y el motivo; si falta algo, pregunta en vez de ajustar.`;
-
 const preguntaSchema = z.object({
   pregunta: z.string().trim().min(1).max(2000),
 });
 type PreguntaDto = z.infer<typeof preguntaSchema>;
+
+const chatSchema = preguntaSchema.extend({
+  conversacionId: z.uuid().optional(), // sin id = conversación nueva
+});
+type ChatDto = z.infer<typeof chatSchema>;
 
 const INSTRUCCIONES_FILTROS = `Convierte el mensaje de un cliente de una tienda chilena de poleras
 y polerones en filtros de búsqueda. Completa solo lo que el cliente dijo; no adivines.`;
@@ -44,6 +39,7 @@ export class AsistenteController {
     private readonly herramientas: ProductosHerramientas,
     private readonly herramientasDocumentos: DocumentosHerramientas,
     private readonly acceso: AccesoService,
+    private readonly conversaciones: ConversacionesService,
   ) {}
 
   // Respuesta completa de una vez.
@@ -63,7 +59,7 @@ export class AsistenteController {
     const corte = new AbortController();
     res.on('close', () => corte.abort()); // el cliente cerró la conexión
 
-    const resultado = this.llm.transmitir({ instrucciones: INSTRUCCIONES, pregunta }, corte.signal);
+    const resultado = await this.llm.transmitir({ instrucciones: INSTRUCCIONES, pregunta }, corte.signal);
 
     // Recorremos el stream nosotros mismos: si el proveedor falla ANTES del primer
     // texto, todavía podemos responder con el status correcto (el filtro se encarga).
@@ -101,24 +97,34 @@ export class AsistenteController {
     }
   }
 
-  // El asistente con herramientas: decide qué consultar, lo consulta y responde.
+  // El asistente con herramientas y memoria: la conversación se guarda en Postgres
+  // y se le manda al modelo en cada pregunta (el modelo no recuerda nada por sí solo).
   @Post('chat')
   @HttpCode(200)
   async chat(
-    @Body(new ZodValidationPipe(preguntaSchema)) { pregunta }: PreguntaDto,
+    @Body(new ZodValidationPipe(chatSchema)) { pregunta, conversacionId }: ChatDto,
     @Headers('x-staff-key') claveEquipo?: string,
   ) {
     const equipo = this.acceso.esEquipo(claveEquipo);
+    const id = conversacionId ?? (await this.conversaciones.crear());
+    const historial = conversacionId ? await this.conversaciones.historial(id) : [];
+    const mensajeUsuario: ModelMessage = { role: 'user', content: pregunta };
+
     const resultado = await this.llm.conversar({
       instrucciones: equipo ? INSTRUCCIONES_EQUIPO : INSTRUCCIONES_CHAT,
-      pregunta,
+      mensajes: [...historial, mensajeUsuario],
       herramientas: {
         ...this.herramientas.paraAiSdk({ puedeEscribir: equipo }),
         ...this.herramientasDocumentos.paraAiSdk(),
       },
       maxPasos: 5,
     });
+    // Se guarda la pregunta y TODO lo que pasó (llamadas a herramientas y resultados),
+    // así la próxima pregunta tiene el contexto completo.
+    await this.conversaciones.agregar(id, [mensajeUsuario, ...resultado.mensajesNuevos]);
+
     return {
+      conversacionId: id,
       respuesta: resultado.completa
         ? resultado.texto
         : 'No alcancé a terminar la consulta. ¿Puedes hacer una pregunta más específica?',
