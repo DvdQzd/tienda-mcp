@@ -2,7 +2,7 @@
 
 API NestJS de una tienda (poleras y polerones) expuesta **al mismo tiempo** como API REST y como servidor MCP, usando [`@rekog/mcp-nest`](https://github.com/rekog-labs/MCP-Nest).
 
-El estado inicial, solo con la API REST, está en la rama `inicio` (punto de partida del video).
+Este repo acompaña el curso NestJS + IA y agentes. Cada módulo termina en un tag (`modulo-01`, `modulo-02`, ...). La rama `inicio`, solo con la API REST, es el punto de partida del video gratuito de MCP.
 
 La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y las herramientas MCP. No se duplica lógica.
 
@@ -14,8 +14,11 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ```bash
 npm install
+cp .env.example .env   # opcional: sin .env usa el modelo de prueba (mock)
 npm run start:dev
 ```
+
+La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un proveedor real (`AI_PROVIDER=anthropic`, `openai` o `google`), la app no levanta hasta que definas `AI_MODEL` y la API key de ese proveedor.
 
 - REST: http://localhost:3000/productos
 - MCP: http://localhost:3000/mcp (Streamable HTTP, sin sesión)
@@ -63,11 +66,14 @@ Agrega `https://<subdominio>.trycloudflare.com/mcp` como conector personalizado 
 ```
 src/
 ├── main.ts                      # REST + MCP en el mismo puerto
-├── app.module.ts                # McpStrategy con StreamableHttpTransport
+├── app.module.ts                # ConfigModule + McpStrategy con StreamableHttpTransport
+├── config/
+│   └── env.ts                   # variables de entorno validadas con Zod
 └── productos/
+    ├── productos.module.ts      # módulo de dominio; exporta el service
     ├── productos.service.ts     # lógica de negocio (compartida)
     ├── productos.controller.ts  # API REST
     └── productos.mcp.ts         # las mismas capacidades como tools MCP
 ```
 
-Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4 (probado con clientes MCP 1.x y 2.x).
+Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0 (probado con clientes MCP 1.x y 2.x).

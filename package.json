@@ -11,14 +11,19 @@
     "inspector": "npx @modelcontextprotocol/inspector"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.112",
+    "@ai-sdk/google": "^4.0.129",
+    "@ai-sdk/openai": "^4.0.126",
     "@modelcontextprotocol/core": "^2.4.0",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "@nestjs/common": "^12.6.3",
+    "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
     "@nestjs/microservices": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@rekog/mcp-nest": "^2.1.0",
+    "ai": "^7.0.186",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.6.7"

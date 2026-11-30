@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { McpStrategy, StreamableHttpTransport } from '@rekog/mcp-nest';
-import { ProductosController } from './productos/productos.controller';
-import { ProductosMcp } from './productos/productos.mcp';
-import { ProductosService } from './productos/productos.service';
+import { validarEnv } from './config/env';
+import { ProductosModule } from './productos/productos.module';
 
 // Toda la configuración MCP vive en la estrategia.
 export const mcp = new McpStrategy({
@@ -12,7 +12,10 @@ export const mcp = new McpStrategy({
 });
 
 @Module({
-  controllers: [ProductosController, ProductosMcp],
-  providers: [ProductosService],
+  imports: [
+    // Lee .env, valida con Zod y deja ConfigService disponible en toda la app.
+    ConfigModule.forRoot({ isGlobal: true, validate: validarEnv }),
+    ProductosModule,
+  ],
 })
 export class AppModule {}

@@ -1,0 +1,53 @@
+import { z } from 'zod';
+
+// Variables de entorno del proyecto, validadas al arrancar.
+// Si falta algo, la app no levanta y el error dice exactamente qué falta.
+const API_KEY_POR_PROVEEDOR = {
+  anthropic: 'ANTHROPIC_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  google: 'GOOGLE_GENERATIVE_AI_API_KEY',
+} as const;
+
+export const envSchema = z
+  .object({
+    PORT: z.coerce.number().int().positive().default(3000),
+    // mock = modelo de prueba local: el proyecto funciona sin API key.
+    AI_PROVIDER: z.enum(['mock', 'anthropic', 'openai', 'google']).default('mock'),
+    // El id del modelo según tu proveedor, por ejemplo claude-haiku-5-5.
+    AI_MODEL: z.string().optional(),
+    ANTHROPIC_API_KEY: z.string().optional(),
+    OPENAI_API_KEY: z.string().optional(),
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (env.AI_PROVIDER === 'mock') return;
+    if (!env.AI_MODEL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AI_MODEL'],
+        message: `Con AI_PROVIDER=${env.AI_PROVIDER} tienes que definir AI_MODEL`,
+      });
+    }
+    const clave = API_KEY_POR_PROVEEDOR[env.AI_PROVIDER];
+    if (!env[clave]) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [clave],
+        message: `Con AI_PROVIDER=${env.AI_PROVIDER} tienes que definir ${clave}`,
+      });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+// ConfigModule llama a esta función con process.env (y lo que venga del .env).
+export function validarEnv(config: Record<string, unknown>): Env {
+  const resultado = envSchema.safeParse(config);
+  if (!resultado.success) {
+    const detalle = resultado.error.issues
+      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Configuración inválida:\n${detalle}`);
+  }
+  return resultado.data;
+}
