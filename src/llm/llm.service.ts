@@ -3,10 +3,12 @@ import {
   generateText,
   NoObjectGeneratedError,
   Output,
+  stepCountIs,
   streamText,
   type LanguageModel,
   type LanguageModelUsage,
   type ModelMessage,
+  type ToolSet,
 } from 'ai';
 import type { z } from 'zod';
 import { LLM_MODEL } from './llm.constants';
@@ -26,6 +28,24 @@ export interface Extraccion<S extends z.ZodType> {
   instrucciones?: string;
   texto: string;
   reintentos?: number; // cuántas veces le pedimos al modelo que corrija su respuesta
+}
+
+export interface Conversacion {
+  instrucciones?: string;
+  pregunta: string;
+  herramientas: ToolSet;
+  maxPasos?: number; // límite de vueltas modelo → herramienta → modelo
+}
+
+export interface PasoHerramienta {
+  herramienta: string;
+  entrada: unknown;
+  ok: boolean;
+}
+
+export interface RespuestaConHerramientas extends Respuesta {
+  completa: boolean; // false si se cortó por el límite de pasos
+  pasos: PasoHerramienta[];
 }
 
 // El modelo respondió, pero ni corrigiendo cumplió el formato.
@@ -69,6 +89,42 @@ export class LlmService {
       timeout: 60_000,
       abortSignal,
     });
+  }
+
+  // El modelo puede llamar herramientas, leer sus resultados y seguir, hasta responder
+  // o hasta llegar a maxPasos (para que una conversación no se coma el presupuesto).
+  async conversar({
+    instrucciones,
+    pregunta,
+    herramientas,
+    maxPasos = 5,
+  }: Conversacion): Promise<RespuestaConHerramientas> {
+    const resultado = await generateText({
+      model: this.modelo,
+      instructions: instrucciones,
+      prompt: pregunta,
+      tools: herramientas,
+      stopWhen: stepCountIs(maxPasos),
+      maxRetries: 2,
+      timeout: 60_000,
+    });
+
+    const pasos = resultado.steps.flatMap((paso) =>
+      paso.content.flatMap((parte) =>
+        parte.type === 'tool-result' || parte.type === 'tool-error'
+          ? [{ herramienta: parte.toolName, entrada: parte.input, ok: parte.type === 'tool-result' }]
+          : [],
+      ),
+    );
+    pasos.forEach((p) => this.logger.log(`tool ${p.herramienta} ${p.ok ? 'ok' : 'falló'}`));
+
+    return {
+      texto: resultado.text,
+      // Si el último paso todavía pedía herramientas, se cortó por el límite.
+      completa: resultado.finishReason !== 'tool-calls',
+      pasos,
+      uso: resumirUso(resultado.totalUsage),
+    };
   }
 
   // Convierte texto libre en un objeto que cumple el schema, o falla con ExtraccionFallidaError.

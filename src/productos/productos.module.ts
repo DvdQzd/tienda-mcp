@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ProductosController } from './productos.controller';
+import { ProductosHerramientas } from './productos.herramientas';
 import { ProductosMcp } from './productos.mcp';
 import { ProductosService } from './productos.service';
 
@@ -7,7 +8,7 @@ import { ProductosService } from './productos.service';
 // (por ejemplo el asistente) lo reutilicen sin duplicar lógica.
 @Module({
   controllers: [ProductosController, ProductosMcp],
-  providers: [ProductosService],
-  exports: [ProductosService],
+  providers: [ProductosService, ProductosHerramientas],
+  exports: [ProductosService, ProductosHerramientas],
 })
 export class ProductosModule {}

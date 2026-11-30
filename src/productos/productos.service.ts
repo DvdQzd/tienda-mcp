@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 export interface Producto {
   sku: string;
@@ -10,9 +10,9 @@ export interface Producto {
   stock: number;
 }
 
-// En un proyecto real esto viene de tu base de datos.
+// En un proyecto real esto viene de tu base de datos (módulo 5).
 // Para el demo usamos datos en memoria.
-const PRODUCTOS: Producto[] = [
+const PRODUCTOS_INICIALES: Producto[] = [
   { sku: 'POL-NEG-M', nombre: 'Polera básica', categoria: 'polera', talla: 'M', color: 'negro', precioClp: 12990, stock: 3 },
   { sku: 'POL-NEG-L', nombre: 'Polera básica', categoria: 'polera', talla: 'L', color: 'negro', precioClp: 12990, stock: 14 },
   { sku: 'POL-BLA-M', nombre: 'Polera básica', categoria: 'polera', talla: 'M', color: 'blanco', precioClp: 12990, stock: 0 },
@@ -24,11 +24,15 @@ const PRODUCTOS: Producto[] = [
 
 @Injectable()
 export class ProductosService {
+  private readonly logger = new Logger(ProductosService.name);
+  // Copia por instancia: cada app (y cada test) parte con el mismo stock.
+  private readonly productos: Producto[] = PRODUCTOS_INICIALES.map((p) => ({ ...p }));
+
   // Cada palabra del texto tiene que aparecer en algún campo ("polerón gris" → polerón Y gris).
   buscar(texto?: string): Producto[] {
     const palabras = normalizar(texto ?? '').split(/\s+/).filter(Boolean);
-    if (palabras.length === 0) return PRODUCTOS;
-    return PRODUCTOS.filter((p) => {
+    if (palabras.length === 0) return this.productos;
+    return this.productos.filter((p) => {
       const campos = normalizar(
         [p.sku, p.nombre, p.categoria, p.color, `talla ${p.talla}`].join(' '),
       );
@@ -37,20 +41,33 @@ export class ProductosService {
   }
 
   porSku(sku: string): Producto {
-    const producto = PRODUCTOS.find((p) => p.sku === sku.toUpperCase());
+    const producto = this.productos.find((p) => p.sku === sku.toUpperCase());
     if (!producto) throw new NotFoundException(`No existe el SKU ${sku}`);
     return producto;
   }
 
   stockBajo(umbral = 5): Producto[] {
-    return PRODUCTOS.filter((p) => p.stock <= umbral).sort(
+    return this.productos.filter((p) => p.stock <= umbral).sort(
       (a, b) => a.stock - b.stock,
     );
   }
 
+  ajustarStock(sku: string, cantidad: number, motivo: string): Producto {
+    const producto = this.porSku(sku);
+    const nuevoStock = producto.stock + cantidad;
+    if (nuevoStock < 0) {
+      throw new BadRequestException(
+        `No se puede restar ${-cantidad}: ${producto.sku} tiene ${producto.stock} unidades`,
+      );
+    }
+    producto.stock = nuevoStock;
+    this.logger.log(`Stock ${producto.sku}: ${cantidad > 0 ? '+' : ''}${cantidad} (${motivo})`);
+    return producto;
+  }
+
   // Filtro exacto y determinista: lo que el modelo "entendió" se aplica aquí, con código.
   filtrar(filtros: FiltrosProducto): Producto[] {
-    return PRODUCTOS.filter(
+    return this.productos.filter(
       (p) =>
         (!filtros.categoria || p.categoria === filtros.categoria) &&
         (!filtros.color || p.color === filtros.color) &&
@@ -64,7 +81,7 @@ export class ProductosService {
   // así no puede inventar un color que la tienda no vende.
   opciones() {
     const unicos = <K extends keyof Producto>(campo: K) =>
-      [...new Set(PRODUCTOS.map((p) => p[campo]))] as Producto[K][];
+      [...new Set(this.productos.map((p) => p[campo]))] as Producto[K][];
     return {
       categorias: unicos('categoria'),
       colores: unicos('color'),

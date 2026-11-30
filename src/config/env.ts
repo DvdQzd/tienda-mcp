@@ -18,6 +18,12 @@ export const envSchema = z
     ANTHROPIC_API_KEY: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
+    // Clave del equipo de la tienda: habilita las herramientas que escriben.
+    // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
+    STAFF_API_KEY: z
+      .string()
+      .optional()
+      .refine((v) => !v || v.length >= 16, 'STAFF_API_KEY debe tener al menos 16 caracteres'),
   })
   .superRefine((env, ctx) => {
     if (env.AI_PROVIDER === 'mock') return;

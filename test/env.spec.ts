@@ -26,4 +26,8 @@ describe('validarEnv', () => {
       validarEnv({ AI_PROVIDER: 'google', AI_MODEL: '', GOOGLE_GENERATIVE_AI_API_KEY: '' }),
     ).toThrow(/AI_MODEL/);
   });
+
+  it('rechaza una STAFF_API_KEY demasiado corta', () => {
+    expect(() => validarEnv({ STAFF_API_KEY: 'corta' })).toThrow(/16 caracteres/);
+  });
 });

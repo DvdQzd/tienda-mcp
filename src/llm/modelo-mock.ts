@@ -11,6 +11,15 @@ export function crearModeloMock(): MockLanguageModelV4 {
     provider: 'mock',
     modelId: 'eco',
     doGenerate: async (opciones) => {
+      const llamada = llamarHerramienta(opciones);
+      if (llamada) {
+        return {
+          content: [llamada],
+          finishReason: { unified: 'tool-calls', raw: undefined },
+          usage: uso(opciones, ''),
+          warnings: [],
+        };
+      }
       const texto =
         opciones.responseFormat?.type === 'json' && opciones.responseFormat.schema
           ? JSON.stringify(rellenarSchema(opciones.responseFormat.schema, ultimaPregunta(opciones)))
@@ -56,7 +65,36 @@ function ultimaPregunta(opciones: LanguageModelV4CallOptions): string {
 }
 
 function responder(opciones: LanguageModelV4CallOptions): string {
+  const ultimo = opciones.prompt.at(-1);
+  if (ultimo?.role === 'tool') {
+    const resultados = ultimo.content.flatMap((parte) =>
+      parte.type === 'tool-result' ? [parte] : [],
+    );
+    const resumen = resultados
+      .map((r) => {
+        const valor = r.output.type === 'json' ? r.output.value : undefined;
+        const cantidad = Array.isArray(valor) ? `${valor.length} resultados` : r.output.type;
+        return `${r.toolName} (${cantidad})`;
+      })
+      .join(', ');
+    return `[mock] Consulté: ${resumen}. Con un modelo real, aquí va la respuesta redactada.`;
+  }
   return `[mock] Recibí tu pregunta: «${ultimaPregunta(opciones)}». Configura AI_PROVIDER para usar un modelo real.`;
+}
+
+// Con herramientas disponibles y sin resultados todavía, el mock llama a la primera
+// herramienta (con la entrada que logre armar). Así se ve el loop sin API key.
+function llamarHerramienta(opciones: LanguageModelV4CallOptions) {
+  const primera = opciones.tools?.find((t) => t.type === 'function');
+  if (!primera || primera.type !== 'function' || opciones.prompt.at(-1)?.role !== 'user') {
+    return undefined;
+  }
+  return {
+    type: 'tool-call' as const,
+    toolCallId: `mock-${Date.now()}`,
+    toolName: primera.name,
+    input: JSON.stringify(rellenarSchema(primera.inputSchema, ultimaPregunta(opciones))),
+  };
 }
 
 // Cuando se pide JSON, el mock imita a un modelo de forma muy básica:

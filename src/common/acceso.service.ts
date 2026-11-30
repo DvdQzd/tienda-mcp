@@ -1,0 +1,20 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import type { Env } from '../config/env';
+
+// Control de acceso mínimo para el demo: una clave compartida del equipo.
+// En el módulo 7 se reemplaza por usuarios reales con OAuth.
+@Injectable()
+export class AccesoService {
+  constructor(private readonly config: ConfigService<Env, true>) {}
+
+  esEquipo(claveRecibida: string | undefined): boolean {
+    const clave = this.config.get('STAFF_API_KEY', { infer: true });
+    if (!clave || !claveRecibida) return false;
+    // Comparación en tiempo constante (con hash para igualar largos).
+    const a = createHash('sha256').update(claveRecibida).digest();
+    const b = createHash('sha256').update(clave).digest();
+    return timingSafeEqual(a, b);
+  }
+}

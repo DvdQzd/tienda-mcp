@@ -29,6 +29,7 @@ La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un prov
 | --- | --- |
 | `POST /asistente/preguntar` | Respuesta completa: `{ "respuesta": "...", "uso": { "entrada": 37, "salida": 14 } }` |
 | `POST /asistente/stream` | La misma respuesta en streaming (texto plano, por partes) |
+| `POST /asistente/chat` | El asistente con herramientas: consulta el catálogo y el stock por su cuenta y responde. Devuelve también los `pasos` (qué herramientas usó) |
 | `POST /asistente/buscar` | Convierte un mensaje en filtros (salida estructurada con Zod) y busca en el catálogo con código normal |
 
 ```bash
@@ -42,6 +43,13 @@ curl -X POST localhost:3000/asistente/buscar -H 'content-type: application/json'
 ```
 
 En `/buscar`, si el modelo devuelve algo que no cumple el schema, se le pide corregir una vez; si sigue sin cumplir, la API responde `200` con `entendido: false` y una sugerencia (plan B), nunca un 500. El modelo `mock` imita la extracción de forma muy básica (valores que aparecen tal cual en el texto); para entender cosas como "plomo" o "aunque esté agotado" hace falta un modelo real.
+
+En `/chat`, el modelo puede encadenar hasta 5 pasos (modelo → herramienta → modelo). Si una herramienta falla (por ejemplo, un SKU que no existe), el error vuelve al modelo para que corrija. Con el header `x-staff-key` igual a `STAFF_API_KEY`, el asistente recibe además la herramienta `ajustar_stock`; sin la clave, el modelo ni siquiera sabe que existe.
+
+```bash
+curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -d '{"pregunta":"¿Qué polerones grises tienen en L?"}'
+curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" -d '{"pregunta":"Llegaron 10 poleras negras M"}'
+```
 
 El modelo se elige con `AI_PROVIDER` y `AI_MODEL` (Vercel AI SDK). Si el proveedor rechaza la API key, la API responde `502` con un mensaje claro, también en streaming si falla antes del primer texto.
 
@@ -100,6 +108,7 @@ src/
 ├── config/
 │   └── env.ts                   # variables de entorno validadas con Zod
 ├── common/
+│   ├── acceso.service.ts        # clave del equipo (STAFF_API_KEY), comparación en tiempo constante
 │   └── zod-validation.pipe.ts   # valida bodies con Zod
 ├── llm/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
@@ -107,10 +116,11 @@ src/
 │   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
 │   └── modelo-mock.ts           # modelo de prueba sin API key
 ├── asistente/
-│   ├── asistente.controller.ts  # /asistente/preguntar, /stream y /buscar
+│   ├── asistente.controller.ts  # /asistente/preguntar, /stream, /buscar y /chat
 │   └── filtros.schema.ts        # schema Zod armado con los valores reales del catálogo
 └── productos/
-    ├── productos.module.ts      # módulo de dominio; exporta el service
+    ├── productos.module.ts      # módulo de dominio; exporta el service y las herramientas
+    ├── productos.herramientas.ts # definiciones de herramientas (compartidas con MCP) + tools del AI SDK
     ├── productos.service.ts     # lógica de negocio (compartida)
     ├── productos.controller.ts  # API REST
     └── productos.mcp.ts         # las mismas capacidades como tools MCP

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccesoService } from '../common/acceso.service';
 import { ProductosModule } from '../productos/productos.module';
 import { AsistenteController } from './asistente.controller';
 
@@ -7,5 +8,6 @@ import { AsistenteController } from './asistente.controller';
 @Module({
   imports: [ProductosModule],
   controllers: [AsistenteController],
+  providers: [AccesoService],
 })
 export class AsistenteModule {}

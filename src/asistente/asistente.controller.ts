@@ -1,15 +1,26 @@
-import { Body, Controller, HttpCode, Post, Res, UseFilters } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Post, Res, UseFilters } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
+import { AccesoService } from '../common/acceso.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { LlmErrorFilter } from '../llm/llm-error.filter';
 import { ExtraccionFallidaError, LlmService } from '../llm/llm.service';
+import { ProductosHerramientas } from '../productos/productos.herramientas';
 import { ProductosService } from '../productos/productos.service';
 import { crearSchemaFiltros } from './filtros.schema';
 
 const INSTRUCCIONES = `Eres el asistente de una tienda online chilena de poleras y polerones.
 Responde en español de Chile, breve y amable.
 Todavía no tienes acceso al catálogo ni al stock: si te preguntan por eso, dilo con honestidad.`;
+
+const INSTRUCCIONES_CHAT = `Eres el asistente de una tienda online chilena de poleras y polerones.
+Responde en español de Chile, breve y amable. Precios en pesos chilenos, con formato $12.990.
+Para cualquier dato de productos, precios o stock usa las herramientas: nunca inventes ni supongas.
+Si una herramienta falla, revisa lo que enviaste y corrige antes de rendirte.`;
+
+const INSTRUCCIONES_EQUIPO = `${INSTRUCCIONES_CHAT}
+Hablas con alguien del equipo de la tienda. Antes de ajustar stock, confirma que tienes
+el SKU exacto, la cantidad y el motivo; si falta algo, pregunta en vez de ajustar.`;
 
 const preguntaSchema = z.object({
   pregunta: z.string().trim().min(1).max(2000),
@@ -25,6 +36,8 @@ export class AsistenteController {
   constructor(
     private readonly llm: LlmService,
     private readonly productos: ProductosService,
+    private readonly herramientas: ProductosHerramientas,
+    private readonly acceso: AccesoService,
   ) {}
 
   // Respuesta completa de una vez.
@@ -80,5 +93,29 @@ export class AsistenteController {
         sugerencia: 'No entendí la búsqueda. Prueba con algo como "polerón gris talla L".',
       };
     }
+  }
+
+  // El asistente con herramientas: decide qué consultar, lo consulta y responde.
+  @Post('chat')
+  @HttpCode(200)
+  async chat(
+    @Body(new ZodValidationPipe(preguntaSchema)) { pregunta }: PreguntaDto,
+    @Headers('x-staff-key') claveEquipo?: string,
+  ) {
+    const equipo = this.acceso.esEquipo(claveEquipo);
+    const resultado = await this.llm.conversar({
+      instrucciones: equipo ? INSTRUCCIONES_EQUIPO : INSTRUCCIONES_CHAT,
+      pregunta,
+      herramientas: this.herramientas.paraAiSdk({ puedeEscribir: equipo }),
+      maxPasos: 5,
+    });
+    return {
+      respuesta: resultado.completa
+        ? resultado.texto
+        : 'No alcancé a terminar la consulta. ¿Puedes hacer una pregunta más específica?',
+      completa: resultado.completa,
+      pasos: resultado.pasos,
+      uso: resultado.uso,
+    };
   }
 }
