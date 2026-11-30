@@ -1,0 +1,21 @@
+# Postgres 16 con pgvector para el curso.
+# docker compose up -d  → crea las bases "tienda" (desarrollo) y "tienda_test" (tests).
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tienda
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 10
+
+volumes:
+  datos:

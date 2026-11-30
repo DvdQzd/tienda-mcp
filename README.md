@@ -9,14 +9,18 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 ## Requisitos
 
 - Node.js 20 o superior
+- Docker (para Postgres + pgvector), o un Postgres 16 propio con las extensiones `vector` y `unaccent`
 
 ## Correr
 
 ```bash
 npm install
-cp .env.example .env   # opcional: sin .env usa el modelo de prueba (mock)
+docker compose up -d   # Postgres 16 + pgvector, con las bases tienda y tienda_test
+cp .env.example .env   # opcional: sin .env usa los modelos de prueba (mock)
 npm run start:dev
 ```
+
+Al arrancar, la app aplica las migraciones pendientes, carga el catálogo de demo si la tabla está vacía e indexa las políticas de `docs/politicas/` si todavía no hay documentos.
 
 La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un proveedor real (`AI_PROVIDER=anthropic`, `openai` o `google`), la app no levanta hasta que definas `AI_MODEL` y la API key de ese proveedor.
 
@@ -53,13 +57,37 @@ curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -
 
 El modelo se elige con `AI_PROVIDER` y `AI_MODEL` (Vercel AI SDK). Si el proveedor rechaza la API key, la API responde `502` con un mensaje claro, también en streaming si falla antes del primer texto.
 
+## Políticas y búsqueda semántica (RAG)
+
+Las políticas de la tienda (ficticias) están en `docs/politicas/*.md`. Cada documento se divide por secciones, se vectoriza con el modelo de embeddings y se guarda en Postgres (`fragmentos.embedding vector(768)`, índice HNSW por distancia coseno).
+
+| Endpoint | Qué hace |
+| --- | --- |
+| `GET /documentos/buscar?q=...` | Búsqueda semántica directa, sin pasar por el modelo (para probar) |
+| `POST /documentos/indexar` | Re-vectoriza las políticas. Requiere `x-staff-key` |
+
+El asistente (`/asistente/chat`) y el servidor MCP tienen la herramienta `buscar_politicas`, y responden citando el documento.
+
+Con `EMBEDDINGS_PROVIDER=mock` los embeddings son una bolsa de palabras: encuentran fragmentos que comparten palabras con la pregunta, pero no sinónimos. Para búsqueda por significado, usa un proveedor real y vuelve a indexar.
+
+## Base de datos
+
+```bash
+npm run build
+npm run migration:revert   # deshace la última migración
+npm run migration:run      # aplica las pendientes (la app también lo hace al arrancar)
+```
+
+El esquema lo definen las migraciones de `src/database/migrations/` (SQL explícito), nunca `synchronize`.
+
 ## Tests
 
 ```bash
+docker compose up -d   # los tests usan la base tienda_test
 npm test
 ```
 
-Usan un modelo falso del AI SDK (`ai/test`): no llaman a ninguna API ni gastan tokens.
+Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan tokens. Sí usan Postgres real: cada test parte con el catálogo de demo y las políticas indexadas. Para otra base, define `DATABASE_URL_TEST`.
 
 ## Herramientas MCP
 
@@ -68,6 +96,7 @@ Usan un modelo falso del AI SDK (`ai/test`): no llaman a ninguna API ni gastan t
 | `buscar_productos` | Busca por nombre, color, talla, categoría o SKU (`texto` opcional) |
 | `consultar_stock` | Stock y precio de un SKU exacto; devuelve `isError` si no existe |
 | `productos_stock_bajo` | Productos con stock ≤ `umbral` (por defecto 5) |
+| `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
 
 Todas están marcadas como de solo lectura (`readOnlyHint: true`).
 
@@ -107,6 +136,17 @@ src/
 ├── app.module.ts                # ConfigModule + McpStrategy con StreamableHttpTransport
 ├── config/
 │   └── env.ts                   # variables de entorno validadas con Zod
+├── database/
+│   ├── database.module.ts       # TypeORM con la URL del .env
+│   ├── opciones.ts              # entidades y migraciones (app y CLI)
+│   ├── data-source.ts           # para la CLI de TypeORM
+│   └── migrations/              # productos; documentos + fragmentos con vector(768) e índice HNSW
+├── documentos/
+│   ├── fragmentar.ts            # divide markdown por secciones
+│   ├── documentos.service.ts    # indexar (embeddings + transacción) y buscar (pgvector)
+│   ├── documentos.herramientas.ts # buscar_politicas para el asistente
+│   ├── documentos.mcp.ts        # buscar_politicas por MCP
+│   └── documentos.controller.ts # /documentos/buscar y /documentos/indexar
 ├── common/
 │   ├── acceso.service.ts        # clave del equipo (STAFF_API_KEY), comparación en tiempo constante
 │   └── zod-validation.pipe.ts   # valida bodies con Zod
@@ -114,6 +154,8 @@ src/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
 │   ├── llm.service.ts           # única puerta hacia el modelo: generar y transmitir
 │   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
+│   ├── embeddings.service.ts    # embed / embedMany con dimensión fija (768)
+│   ├── embeddings-mock.ts       # embeddings de prueba (bolsa de palabras)
 │   └── modelo-mock.ts           # modelo de prueba sin API key
 ├── asistente/
 │   ├── asistente.controller.ts  # /asistente/preguntar, /stream, /buscar y /chat
@@ -121,9 +163,11 @@ src/
 └── productos/
     ├── productos.module.ts      # módulo de dominio; exporta el service y las herramientas
     ├── productos.herramientas.ts # definiciones de herramientas (compartidas con MCP) + tools del AI SDK
-    ├── productos.service.ts     # lógica de negocio (compartida)
+    ├── producto.entity.ts       # entidad TypeORM
+    ├── productos.seed.ts        # catálogo de demo si la tabla está vacía
+    ├── productos.service.ts     # lógica de negocio (compartida), ajuste de stock atómico
     ├── productos.controller.ts  # API REST
     └── productos.mcp.ts         # las mismas capacidades como tools MCP
 ```
 
-Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0 (probado con clientes MCP 1.x y 2.x).
+Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, Postgres 16 + pgvector 0.6 (probado con clientes MCP 1.x y 2.x).

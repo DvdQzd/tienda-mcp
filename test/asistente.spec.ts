@@ -1,23 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
-import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module';
-import { LLM_MODEL } from '../src/llm/llm.constants';
-import { crearModeloMock } from '../src/llm/modelo-mock';
-
-// Levanta la app completa reemplazando solo el modelo. Ningún test llama a una API real.
-async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(LLM_MODEL)
-    .useValue(modelo)
-    .compile();
-  const app = moduleRef.createNestApplication();
-  await app.init();
-  return app;
-}
+import { crearApp } from './helpers';
 
 const keyInvalida = () =>
   new APICallError({
@@ -28,13 +13,14 @@ const keyInvalida = () =>
     isRetryable: false,
   });
 
-describe('POST /asistente', () => {
+describe('POST /asistente (preguntar y stream)', () => {
   let app: INestApplication;
   afterEach(() => app?.close());
 
   it('preguntar responde con el texto del modelo', async () => {
-    app = await crearApp(crearModeloMock());
-    const res = await request(app.getHttpServer())
+    const t = await crearApp();
+    app = t.app;
+    const res = await t.http
       .post('/asistente/preguntar')
       .send({ pregunta: '¿Tienen polerones?' })
       .expect(200);
@@ -43,16 +29,15 @@ describe('POST /asistente', () => {
   });
 
   it('rechaza una pregunta vacía con 400', async () => {
-    app = await crearApp(crearModeloMock());
-    await request(app.getHttpServer())
-      .post('/asistente/preguntar')
-      .send({ pregunta: '   ' })
-      .expect(400);
+    const t = await crearApp();
+    app = t.app;
+    await t.http.post('/asistente/preguntar').send({ pregunta: '   ' }).expect(400);
   });
 
   it('stream entrega el texto completo', async () => {
-    app = await crearApp(crearModeloMock());
-    const res = await request(app.getHttpServer())
+    const t = await crearApp();
+    app = t.app;
+    const res = await t.http
       .post('/asistente/stream')
       .send({ pregunta: 'hola' })
       .expect(200)
@@ -61,31 +46,27 @@ describe('POST /asistente', () => {
   });
 
   it('una API key inválida responde 502 con un mensaje claro', async () => {
-    app = await crearApp(
-      new MockLanguageModelV4({
+    const t = await crearApp({
+      modelo: new MockLanguageModelV4({
         doGenerate: async () => {
           throw keyInvalida();
         },
       }),
-    );
-    const res = await request(app.getHttpServer())
-      .post('/asistente/preguntar')
-      .send({ pregunta: 'hola' })
-      .expect(502);
+    });
+    app = t.app;
+    const res = await t.http.post('/asistente/preguntar').send({ pregunta: 'hola' }).expect(502);
     expect(res.body.message).toMatch(/API key/);
   });
 
   it('en streaming, un error antes del primer texto también responde 502', async () => {
-    app = await crearApp(
-      new MockLanguageModelV4({
+    const t = await crearApp({
+      modelo: new MockLanguageModelV4({
         doStream: async () => {
           throw keyInvalida();
         },
       }),
-    );
-    await request(app.getHttpServer())
-      .post('/asistente/stream')
-      .send({ pregunta: 'hola' })
-      .expect(502);
+    });
+    app = t.app;
+    await t.http.post('/asistente/stream').send({ pregunta: 'hola' }).expect(502);
   });
 });

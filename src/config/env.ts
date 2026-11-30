@@ -8,13 +8,19 @@ const API_KEY_POR_PROVEEDOR = {
   google: 'GOOGLE_GENERATIVE_AI_API_KEY',
 } as const;
 
+const DATABASE_URL_DEV = 'postgres://postgres:postgres@localhost:5432/tienda';
+
 export const envSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(3000),
+    DATABASE_URL: z.string().url().default(DATABASE_URL_DEV),
     // mock = modelo de prueba local: el proyecto funciona sin API key.
     AI_PROVIDER: z.enum(['mock', 'anthropic', 'openai', 'google']).default('mock'),
     // El id del modelo según tu proveedor, por ejemplo claude-haiku-5-5.
     AI_MODEL: z.string().optional(),
+    // Embeddings (módulo 5). Anthropic no ofrece embeddings: se usa otro proveedor.
+    EMBEDDINGS_PROVIDER: z.enum(['mock', 'openai', 'google']).default('mock'),
+    EMBEDDINGS_MODEL: z.string().optional(),
     ANTHROPIC_API_KEY: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
@@ -40,6 +46,24 @@ export const envSchema = z
         code: 'custom',
         path: [clave],
         message: `Con AI_PROVIDER=${env.AI_PROVIDER} tienes que definir ${clave}`,
+      });
+    }
+  })
+  .superRefine((env, ctx) => {
+    if (env.EMBEDDINGS_PROVIDER === 'mock') return;
+    if (!env.EMBEDDINGS_MODEL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMBEDDINGS_MODEL'],
+        message: `Con EMBEDDINGS_PROVIDER=${env.EMBEDDINGS_PROVIDER} tienes que definir EMBEDDINGS_MODEL`,
+      });
+    }
+    const clave = API_KEY_POR_PROVEEDOR[env.EMBEDDINGS_PROVIDER];
+    if (!env[clave]) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [clave],
+        message: `Con EMBEDDINGS_PROVIDER=${env.EMBEDDINGS_PROVIDER} tienes que definir ${clave}`,
       });
     }
   });

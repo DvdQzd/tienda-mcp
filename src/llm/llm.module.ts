@@ -3,9 +3,11 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { LanguageModel } from 'ai';
+import type { EmbeddingModel, LanguageModel } from 'ai';
 import type { Env } from '../config/env';
-import { LLM_MODEL } from './llm.constants';
+import { crearEmbeddingsMock } from './embeddings-mock';
+import { EmbeddingsService } from './embeddings.service';
+import { EMBEDDING_MODEL, LLM_MODEL } from './llm.constants';
 import { LlmService } from './llm.service';
 import { crearModeloMock } from './modelo-mock';
 
@@ -29,12 +31,29 @@ export function crearModelo(config: ConfigService<Env, true>): LanguageModel {
   }
 }
 
+// Modelo de embeddings. Anthropic no ofrece embeddings, por eso es un proveedor aparte.
+export function crearModeloEmbeddings(config: ConfigService<Env, true>): EmbeddingModel {
+  const modelo = config.get('EMBEDDINGS_MODEL', { infer: true }) as string;
+  switch (config.get('EMBEDDINGS_PROVIDER', { infer: true })) {
+    case 'openai':
+      return createOpenAI({ apiKey: config.get('OPENAI_API_KEY', { infer: true }) }).embedding(modelo);
+    case 'google':
+      return createGoogleGenerativeAI({
+        apiKey: config.get('GOOGLE_GENERATIVE_AI_API_KEY', { infer: true }),
+      }).embedding(modelo);
+    case 'mock':
+      return crearEmbeddingsMock();
+  }
+}
+
 @Global()
 @Module({
   providers: [
     { provide: LLM_MODEL, inject: [ConfigService], useFactory: crearModelo },
+    { provide: EMBEDDING_MODEL, inject: [ConfigService], useFactory: crearModeloEmbeddings },
     LlmService,
+    EmbeddingsService,
   ],
-  exports: [LlmService],
+  exports: [LlmService, EmbeddingsService],
 })
 export class LlmModule {}

@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     include: ['test/**/*.spec.ts'],
     environment: 'node',
+    setupFiles: ['test/setup.ts'],
+    // Todos los archivos comparten la base tienda_test: uno a la vez.
+    fileParallelism: false,
   },
   plugins: [swc.vite({ module: { type: 'es6' } })],
 });

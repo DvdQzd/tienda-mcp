@@ -1,14 +1,18 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Producto } from './producto.entity';
 import { ProductosController } from './productos.controller';
 import { ProductosHerramientas } from './productos.herramientas';
 import { ProductosMcp } from './productos.mcp';
+import { ProductosSeed } from './productos.seed';
 import { ProductosService } from './productos.service';
 
 // Un módulo por dominio. El service se exporta para que otros módulos
 // (por ejemplo el asistente) lo reutilicen sin duplicar lógica.
 @Module({
+  imports: [TypeOrmModule.forFeature([Producto])],
   controllers: [ProductosController, ProductosMcp],
-  providers: [ProductosService, ProductosHerramientas],
-  exports: [ProductosService, ProductosHerramientas],
+  providers: [ProductosService, ProductosHerramientas, ProductosSeed],
+  exports: [ProductosService, ProductosHerramientas, ProductosSeed],
 })
 export class ProductosModule {}

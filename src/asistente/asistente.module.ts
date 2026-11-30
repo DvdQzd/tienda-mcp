@@ -1,13 +1,11 @@
 import { Module } from '@nestjs/common';
-import { AccesoService } from '../common/acceso.service';
+import { DocumentosModule } from '../documentos/documentos.module';
 import { ProductosModule } from '../productos/productos.module';
 import { AsistenteController } from './asistente.controller';
 
-// LlmModule es global: no hace falta importarlo aquí.
-// ProductosModule sí, para usar ProductosService en la búsqueda.
+// LlmModule y CommonModule son globales: no hace falta importarlos aquí.
 @Module({
-  imports: [ProductosModule],
+  imports: [ProductosModule, DocumentosModule],
   controllers: [AsistenteController],
-  providers: [AccesoService],
 })
 export class AsistenteModule {}

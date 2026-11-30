@@ -1,0 +1,19 @@
+import type { DataSourceOptions } from 'typeorm';
+import { Documento } from '../documentos/documento.entity';
+import { Fragmento } from '../documentos/fragmento.entity';
+import { Producto } from '../productos/producto.entity';
+import { Productos1764540000000 } from './migrations/1764540000000-productos';
+import { Documentos1764540000001 } from './migrations/1764540000001-documentos';
+
+// Las mismas opciones para la app y para la CLI de TypeORM.
+// Entidades y migraciones explícitas: funciona igual compilado (dist) y en los tests (src).
+export function opcionesBaseDeDatos(url: string): DataSourceOptions {
+  return {
+    type: 'postgres',
+    url,
+    entities: [Producto, Documento, Fragmento],
+    migrations: [Productos1764540000000, Documentos1764540000001],
+    migrationsRun: true, // aplica las migraciones pendientes al arrancar
+    synchronize: false, // el esquema lo definen las migraciones, nunca las entidades
+  };
+}

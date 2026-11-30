@@ -17,8 +17,8 @@ export class ProductosMcp {
     parameters: DEFINICIONES.buscar_productos.schema,
     annotations: { readOnlyHint: true },
   })
-  buscarProductos(@Payload() { texto }: { texto?: string }) {
-    return json(this.productos.buscar(texto));
+  async buscarProductos(@Payload() { texto }: { texto?: string }) {
+    return json(await this.productos.buscar(texto));
   }
 
   @Tool({
@@ -27,9 +27,9 @@ export class ProductosMcp {
     parameters: DEFINICIONES.consultar_stock.schema,
     annotations: { readOnlyHint: true },
   })
-  consultarStock(@Payload() { sku }: { sku: string }) {
+  async consultarStock(@Payload() { sku }: { sku: string }) {
     try {
-      return json(this.productos.porSku(sku));
+      return json(await this.productos.porSku(sku));
     } catch (error) {
       if (error instanceof NotFoundException) {
         // isError le dice al modelo que la llamada falló, para que pueda corregir el SKU.
@@ -45,8 +45,8 @@ export class ProductosMcp {
     parameters: DEFINICIONES.productos_stock_bajo.schema,
     annotations: { readOnlyHint: true },
   })
-  stockBajo(@Payload() { umbral }: { umbral: number }) {
-    return json(this.productos.stockBajo(umbral));
+  async stockBajo(@Payload() { umbral }: { umbral: number }) {
+    return json(await this.productos.stockBajo(umbral));
   }
 }
 

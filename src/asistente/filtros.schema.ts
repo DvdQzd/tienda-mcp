@@ -3,7 +3,7 @@ import type { ProductosService } from '../productos/productos.service';
 
 // El schema se arma con los valores reales del catálogo.
 // Cada .describe() es una instrucción para el modelo: escríbelas pensando en él.
-export function crearSchemaFiltros(opciones: ReturnType<ProductosService['opciones']>) {
+export function crearSchemaFiltros(opciones: Awaited<ReturnType<ProductosService['opciones']>>) {
   return z.object({
     categoria: z
       .enum(aTupla(opciones.categorias))

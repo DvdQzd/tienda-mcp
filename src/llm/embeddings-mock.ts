@@ -1,0 +1,46 @@
+import { MockEmbeddingModelV4 } from 'ai/test';
+import { DIMENSION_EMBEDDINGS } from '../documentos/fragmento.entity';
+
+// Embeddings de prueba, sin API: cada palabra cae en una posición del vector (hashing).
+// Dos textos que comparten palabras quedan cerca; sinónimos no ("plazo" ≠ "demora").
+// Sirve para seguir el curso y para los tests. Un modelo real captura el significado.
+export function crearEmbeddingsMock(): MockEmbeddingModelV4 {
+  return new MockEmbeddingModelV4({
+    provider: 'mock',
+    modelId: 'bolsa-de-palabras',
+    maxEmbeddingsPerCall: 100,
+    doEmbed: async ({ values }) => ({
+      embeddings: values.map(vectorizar),
+      usage: { tokens: values.join(' ').split(/\s+/).length },
+      warnings: [],
+    }),
+  });
+}
+
+const PALABRAS_VACIAS = new Set([
+  'el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'en', 'y', 'o', 'a', 'que', 'se',
+  'con', 'por', 'para', 'es', 'su', 'al', 'lo', 'si', 'no', 'mi', 'me', 'te', 'tu',
+]);
+
+export function vectorizar(texto: string): number[] {
+  const vector = new Array<number>(DIMENSION_EMBEDDINGS).fill(0);
+  const palabras = texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(/[^a-z0-9ñ]+/)
+    .filter((p) => p.length > 2 && !PALABRAS_VACIAS.has(p));
+  for (const palabra of palabras) {
+    // Raíz muy simple: "cambios" y "cambio" caen en el mismo lugar.
+    const raiz = palabra.length > 5 ? palabra.slice(0, 5) : palabra;
+    vector[hash(raiz) % DIMENSION_EMBEDDINGS] += 1;
+  }
+  const norma = Math.hypot(...vector) || 1;
+  return vector.map((v) => v / norma);
+}
+
+function hash(texto: string): number {
+  let h = 2166136261;
+  for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h;
+}

@@ -5,6 +5,7 @@ import { AccesoService } from '../common/acceso.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { LlmErrorFilter } from '../llm/llm-error.filter';
 import { ExtraccionFallidaError, LlmService } from '../llm/llm.service';
+import { DocumentosHerramientas } from '../documentos/documentos.herramientas';
 import { ProductosHerramientas } from '../productos/productos.herramientas';
 import { ProductosService } from '../productos/productos.service';
 import { crearSchemaFiltros } from './filtros.schema';
@@ -16,6 +17,10 @@ Todavía no tienes acceso al catálogo ni al stock: si te preguntan por eso, dil
 const INSTRUCCIONES_CHAT = `Eres el asistente de una tienda online chilena de poleras y polerones.
 Responde en español de Chile, breve y amable. Precios en pesos chilenos, con formato $12.990.
 Para cualquier dato de productos, precios o stock usa las herramientas: nunca inventes ni supongas.
+Para preguntas sobre despacho, cambios, devoluciones, cuidado de prendas, tallas o pagos,
+usa buscar_politicas y responde solo con lo que digan los fragmentos, citando la fuente
+(por ejemplo: "según la política de Cambios y devoluciones..."). Si no encuentras la
+respuesta en las políticas, dilo y sugiere escribir a la tienda.
 Si una herramienta falla, revisa lo que enviaste y corrige antes de rendirte.`;
 
 const INSTRUCCIONES_EQUIPO = `${INSTRUCCIONES_CHAT}
@@ -37,6 +42,7 @@ export class AsistenteController {
     private readonly llm: LlmService,
     private readonly productos: ProductosService,
     private readonly herramientas: ProductosHerramientas,
+    private readonly herramientasDocumentos: DocumentosHerramientas,
     private readonly acceso: AccesoService,
   ) {}
 
@@ -75,14 +81,14 @@ export class AsistenteController {
   @Post('buscar')
   @HttpCode(200)
   async buscar(@Body(new ZodValidationPipe(preguntaSchema)) { pregunta }: PreguntaDto) {
-    const schema = crearSchemaFiltros(this.productos.opciones());
+    const schema = crearSchemaFiltros(await this.productos.opciones());
     try {
       const filtros = await this.llm.extraer({
         schema,
         instrucciones: INSTRUCCIONES_FILTROS,
         texto: pregunta,
       });
-      return { entendido: true, filtros, productos: this.productos.filtrar(filtros) };
+      return { entendido: true, filtros, productos: await this.productos.filtrar(filtros) };
     } catch (error) {
       if (!(error instanceof ExtraccionFallidaError)) throw error;
       // Plan B: una respuesta útil en vez de un 500.
@@ -106,7 +112,10 @@ export class AsistenteController {
     const resultado = await this.llm.conversar({
       instrucciones: equipo ? INSTRUCCIONES_EQUIPO : INSTRUCCIONES_CHAT,
       pregunta,
-      herramientas: this.herramientas.paraAiSdk({ puedeEscribir: equipo }),
+      herramientas: {
+        ...this.herramientas.paraAiSdk({ puedeEscribir: equipo }),
+        ...this.herramientasDocumentos.paraAiSdk(),
+      },
       maxPasos: 5,
     });
     return {
