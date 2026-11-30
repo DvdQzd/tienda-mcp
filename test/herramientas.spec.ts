@@ -19,6 +19,7 @@ describe('ProductosHerramientas', () => {
       'buscar_productos',
       'consultar_stock',
       'productos_stock_bajo',
+      'recomendar_productos',
     ]);
     expect(Object.keys(herramientas.paraAiSdk({ puedeEscribir: true }))).toContain('ajustar_stock');
   });

@@ -1,4 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { DIMENSION_EMBEDDINGS } from '../documentos/fragmento.entity';
 
 export type Categoria = 'polera' | 'poleron';
 export type Talla = 'S' | 'M' | 'L' | 'XL';
@@ -29,4 +30,14 @@ export class Producto {
 
   @Column('int')
   stock: number;
+
+  // Columnas de vectorización (módulo 5b). select: false: no viajan en cada consulta.
+  @Column('vector', { length: DIMENSION_EMBEDDINGS, nullable: true, select: false })
+  embedding?: number[] | null;
+
+  @Column({ name: 'embedding_hash', type: 'varchar', length: 64, nullable: true, select: false })
+  embeddingHash?: string | null;
+
+  @Column({ name: 'embedding_modelo', type: 'varchar', length: 120, nullable: true, select: false })
+  embeddingModelo?: string | null;
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
+import { ProductosVectorizacion } from './productos-vectorizacion.service';
 import { ProductosService } from './productos.service';
 
 // Las herramientas se definen UNA vez: nombre, descripción y schema.
@@ -30,6 +31,18 @@ export const DEFINICIONES = {
       umbral: z.number().int().min(0).default(5).describe('Unidades máximas'),
     }),
   },
+  recomendar_productos: {
+    descripcion:
+      'Recomienda productos por lo que la persona busca o necesita, aunque no use las palabras ' +
+      'del catálogo (por ejemplo "algo abrigado para el sur", "para correr", "un regalo para ' +
+      'alguien que ama la montaña"). Devuelve líneas de producto con sus tallas y colores.',
+    schema: z.object({
+      necesidad: z.string().min(3).describe('Lo que busca la persona, en sus palabras'),
+      talla: z.enum(['S', 'M', 'L', 'XL']).optional().describe('Solo si la persona la dijo'),
+      precioMaxClp: z.number().int().positive().optional().describe('Presupuesto máximo en CLP'),
+      soloConStock: z.boolean().default(true),
+    }),
+  },
   ajustar_stock: {
     descripcion:
       'Suma o resta unidades al stock de un producto (por ejemplo, tras recibir mercadería ' +
@@ -48,7 +61,10 @@ export const DEFINICIONES = {
 
 @Injectable()
 export class ProductosHerramientas {
-  constructor(private readonly productos: ProductosService) {}
+  constructor(
+    private readonly productos: ProductosService,
+    private readonly vectorizacion: ProductosVectorizacion,
+  ) {}
 
   // Arma las herramientas para el AI SDK según lo que puede hacer quien pregunta.
   // Lo que no se incluye aquí, el modelo ni siquiera sabe que existe.
@@ -70,6 +86,11 @@ export class ProductosHerramientas {
         description: DEFINICIONES.productos_stock_bajo.descripcion,
         inputSchema: DEFINICIONES.productos_stock_bajo.schema,
         execute: async ({ umbral }) => this.productos.stockBajo(umbral),
+      }),
+      recomendar_productos: tool({
+        description: DEFINICIONES.recomendar_productos.descripcion,
+        inputSchema: DEFINICIONES.recomendar_productos.schema,
+        execute: async ({ necesidad, ...filtros }) => this.vectorizacion.buscar(necesidad, filtros),
       }),
     };
     if (!puedeEscribir) return lectura;

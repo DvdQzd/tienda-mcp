@@ -9,6 +9,7 @@ import { DocumentosService } from '../src/documentos/documentos.service';
 import { crearEmbeddingsMock } from '../src/llm/embeddings-mock';
 import { EMBEDDING_MODEL, LLM_MODEL } from '../src/llm/llm.constants';
 import { crearModeloMock } from '../src/llm/modelo-mock';
+import { ProductosVectorizacion } from '../src/productos/productos-vectorizacion.service';
 import { ProductosSeed } from '../src/productos/productos.seed';
 
 export const CLAVE_EQUIPO = 'clave-del-equipo-para-tests';
@@ -16,7 +17,11 @@ export const CLAVE_EQUIPO = 'clave-del-equipo-para-tests';
 // Levanta la app completa contra tienda_test, reemplazando solo los modelos,
 // y deja la base en un estado conocido: catálogo de demo + políticas indexadas.
 export async function crearApp(
-  opciones: { modelo?: MockLanguageModelV4; embeddings?: MockEmbeddingModelV4 } = {},
+  opciones: {
+    modelo?: MockLanguageModelV4;
+    embeddings?: MockEmbeddingModelV4;
+    vectorizarProductos?: boolean;
+  } = {},
 ) {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LLM_MODEL)
@@ -32,6 +37,7 @@ export async function crearApp(
     .query('TRUNCATE productos, documentos, fragmentos RESTART IDENTITY CASCADE');
   await app.get(ProductosSeed).sembrar();
   await app.get(DocumentosService).indexarCarpeta();
+  if (opciones.vectorizarProductos) await app.get(ProductosVectorizacion).backfill();
 
   return { app, http: request(app.getHttpServer()) };
 }

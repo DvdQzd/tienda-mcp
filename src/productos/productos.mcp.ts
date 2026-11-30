@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
 import { McpController, Tool } from '@rekog/mcp-nest';
 import { DEFINICIONES } from './productos.herramientas';
+import { ProductosVectorizacion } from './productos-vectorizacion.service';
 import { ProductosService } from './productos.service';
 
 // Las mismas capacidades de la API, ahora como herramientas para un modelo de IA.
@@ -9,7 +10,10 @@ import { ProductosService } from './productos.service';
 // Por ahora solo lectura: ajustar_stock llega a MCP cuando tenga auth (módulo 7).
 @McpController()
 export class ProductosMcp {
-  constructor(private readonly productos: ProductosService) {}
+  constructor(
+    private readonly productos: ProductosService,
+    private readonly vectorizacion: ProductosVectorizacion,
+  ) {}
 
   @Tool({
     name: 'buscar_productos',
@@ -47,6 +51,19 @@ export class ProductosMcp {
   })
   async stockBajo(@Payload() { umbral }: { umbral: number }) {
     return json(await this.productos.stockBajo(umbral));
+  }
+
+  @Tool({
+    name: 'recomendar_productos',
+    description: DEFINICIONES.recomendar_productos.descripcion,
+    parameters: DEFINICIONES.recomendar_productos.schema,
+    annotations: { readOnlyHint: true },
+  })
+  async recomendar(
+    @Payload()
+    { necesidad, ...filtros }: { necesidad: string; talla?: 'S' | 'M' | 'L' | 'XL'; precioMaxClp?: number; soloConStock: boolean },
+  ) {
+    return json(await this.vectorizacion.buscar(necesidad, filtros));
   }
 }
 

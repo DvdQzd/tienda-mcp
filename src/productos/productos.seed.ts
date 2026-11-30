@@ -1,22 +1,38 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { Env } from '../config/env';
 import { PRODUCTOS_INICIALES } from './datos-iniciales';
 import { Producto } from './producto.entity';
+import { ProductosVectorizacion } from './productos-vectorizacion.service';
 
-// Carga el catálogo de demo la primera vez (tabla vacía). No pisa datos existentes.
+// Al arrancar: agrega los productos de demo que falten (no pisa los existentes) y, si está activado,
+// vectoriza en segundo plano lo pendiente (sin bloquear el arranque de la API).
 @Injectable()
 export class ProductosSeed implements OnApplicationBootstrap {
   private readonly logger = new Logger(ProductosSeed.name);
 
-  constructor(@InjectRepository(Producto) private readonly repo: Repository<Producto>) {}
+  constructor(
+    @InjectRepository(Producto) private readonly repo: Repository<Producto>,
+    private readonly vectorizacion: ProductosVectorizacion,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
 
   async onApplicationBootstrap() {
-    if ((await this.repo.count()) === 0) await this.sembrar();
+    await this.sembrar();
+    if (this.config.get('VECTORIZAR_AL_ARRANCAR', { infer: true })) {
+      void this.vectorizacion
+        .backfill()
+        .catch((error: Error) => this.logger.warn(`Backfill al arrancar falló: ${error.message}`));
+    }
   }
 
+  // ON CONFLICT DO NOTHING: si vienes del módulo 5a, agrega solo el catálogo ampliado.
   async sembrar() {
-    await this.repo.save(PRODUCTOS_INICIALES.map((p) => this.repo.create(p)));
-    this.logger.log(`Catálogo de demo cargado (${PRODUCTOS_INICIALES.length} productos)`);
+    const antes = await this.repo.count();
+    await this.repo.createQueryBuilder().insert().values(PRODUCTOS_INICIALES).orIgnore().execute();
+    const nuevos = (await this.repo.count()) - antes;
+    if (nuevos > 0) this.logger.log(`Catálogo de demo: ${nuevos} productos nuevos`);
   }
 }

@@ -1,9 +1,23 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, MoreThan, Repository, type FindOptionsWhere } from 'typeorm';
 import { Producto, type Categoria, type Talla } from './producto.entity';
+import { EVENTO_TEXTO_CAMBIADO, textoParaEmbedding } from './productos-vectorizacion.service';
 
 export type { Producto } from './producto.entity';
+
+export type DatosProducto = Pick<
+  Producto,
+  'sku' | 'nombre' | 'descripcion' | 'categoria' | 'talla' | 'color' | 'precioClp' | 'stock'
+>;
+export type CambiosProducto = Partial<Omit<DatosProducto, 'sku' | 'stock'>>;
 
 export interface FiltrosProducto {
   categoria?: Categoria;
@@ -17,7 +31,35 @@ export interface FiltrosProducto {
 export class ProductosService {
   private readonly logger = new Logger(ProductosService.name);
 
-  constructor(@InjectRepository(Producto) private readonly repo: Repository<Producto>) {}
+  constructor(
+    @InjectRepository(Producto) private readonly repo: Repository<Producto>,
+    private readonly eventos: EventEmitter2,
+  ) {}
+
+  // Un producto nuevo nace sin embedding: el evento dispara su vectorización.
+  async crear(datos: DatosProducto): Promise<Producto> {
+    const sku = datos.sku.toUpperCase();
+    if (await this.repo.existsBy({ sku })) throw new ConflictException(`Ya existe el SKU ${sku}`);
+    await this.repo.insert({ ...datos, sku });
+    this.eventos.emit(EVENTO_TEXTO_CAMBIADO, { sku });
+    return this.porSku(sku);
+  }
+
+  // Si cambia el texto que se vectoriza, el embedding viejo se borra en la MISMA
+  // actualización (nunca queda un vector que describe otra cosa) y se pide uno nuevo.
+  // Si solo cambia el precio, el embedding sigue sirviendo: no se paga de nuevo.
+  async actualizar(sku: string, cambios: CambiosProducto): Promise<Producto> {
+    const actual = await this.porSku(sku);
+    const nuevo = { ...actual, ...cambios };
+    const cambioElTexto = textoParaEmbedding(actual) !== textoParaEmbedding(nuevo);
+
+    await this.repo.update(actual.sku, {
+      ...cambios,
+      ...(cambioElTexto && { embedding: null, embeddingHash: null, embeddingModelo: null }),
+    });
+    if (cambioElTexto) this.eventos.emit(EVENTO_TEXTO_CAMBIADO, { sku: actual.sku });
+    return this.porSku(actual.sku);
+  }
 
   // Cada palabra del texto tiene que aparecer en algún campo ("polerón gris" → polerón Y gris).
   async buscar(texto?: string): Promise<Producto[]> {
@@ -51,7 +93,8 @@ export class ProductosService {
       .update(Producto)
       .set({ stock: () => 'stock + :cantidad' })
       .where('sku = :sku AND stock + :cantidad >= 0', { sku: sku.toUpperCase(), cantidad })
-      .returning('*')
+      // Columnas explícitas: con '*' viajaría también el embedding (768 números).
+      .returning(['sku', 'nombre', 'descripcion', 'categoria', 'talla', 'color', 'precio_clp', 'stock'])
       .execute();
 
     if (!resultado.affected) {

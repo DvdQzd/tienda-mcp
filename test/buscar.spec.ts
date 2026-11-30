@@ -16,20 +16,28 @@ describe('ProductosService (Postgres)', () => {
       precioMaxClp: 30000,
       soloConStock: true,
     });
-    expect(resultado.map((p) => p.sku)).toEqual(['PLN-AZU-M', 'PLN-GRI-L', 'PLN-GRI-XL']);
+    expect(resultado.length).toBeGreaterThan(0);
+    expect(resultado.every((p) => p.categoria === 'poleron' && p.precioClp <= 30000 && p.stock > 0)).toBe(true);
+    const precios = resultado.map((p) => p.precioClp);
+    expect(precios).toEqual([...precios].sort((a, b) => a - b));
+    expect(resultado.map((p) => p.sku)).toContain('PLN-GRI-L');
   });
 
   it('soloConStock deja fuera lo agotado', async () => {
     ({ app } = await crearApp());
     const productos = app.get(ProductosService);
-    expect(await productos.filtrar({ color: 'blanco', talla: 'M', soloConStock: true })).toEqual([]);
-    expect(await productos.filtrar({ color: 'blanco', talla: 'M', soloConStock: false })).toHaveLength(1);
+    const conStock = await productos.filtrar({ color: 'blanco', talla: 'M', soloConStock: true });
+    const todos = await productos.filtrar({ color: 'blanco', talla: 'M', soloConStock: false });
+    expect(conStock.map((p) => p.sku)).not.toContain('POL-BLA-M'); // stock 0
+    expect(todos.map((p) => p.sku)).toContain('POL-BLA-M');
+    expect(conStock.every((p) => p.stock > 0)).toBe(true);
   });
 
   it('buscar ignora tildes y exige todas las palabras', async () => {
     ({ app } = await crearApp());
     const productos = app.get(ProductosService);
-    expect((await productos.buscar('poleron gris')).map((p) => p.sku)).toEqual(['PLN-GRI-L', 'PLN-GRI-XL']);
+    expect((await productos.buscar('canguro gris')).map((p) => p.sku)).toEqual(['PLN-GRI-L', 'PLN-GRI-XL']);
+    expect((await productos.buscar('poleron gris')).map((p) => p.sku)).toContain('ZIP-GRI-M');
     expect((await productos.buscar('basica blanco')).map((p) => p.sku)).toEqual(['POL-BLA-M', 'POL-BLA-S']);
   });
 
@@ -63,7 +71,10 @@ describe('POST /asistente/buscar', () => {
 
     expect(res.body.entendido).toBe(true);
     expect(res.body.filtros).toEqual({ categoria: 'poleron', color: 'gris', soloConStock: true });
-    expect(res.body.productos.map((p: { sku: string }) => p.sku)).toEqual(['PLN-GRI-L', 'PLN-GRI-XL']);
+    expect(res.body.productos.map((p: { sku: string }) => p.sku)).toEqual(
+      expect.arrayContaining(['PLN-GRI-L', 'PLN-GRI-XL']),
+    );
+    expect(res.body.productos.every((p: { color: string }) => p.color === 'gris')).toBe(true);
   });
 
   it('el schema que recibe el modelo solo tiene los colores del catálogo', async () => {
@@ -73,7 +84,7 @@ describe('POST /asistente/buscar', () => {
     await t.http.post('/asistente/buscar').send({ pregunta: 'hola' }).expect(200);
 
     const schema = JSON.stringify(modelo.doGenerateCalls[0].responseFormat);
-    expect(schema).toContain('"enum":["azul","blanco","gris","negro"]');
+    expect(schema).toContain('"enum":["azul","beige","blanco","burdeo","gris","negro","verde"]');
   });
 
   it('si el modelo no logra cumplir el formato, responde 200 con un plan B', async () => {

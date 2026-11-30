@@ -8,6 +8,12 @@ import { EMBEDDING_MODEL } from './llm.constants';
 export class EmbeddingsService {
   constructor(@Inject(EMBEDDING_MODEL) private readonly modelo: EmbeddingModel) {}
 
+  // "proveedor/modelo". Se guarda junto a cada vector: si cambia, hay que re-vectorizar.
+  get idModelo(): string {
+    const m = this.modelo;
+    return typeof m === 'string' ? m : `${m.provider}/${m.modelId}`;
+  }
+
   // Para indexar: muchos textos a la vez. El AI SDK los divide en lotes según el proveedor.
   async vectorizar(textos: string[]): Promise<number[][]> {
     const { embeddings } = await embedMany({

@@ -14,6 +14,10 @@ export class Documento {
   @Column({ length: 200 })
   titulo: string;
 
+  // Con qué modelo de embeddings se indexó (módulo 5b).
+  @Column({ name: 'embedding_modelo', type: 'varchar', length: 120, nullable: true })
+  embeddingModelo: string | null;
+
   @UpdateDateColumn({ name: 'actualizado_en', type: 'timestamptz' })
   actualizadoEn: Date;
 

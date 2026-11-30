@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "migration:run": "typeorm migration:run -d dist/database/data-source.js",
     "migration:revert": "typeorm migration:revert -d dist/database/data-source.js",
-    "db:up": "docker compose up -d"
+    "db:up": "docker compose up -d",
+    "vectorizar": "node dist/scripts/vectorizar-productos.js"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.112",
@@ -26,6 +27,7 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
+    "@nestjs/event-emitter": "^12.0.3",
     "@nestjs/microservices": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/typeorm": "^12.0.3",

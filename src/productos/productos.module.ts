@@ -4,6 +4,7 @@ import { Producto } from './producto.entity';
 import { ProductosController } from './productos.controller';
 import { ProductosHerramientas } from './productos.herramientas';
 import { ProductosMcp } from './productos.mcp';
+import { ProductosVectorizacion } from './productos-vectorizacion.service';
 import { ProductosSeed } from './productos.seed';
 import { ProductosService } from './productos.service';
 
@@ -12,7 +13,7 @@ import { ProductosService } from './productos.service';
 @Module({
   imports: [TypeOrmModule.forFeature([Producto])],
   controllers: [ProductosController, ProductosMcp],
-  providers: [ProductosService, ProductosHerramientas, ProductosSeed],
-  exports: [ProductosService, ProductosHerramientas, ProductosSeed],
+  providers: [ProductosService, ProductosHerramientas, ProductosSeed, ProductosVectorizacion],
+  exports: [ProductosService, ProductosHerramientas, ProductosSeed, ProductosVectorizacion],
 })
 export class ProductosModule {}

@@ -37,7 +37,7 @@ export class DocumentosService {
     const vectores = await this.embeddings.vectorizar(fragmentos); // fuera de la transacción
 
     await this.db.transaction(async (tx) => {
-      await tx.upsert(Documento, { slug, titulo }, ['slug']);
+      await tx.upsert(Documento, { slug, titulo, embeddingModelo: this.embeddings.idModelo }, ['slug']);
       const documento = await tx.findOneByOrFail(Documento, { slug });
       await tx.delete(Fragmento, { documento: { id: documento.id } });
       await tx.insert(
@@ -80,7 +80,14 @@ export class DocumentosService {
       .filter((f) => f.distancia <= DISTANCIA_MAXIMA);
   }
 
-  cantidad() {
-    return this.db.getRepository(Documento).count();
+  // Documentos indexados con otro modelo de embeddings (o nunca indexados).
+  async desactualizados() {
+    const repo = this.db.getRepository(Documento);
+    const total = await repo.count();
+    const conOtroModelo = await repo
+      .createQueryBuilder('d')
+      .where('d.embedding_modelo IS DISTINCT FROM :modelo', { modelo: this.embeddings.idModelo })
+      .getCount();
+    return total === 0 || conOtroModelo > 0;
   }
 }

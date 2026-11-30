@@ -21,6 +21,12 @@ export const envSchema = z
     // Embeddings (módulo 5). Anthropic no ofrece embeddings: se usa otro proveedor.
     EMBEDDINGS_PROVIDER: z.enum(['mock', 'openai', 'google']).default('mock'),
     EMBEDDINGS_MODEL: z.string().optional(),
+    // Al arrancar, vectoriza en segundo plano los productos pendientes (módulo 5b).
+    // Con millones de filas, mejor false y correr npm run vectorizar.
+    VECTORIZAR_AL_ARRANCAR: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
     ANTHROPIC_API_KEY: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),

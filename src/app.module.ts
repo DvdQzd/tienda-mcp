@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { McpStrategy, StreamableHttpTransport } from '@rekog/mcp-nest';
 import { AsistenteModule } from './asistente/asistente.module';
 import { CommonModule } from './common/common.module';
@@ -20,6 +21,7 @@ export const mcp = new McpStrategy({
   imports: [
     // Lee .env, valida con Zod y deja ConfigService disponible en toda la app.
     ConfigModule.forRoot({ isGlobal: true, validate: validarEnv }),
+    EventEmitterModule.forRoot(),
     DatabaseModule,
     CommonModule,
     LlmModule,

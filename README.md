@@ -70,6 +70,17 @@ El asistente (`/asistente/chat`) y el servidor MCP tienen la herramienta `buscar
 
 Con `EMBEDDINGS_PROVIDER=mock` los embeddings son una bolsa de palabras: encuentran fragmentos que comparten palabras con la pregunta, pero no sinónimos. Para búsqueda por significado, usa un proveedor real y vuelve a indexar.
 
+## Productos vectorizados (búsqueda por significado)
+
+Cada producto guarda el embedding de su texto descriptivo (nombre, categoría, color y descripción; nunca precio, stock ni talla), junto con el hash de ese texto y el modelo que lo generó.
+
+- **Backfill:** vectoriza lo pendiente por lotes, con paginación por llave y una transacción por lote. Si se corta, la siguiente corrida sigue desde donde quedó. Al arrancar corre en segundo plano (`VECTORIZAR_AL_ARRANCAR=true`); para catálogos grandes, `npm run build && npm run vectorizar -- 100`.
+- **Sincronización:** crear un producto o cambiar su texto (`POST /productos`, `PATCH /productos/:sku`, con `x-staff-key`) borra el vector viejo en la misma actualización y dispara un evento que calcula el nuevo. Cambiar solo el precio no vuelve a vectorizar.
+- **Cambio de modelo:** las filas vectorizadas con otro modelo vuelven a quedar pendientes, y las políticas se re-indexan solas al arrancar.
+- `GET /productos/vectorizacion` muestra cuántos productos están al día.
+
+La herramienta `recomendar_productos` (asistente y MCP) combina filtros exactos en SQL (talla, precio, stock) con orden por similitud en pgvector, y agrupa por línea de producto.
+
 ## Base de datos
 
 ```bash
@@ -96,6 +107,7 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `buscar_productos` | Busca por nombre, color, talla, categoría o SKU (`texto` opcional) |
 | `consultar_stock` | Stock y precio de un SKU exacto; devuelve `isError` si no existe |
 | `productos_stock_bajo` | Productos con stock ≤ `umbral` (por defecto 5) |
+| `recomendar_productos` | Recomienda productos por necesidad ("algo abrigado para el sur"), con filtros de talla, precio y stock |
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
 
 Todas están marcadas como de solo lectura (`readOnlyHint: true`).
@@ -140,6 +152,8 @@ src/
 │   ├── database.module.ts       # TypeORM con la URL del .env
 │   ├── opciones.ts              # entidades y migraciones (app y CLI)
 │   ├── data-source.ts           # para la CLI de TypeORM
+├── scripts/
+│   └── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
 │   └── migrations/              # productos; documentos + fragmentos con vector(768) e índice HNSW
 ├── documentos/
 │   ├── fragmentar.ts            # divide markdown por secciones
@@ -164,7 +178,8 @@ src/
     ├── productos.module.ts      # módulo de dominio; exporta el service y las herramientas
     ├── productos.herramientas.ts # definiciones de herramientas (compartidas con MCP) + tools del AI SDK
     ├── producto.entity.ts       # entidad TypeORM
-    ├── productos.seed.ts        # catálogo de demo si la tabla está vacía
+    ├── productos.seed.ts        # agrega el catálogo de demo que falte; backfill en segundo plano
+    ├── productos-vectorizacion.service.ts # backfill, sincronización por eventos y búsqueda híbrida
     ├── productos.service.ts     # lógica de negocio (compartida), ajuste de stock atómico
     ├── productos.controller.ts  # API REST
     └── productos.mcp.ts         # las mismas capacidades como tools MCP
