@@ -70,6 +70,35 @@ El asistente (`/asistente/chat`) y el servidor MCP tienen la herramienta `buscar
 
 Con `EMBEDDINGS_PROVIDER=mock` los embeddings son una bolsa de palabras: encuentran fragmentos que comparten palabras con la pregunta, pero no sinónimos. Para búsqueda por significado, usa un proveedor real y vuelve a indexar.
 
+## MCP en producción
+
+### Autenticación
+
+Con `GITHUB_CLIENT_ID` definido, el servidor MCP exige OAuth 2.1 (con [`@rekog/mcp-nest-auth`](https://www.npmjs.com/package/@rekog/mcp-nest-auth)): los clientes como Claude descubren el login en `/.well-known/oauth-protected-resource`, se registran solos (`/register`) y el usuario entra con su cuenta de GitHub. Sin `GITHUB_CLIENT_ID`, MCP queda abierto (solo para desarrollo local) y `ajustar_stock` no aparece.
+
+1. Crea una OAuth App en GitHub (Settings → Developer settings → OAuth Apps) con *Authorization callback URL* = `{PUBLIC_URL}/callback`.
+2. Define `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JWT_SECRET` (`openssl rand -hex 32`) y `PUBLIC_URL`.
+3. `EQUIPO_GITHUB=usuario1,usuario2`: esas cuentas reciben el rol `equipo` y ven `ajustar_stock` (marcada como destructiva para que el cliente pida confirmación). El resto solo ve las herramientas de lectura.
+4. En producción, `OAUTH_STORE=postgres`: los clientes registrados sobreviven a un reinicio (tablas `rekog_mcp_auth_*`, con conexión propia).
+
+La API REST y el chat siguen usando `x-staff-key` para el equipo; el OAuth es del servidor MCP.
+
+### Resources y prompts
+
+- Resource `politica://{slug}`: cada política completa en markdown (en Claude se adjunta al chat).
+- Prompt `responder_cliente`: plantilla para responder el mensaje de un cliente con datos reales.
+
+### Deploy
+
+```bash
+docker build -t tienda-mcp .
+docker run -p 3000:3000 --env-file .env tienda-mcp
+```
+
+La imagen corre `node dist/main.js` con dependencias de producción y aplica las migraciones al arrancar. Necesita un Postgres con `vector` y `unaccent` y un Redis accesibles desde `DATABASE_URL` y `REDIS_URL`. `GET /salud` responde `503` si alguno no está disponible. Detrás del proxy de la plataforma, `PUBLIC_URL` tiene que ser la URL pública con `https`.
+
+Para conectarlo a Claude: agrega `{PUBLIC_URL}/mcp` como conector personalizado; Claude abre el login de GitHub la primera vez. Con Claude Code: `claude mcp add --transport http tienda {PUBLIC_URL}/mcp`.
+
 ## Agentes en producción
 
 - **Memoria:** `/asistente/chat` acepta `conversacionId`. La conversación (preguntas, llamadas a herramientas y resultados) se guarda en Postgres y se le manda al modelo en cada pregunta: los últimos 20 mensajes, empezando siempre en uno del usuario. Los resultados de herramientas de turnos anteriores se compactan para no volver a pagarlos.
@@ -122,6 +151,7 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `productos_stock_bajo` | Productos con stock ≤ `umbral` (por defecto 5) |
 | `recomendar_productos` | Recomienda productos por necesidad ("algo abrigado para el sur"), con filtros de talla, precio y stock |
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
+| `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo` |
 
 Todas están marcadas como de solo lectura (`readOnlyHint: true`).
 
@@ -143,7 +173,7 @@ claude mcp add --transport http tienda http://localhost:3000/mcp
 
 **Claude (web o escritorio) como conector personalizado**
 
-Claude necesita una URL pública HTTPS. Para el demo, un túnel temporal:
+Claude necesita una URL pública HTTPS. Para el demo sin OAuth, un túnel temporal:
 
 ```bash
 cloudflared tunnel --url http://localhost:3000
@@ -151,7 +181,7 @@ cloudflared tunnel --url http://localhost:3000
 
 Agrega `https://<subdominio>.trycloudflare.com/mcp` como conector personalizado en la configuración de conectores de Claude. Los conectores personalizados requieren un plan pago.
 
-> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (guards + OAuth) es el siguiente paso.
+> **Ojo:** sin `GITHUB_CLIENT_ID` no hay autenticación: cualquiera con la URL del túnel puede llamar las herramientas de lectura. Úsalo solo con datos de prueba y cierra el túnel al terminar. Para producción, ver *MCP en producción*.
 
 ## Estructura
 
@@ -174,6 +204,12 @@ src/
 │   ├── documentos.herramientas.ts # buscar_politicas para el asistente
 │   ├── documentos.mcp.ts        # buscar_politicas por MCP
 │   └── documentos.controller.ts # /documentos/buscar y /documentos/indexar
+├── configurar-app.ts           # cookie-parser, trust proxy, estrategia MCP (main.ts y tests)
+├── mcp/
+│   ├── mcp.module.ts            # transporte, estrategia y OAuth con GitHub
+│   ├── mcp-http.controller.ts   # /mcp como controlador de Nest, con guard
+│   └── mcp-acceso.guard.ts      # valida el token y asigna el rol "equipo"
+├── salud/                       # GET /salud para la plataforma de deploy
 ├── colas/
 │   └── colas.module.ts          # BullMQ: colas vectorizacion y tareas-agente
 ├── conversaciones/              # memoria del asistente (conversaciones y mensajes en Postgres)
@@ -203,4 +239,4 @@ src/
     └── productos.mcp.ts         # las mismas capacidades como tools MCP
 ```
 
-Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, BullMQ 6, Postgres 16 + pgvector 0.6, Redis 7 (probado con clientes MCP 1.x y 2.x).
+Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, BullMQ 6, @rekog/mcp-nest-auth 2.1, Postgres 16 + pgvector 0.6, Redis 7 (probado con clientes MCP 1.x y 2.x).

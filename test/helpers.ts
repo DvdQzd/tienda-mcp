@@ -6,6 +6,7 @@ import IORedis from 'ioredis';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
+import { configurarApp } from '../src/configurar-app';
 import { DocumentosService } from '../src/documentos/documentos.service';
 import { crearEmbeddingsMock } from '../src/llm/embeddings-mock';
 import { EMBEDDING_MODEL, LLM_MODEL } from '../src/llm/llm.constants';
@@ -36,6 +37,7 @@ export async function crearApp(
     .useValue(opciones.embeddings ?? crearEmbeddingsMock())
     .compile();
   const app: INestApplication = moduleRef.createNestApplication();
+  await configurarApp(app, { shutdownHooks: false }); // la misma configuración que main.ts
   await app.init();
 
   await app

@@ -8,11 +8,13 @@ const API_KEY_POR_PROVEEDOR = {
   google: 'GOOGLE_GENERATIVE_AI_API_KEY',
 } as const;
 
-const DATABASE_URL_DEV = 'postgres://postgres:postgres@localhost:5432/tienda';
+export const DATABASE_URL_DEV = 'postgres://postgres:postgres@localhost:5432/tienda';
 
 export const envSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(3000),
+    // URL pública de la app (módulo 7): con ella se arman el recurso MCP y el callback de OAuth.
+    PUBLIC_URL: z.string().url().default('http://localhost:3000'),
     DATABASE_URL: z.string().url().default(DATABASE_URL_DEV),
     // Redis para las colas (módulo 6).
     REDIS_URL: z.string().url().default('redis://localhost:6379'),
@@ -37,6 +39,14 @@ export const envSchema = z
     ANTHROPIC_API_KEY: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
+    // OAuth para MCP (módulo 7). Sin GITHUB_CLIENT_ID, MCP queda sin autenticación (solo desarrollo).
+    GITHUB_CLIENT_ID: z.string().optional(),
+    GITHUB_CLIENT_SECRET: z.string().optional(),
+    JWT_SECRET: z.string().optional(),
+    // Usuarios de GitHub del equipo (separados por coma): reciben el rol "equipo" en MCP.
+    EQUIPO_GITHUB: z.string().default(''),
+    // Dónde guarda OAuth los clientes registrados y los perfiles: memoria (se pierden al reiniciar) o postgres.
+    OAUTH_STORE: z.enum(['memoria', 'postgres']).default('memoria'),
     // Clave del equipo de la tienda: habilita las herramientas que escriben.
     // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
     STAFF_API_KEY: z
@@ -60,6 +70,15 @@ export const envSchema = z
         path: [clave],
         message: `Con AI_PROVIDER=${env.AI_PROVIDER} tienes que definir ${clave}`,
       });
+    }
+  })
+  .superRefine((env, ctx) => {
+    if (!env.GITHUB_CLIENT_ID) return;
+    if (!env.GITHUB_CLIENT_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['GITHUB_CLIENT_SECRET'], message: 'Con GITHUB_CLIENT_ID tienes que definir GITHUB_CLIENT_SECRET' });
+    }
+    if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
+      ctx.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'Con OAuth activo, JWT_SECRET debe tener al menos 32 caracteres' });
     }
   })
   .superRefine((env, ctx) => {

@@ -1,13 +1,14 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import { McpController, Tool } from '@rekog/mcp-nest';
+import { McpController, Tool, ToolRoles } from '@rekog/mcp-nest';
+import { ROL_EQUIPO } from '../mcp/mcp-acceso.guard';
 import { DEFINICIONES } from './productos.herramientas';
 import { ProductosVectorizacion } from './productos-vectorizacion.service';
 import { ProductosService } from './productos.service';
 
 // Las mismas capacidades de la API, ahora como herramientas para un modelo de IA.
 // Reutiliza el mismo ProductosService y las mismas definiciones que el asistente.
-// Por ahora solo lectura: ajustar_stock llega a MCP cuando tenga auth (módulo 7).
+// Las de lectura son para cualquier usuario autenticado; ajustar_stock, solo para el equipo.
 @McpController()
 export class ProductosMcp {
   constructor(
@@ -64,6 +65,29 @@ export class ProductosMcp {
     { necesidad, ...filtros }: { necesidad: string; talla?: 'S' | 'M' | 'L' | 'XL'; precioMaxClp?: number; soloConStock: boolean },
   ) {
     return json(await this.vectorizacion.buscar(necesidad, filtros));
+  }
+
+  // Con @ToolRoles el servidor oculta la herramienta en tools/list a quien no tiene
+  // el rol y rechaza la llamada si igual la intenta. Falla cerrado: sin usuario, no hay rol.
+  @Tool({
+    name: 'ajustar_stock',
+    description: DEFINICIONES.ajustar_stock.descripcion,
+    parameters: DEFINICIONES.ajustar_stock.schema,
+    // destructiveHint le avisa al cliente (Claude) que pida confirmación antes de llamarla.
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  })
+  @ToolRoles([ROL_EQUIPO])
+  async ajustarStock(
+    @Payload() { sku, cantidad, motivo }: { sku: string; cantidad: number; motivo: string },
+  ) {
+    try {
+      return json(await this.productos.ajustarStock(sku, cantidad, motivo));
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) {
+        return { content: [{ type: 'text' as const, text: error.message }], isError: true };
+      }
+      throw error;
+    }
   }
 }
 

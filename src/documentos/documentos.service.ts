@@ -64,6 +64,24 @@ export class DocumentosService {
     return resultados;
   }
 
+  // El documento completo, para exponerlo como resource de MCP.
+  // El slug se valida antes de armar la ruta: "../../.env" nunca llega a readFile.
+  async leer(slug: string): Promise<string | null> {
+    if (!/^[a-z0-9-]+$/.test(slug)) return null;
+    try {
+      return await readFile(join(CARPETA_POLITICAS, `${slug}.md`), 'utf8');
+    } catch {
+      return null;
+    }
+  }
+
+  async listar() {
+    return (await readdir(CARPETA_POLITICAS))
+      .filter((a) => a.endsWith('.md'))
+      .map((a) => basename(a, '.md'))
+      .sort();
+  }
+
   // Búsqueda semántica: los k fragmentos más cercanos a la pregunta.
   async buscar(pregunta: string, k = 4): Promise<ResultadoBusqueda[]> {
     const vector = await this.embeddings.vectorizarUno(pregunta);

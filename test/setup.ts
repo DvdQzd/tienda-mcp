@@ -8,3 +8,10 @@ process.env.EMBEDDINGS_PROVIDER = 'mock';
 process.env.VECTORIZAR_AL_ARRANCAR = 'false'; // los tests vectorizan cuando lo necesitan
 process.env.REDIS_URL = process.env.REDIS_URL_TEST ?? 'redis://localhost:6379/1'; // db 1: no toca la de desarrollo
 process.env.PRESUPUESTO_TOKENS_DIARIO = '1000000';
+// OAuth activo en los tests (módulo 7): credenciales falsas, nunca se llama a GitHub.
+process.env.GITHUB_CLIENT_ID = 'github-client-de-prueba';
+process.env.GITHUB_CLIENT_SECRET = 'github-secret-de-prueba';
+process.env.JWT_SECRET = 'jwt-secret-de-prueba-con-mas-de-32-caracteres';
+process.env.EQUIPO_GITHUB = 'persona-del-equipo';
+process.env.OAUTH_STORE = 'memoria';
+process.env.PUBLIC_URL = 'http://localhost:3000';
