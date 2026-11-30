@@ -23,6 +23,28 @@ La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un prov
 - REST: http://localhost:3000/productos
 - MCP: http://localhost:3000/mcp (Streamable HTTP, sin sesión)
 
+## Asistente con IA
+
+| Endpoint | Qué hace |
+| --- | --- |
+| `POST /asistente/preguntar` | Respuesta completa: `{ "respuesta": "...", "uso": { "entrada": 37, "salida": 14 } }` |
+| `POST /asistente/stream` | La misma respuesta en streaming (texto plano, por partes) |
+
+```bash
+curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/json' -d '{"pregunta":"¿Tienen polerones?"}'
+curl -N -X POST localhost:3000/asistente/stream -H 'content-type: application/json' -d '{"pregunta":"hola"}'
+```
+
+El modelo se elige con `AI_PROVIDER` y `AI_MODEL` (Vercel AI SDK). Si el proveedor rechaza la API key, la API responde `502` con un mensaje claro, también en streaming si falla antes del primer texto.
+
+## Tests
+
+```bash
+npm test
+```
+
+Usan un modelo falso del AI SDK (`ai/test`): no llaman a ninguna API ni gastan tokens.
+
 ## Herramientas MCP
 
 | Tool | Qué hace |
@@ -69,6 +91,15 @@ src/
 ├── app.module.ts                # ConfigModule + McpStrategy con StreamableHttpTransport
 ├── config/
 │   └── env.ts                   # variables de entorno validadas con Zod
+├── common/
+│   └── zod-validation.pipe.ts   # valida bodies con Zod
+├── llm/
+│   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
+│   ├── llm.service.ts           # única puerta hacia el modelo: generar y transmitir
+│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
+│   └── modelo-mock.ts           # modelo de prueba sin API key
+├── asistente/
+│   └── asistente.controller.ts  # /asistente/preguntar y /asistente/stream
 └── productos/
     ├── productos.module.ts      # módulo de dominio; exporta el service
     ├── productos.service.ts     # lógica de negocio (compartida)

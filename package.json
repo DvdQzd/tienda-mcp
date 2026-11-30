@@ -1,19 +1,22 @@
 {
   "name": "tienda-mcp",
   "version": "1.0.0",
-  "description": "API NestJS de una tienda expuesta como servidor MCP con @rekog/mcp-nest",
+  "description": "Proyecto del curso NestJS + IA y agentes: API de tienda con IA y servidor MCP",
   "private": true,
   "license": "MIT",
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "inspector": "npx @modelcontextprotocol/inspector"
+    "inspector": "npx @modelcontextprotocol/inspector",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.112",
     "@ai-sdk/google": "^4.0.129",
     "@ai-sdk/openai": "^4.0.126",
+    "@ai-sdk/provider": "^4.0.39",
     "@modelcontextprotocol/core": "^2.4.0",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
@@ -30,8 +33,14 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
+    "@nestjs/testing": "^12.6.3",
+    "@swc/core": "^1.16.22",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
-    "typescript": "^6.0.3"
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "typescript": "^6.0.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

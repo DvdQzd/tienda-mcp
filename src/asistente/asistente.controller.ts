@@ -1,0 +1,52 @@
+import { Body, Controller, HttpCode, Post, Res, UseFilters } from '@nestjs/common';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { LlmErrorFilter } from '../llm/llm-error.filter';
+import { LlmService } from '../llm/llm.service';
+
+const INSTRUCCIONES = `Eres el asistente de una tienda online chilena de poleras y polerones.
+Responde en español de Chile, breve y amable.
+Todavía no tienes acceso al catálogo ni al stock: si te preguntan por eso, dilo con honestidad.`;
+
+const preguntaSchema = z.object({
+  pregunta: z.string().trim().min(1).max(2000),
+});
+type PreguntaDto = z.infer<typeof preguntaSchema>;
+
+@Controller('asistente')
+@UseFilters(LlmErrorFilter)
+export class AsistenteController {
+  constructor(private readonly llm: LlmService) {}
+
+  // Respuesta completa de una vez.
+  @Post('preguntar')
+  @HttpCode(200)
+  async preguntar(@Body(new ZodValidationPipe(preguntaSchema)) { pregunta }: PreguntaDto) {
+    const { texto, uso } = await this.llm.generar({ instrucciones: INSTRUCCIONES, pregunta });
+    return { respuesta: texto, uso };
+  }
+
+  // La misma respuesta, pero llega palabra por palabra (curl -N para verlo).
+  @Post('stream')
+  async stream(
+    @Body(new ZodValidationPipe(preguntaSchema)) { pregunta }: PreguntaDto,
+    @Res() res: Response,
+  ) {
+    const corte = new AbortController();
+    res.on('close', () => corte.abort()); // el cliente cerró la conexión
+
+    const resultado = this.llm.transmitir({ instrucciones: INSTRUCCIONES, pregunta }, corte.signal);
+
+    // Recorremos el stream nosotros mismos: si el proveedor falla ANTES del primer
+    // texto, todavía podemos responder con el status correcto (el filtro se encarga).
+    for await (const parte of resultado.stream) {
+      if (parte.type === 'error') throw parte.error;
+      if (parte.type === 'text-delta') {
+        if (!res.headersSent) res.status(200).type('text/plain; charset=utf-8');
+        res.write(parte.text);
+      }
+    }
+    res.end();
+  }
+}
