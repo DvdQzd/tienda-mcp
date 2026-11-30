@@ -1,5 +1,14 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { generateText, streamText, type LanguageModel, type LanguageModelUsage } from 'ai';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  generateText,
+  NoObjectGeneratedError,
+  Output,
+  streamText,
+  type LanguageModel,
+  type LanguageModelUsage,
+  type ModelMessage,
+} from 'ai';
+import type { z } from 'zod';
 import { LLM_MODEL } from './llm.constants';
 
 export interface Consulta {
@@ -12,10 +21,30 @@ export interface Respuesta {
   uso: { entrada?: number; salida?: number };
 }
 
+export interface Extraccion<S extends z.ZodType> {
+  schema: S;
+  instrucciones?: string;
+  texto: string;
+  reintentos?: number; // cuántas veces le pedimos al modelo que corrija su respuesta
+}
+
+// El modelo respondió, pero ni corrigiendo cumplió el formato.
+// Quien llama decide el plan B (no es un error del proveedor).
+export class ExtraccionFallidaError extends Error {
+  constructor(
+    message: string,
+    readonly respuestaDelModelo?: string,
+  ) {
+    super(message);
+  }
+}
+
 // Única puerta de la app hacia el modelo. El resto del código usa este service,
 // nunca el AI SDK directamente: así timeouts, logs y costos se manejan en un solo lugar.
 @Injectable()
 export class LlmService {
+  private readonly logger = new Logger(LlmService.name);
+
   constructor(@Inject(LLM_MODEL) private readonly modelo: LanguageModel) {}
 
   async generar({ instrucciones, pregunta }: Consulta): Promise<Respuesta> {
@@ -40,6 +69,48 @@ export class LlmService {
       timeout: 60_000,
       abortSignal,
     });
+  }
+
+  // Convierte texto libre en un objeto que cumple el schema, o falla con ExtraccionFallidaError.
+  async extraer<S extends z.ZodType>({
+    schema,
+    instrucciones,
+    texto,
+    reintentos = 1,
+  }: Extraccion<S>): Promise<z.infer<S>> {
+    const mensajes: ModelMessage[] = [{ role: 'user', content: texto }];
+
+    for (let intento = 0; ; intento++) {
+      try {
+        const resultado = await generateText({
+          model: this.modelo,
+          instructions: instrucciones,
+          messages: mensajes,
+          output: Output.object({ schema }),
+          maxRetries: 2,
+          timeout: 30_000,
+        });
+        return resultado.output as z.infer<S>;
+      } catch (error) {
+        // Errores de red o de API key no se corrigen pidiéndole otra cosa al modelo.
+        if (!NoObjectGeneratedError.isInstance(error)) throw error;
+
+        const causa = error.cause instanceof Error ? error.cause.message : error.message;
+        const motivo = causa.slice(0, 500); // acotado: va al log y de vuelta al modelo
+        this.logger.warn(`Salida inválida (intento ${intento + 1}): ${motivo}`);
+        if (intento >= reintentos) {
+          throw new ExtraccionFallidaError(motivo, error.text);
+        }
+        // Le mostramos su respuesta y el error, y le pedimos que corrija.
+        mensajes.push(
+          { role: 'assistant', content: error.text ?? '' },
+          {
+            role: 'user',
+            content: `Esa respuesta no cumple el formato pedido (${motivo}). Responde de nuevo solo con el objeto correcto.`,
+          },
+        );
+      }
+    }
   }
 }
 

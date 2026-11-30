@@ -47,6 +47,38 @@ export class ProductosService {
       (a, b) => a.stock - b.stock,
     );
   }
+
+  // Filtro exacto y determinista: lo que el modelo "entendió" se aplica aquí, con código.
+  filtrar(filtros: FiltrosProducto): Producto[] {
+    return PRODUCTOS.filter(
+      (p) =>
+        (!filtros.categoria || p.categoria === filtros.categoria) &&
+        (!filtros.color || p.color === filtros.color) &&
+        (!filtros.talla || p.talla === filtros.talla) &&
+        (filtros.precioMaxClp === undefined || p.precioClp <= filtros.precioMaxClp) &&
+        (!filtros.soloConStock || p.stock > 0),
+    ).sort((a, b) => a.precioClp - b.precioClp);
+  }
+
+  // Los valores que existen en el catálogo. Se usan para armar el schema del modelo,
+  // así no puede inventar un color que la tienda no vende.
+  opciones() {
+    const unicos = <K extends keyof Producto>(campo: K) =>
+      [...new Set(PRODUCTOS.map((p) => p[campo]))] as Producto[K][];
+    return {
+      categorias: unicos('categoria'),
+      colores: unicos('color'),
+      tallas: unicos('talla'),
+    };
+  }
+}
+
+export interface FiltrosProducto {
+  categoria?: Producto['categoria'];
+  color?: string;
+  talla?: Producto['talla'];
+  precioMaxClp?: number;
+  soloConStock?: boolean;
 }
 
 // Minúsculas y sin tildes, para que "poleron" encuentre "Polerón".

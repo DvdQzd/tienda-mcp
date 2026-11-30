@@ -3,7 +3,9 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { LlmErrorFilter } from '../llm/llm-error.filter';
-import { LlmService } from '../llm/llm.service';
+import { ExtraccionFallidaError, LlmService } from '../llm/llm.service';
+import { ProductosService } from '../productos/productos.service';
+import { crearSchemaFiltros } from './filtros.schema';
 
 const INSTRUCCIONES = `Eres el asistente de una tienda online chilena de poleras y polerones.
 Responde en español de Chile, breve y amable.
@@ -14,10 +16,16 @@ const preguntaSchema = z.object({
 });
 type PreguntaDto = z.infer<typeof preguntaSchema>;
 
+const INSTRUCCIONES_FILTROS = `Convierte el mensaje de un cliente de una tienda chilena de poleras
+y polerones en filtros de búsqueda. Completa solo lo que el cliente dijo; no adivines.`;
+
 @Controller('asistente')
 @UseFilters(LlmErrorFilter)
 export class AsistenteController {
-  constructor(private readonly llm: LlmService) {}
+  constructor(
+    private readonly llm: LlmService,
+    private readonly productos: ProductosService,
+  ) {}
 
   // Respuesta completa de una vez.
   @Post('preguntar')
@@ -48,5 +56,29 @@ export class AsistenteController {
       }
     }
     res.end();
+  }
+
+  // El modelo entiende el mensaje y devuelve filtros; el código busca con ellos.
+  @Post('buscar')
+  @HttpCode(200)
+  async buscar(@Body(new ZodValidationPipe(preguntaSchema)) { pregunta }: PreguntaDto) {
+    const schema = crearSchemaFiltros(this.productos.opciones());
+    try {
+      const filtros = await this.llm.extraer({
+        schema,
+        instrucciones: INSTRUCCIONES_FILTROS,
+        texto: pregunta,
+      });
+      return { entendido: true, filtros, productos: this.productos.filtrar(filtros) };
+    } catch (error) {
+      if (!(error instanceof ExtraccionFallidaError)) throw error;
+      // Plan B: una respuesta útil en vez de un 500.
+      return {
+        entendido: false,
+        filtros: null,
+        productos: [],
+        sugerencia: 'No entendí la búsqueda. Prueba con algo como "polerón gris talla L".',
+      };
+    }
   }
 }

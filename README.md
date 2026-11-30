@@ -29,11 +29,19 @@ La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un prov
 | --- | --- |
 | `POST /asistente/preguntar` | Respuesta completa: `{ "respuesta": "...", "uso": { "entrada": 37, "salida": 14 } }` |
 | `POST /asistente/stream` | La misma respuesta en streaming (texto plano, por partes) |
+| `POST /asistente/buscar` | Convierte un mensaje en filtros (salida estructurada con Zod) y busca en el catálogo con código normal |
 
 ```bash
 curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/json' -d '{"pregunta":"¿Tienen polerones?"}'
 curl -N -X POST localhost:3000/asistente/stream -H 'content-type: application/json' -d '{"pregunta":"hola"}'
 ```
+
+```bash
+curl -X POST localhost:3000/asistente/buscar -H 'content-type: application/json' -d '{"pregunta":"Busco un polerón gris talla L por menos de 35 lucas"}'
+# → { "entendido": true, "filtros": { "categoria": "poleron", "color": "gris", "talla": "L", "precioMaxClp": 35000, ... }, "productos": [...] }
+```
+
+En `/buscar`, si el modelo devuelve algo que no cumple el schema, se le pide corregir una vez; si sigue sin cumplir, la API responde `200` con `entendido: false` y una sugerencia (plan B), nunca un 500. El modelo `mock` imita la extracción de forma muy básica (valores que aparecen tal cual en el texto); para entender cosas como "plomo" o "aunque esté agotado" hace falta un modelo real.
 
 El modelo se elige con `AI_PROVIDER` y `AI_MODEL` (Vercel AI SDK). Si el proveedor rechaza la API key, la API responde `502` con un mensaje claro, también en streaming si falla antes del primer texto.
 
@@ -99,7 +107,8 @@ src/
 │   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
 │   └── modelo-mock.ts           # modelo de prueba sin API key
 ├── asistente/
-│   └── asistente.controller.ts  # /asistente/preguntar y /asistente/stream
+│   ├── asistente.controller.ts  # /asistente/preguntar, /stream y /buscar
+│   └── filtros.schema.ts        # schema Zod armado con los valores reales del catálogo
 └── productos/
     ├── productos.module.ts      # módulo de dominio; exporta el service
     ├── productos.service.ts     # lógica de negocio (compartida)
