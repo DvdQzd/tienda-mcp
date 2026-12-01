@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
+- Node.js 24.15 o superior (también sirve 22.22.3+ o 26+). Es lo que exige el CLI de Nest 12; con una versión anterior, `npm install` avisa `EBADENGINE`.
 - Docker (para Postgres + pgvector y Redis), o un Postgres 16 propio con las extensiones `vector` y `unaccent` y un Redis 7
 
 ## Correr
