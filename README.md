@@ -197,9 +197,10 @@ src/
 │   ├── database.module.ts       # TypeORM con la URL del .env
 │   ├── opciones.ts              # entidades y migraciones (app y CLI)
 │   ├── data-source.ts           # para la CLI de TypeORM
-├── scripts/
-│   └── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
 │   └── migrations/              # productos; documentos + fragmentos con vector(768) e índice HNSW
+├── scripts/
+│   ├── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
+│   └── sin-vectorizar-al-arrancar.ts # apaga el backfill de la app mientras corre el script
 ├── documentos/
 │   ├── fragmentar.ts            # divide markdown por secciones
 │   ├── documentos.service.ts    # indexar (embeddings + transacción) y buscar (pgvector)
@@ -222,7 +223,7 @@ src/
 ├── llm/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
 │   ├── llm.service.ts           # única puerta hacia el modelo: generar y transmitir
-│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
+│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 / 504 claros
 │   ├── embeddings.service.ts    # embed / embedMany con dimensión fija (768)
 │   ├── embeddings-mock.ts       # embeddings de prueba (bolsa de palabras)
 │   ├── uso.service.ts           # tokens por día y presupuesto diario
