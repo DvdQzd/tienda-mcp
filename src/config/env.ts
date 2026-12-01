@@ -36,7 +36,7 @@ export const envSchema = z
       .default('true')
       .transform((v) => v === 'true'),
     // Clave del equipo de la tienda: habilita las herramientas que escriben.
-    // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
+    // Vacía = nadie puede escribir. Se queda para la API y el chat; MCP usa OAuth desde el módulo 7.
     STAFF_API_KEY: z
       .string()
       .optional()

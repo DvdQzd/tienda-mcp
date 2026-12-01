@@ -138,7 +138,7 @@ cloudflared tunnel --url http://localhost:3000
 
 Agrega `https://<subdominio>.trycloudflare.com/mcp` como conector personalizado en la configuración de conectores de Claude. Los conectores personalizados requieren un plan pago.
 
-> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (guards + OAuth) es el siguiente paso.
+> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (OAuth con GitHub) llega en el módulo 7.
 
 ## Estructura
 
@@ -167,7 +167,7 @@ src/
 ├── llm/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
 │   ├── llm.service.ts           # única puerta hacia el modelo: generar y transmitir
-│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
+│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 / 504 claros
 │   ├── embeddings.service.ts    # embed / embedMany con dimensión fija (768)
 │   ├── embeddings-mock.ts       # embeddings de prueba (bolsa de palabras)
 │   └── modelo-mock.ts           # modelo de prueba sin API key
