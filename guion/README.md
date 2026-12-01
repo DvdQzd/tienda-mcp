@@ -83,4 +83,4 @@ REST, el asistente y MCP son tres puertas a los mismos services: ninguna duplica
 
 ## Revisión del 1 de diciembre
 
-La revisión por módulo encontró problemas en el código (timeouts, búsqueda en plural, OAuth que no leía el `.env`, aprobaciones repetibles, entre otros). Los arreglos están en cada rama: `modulo-0N` tiene los de su módulo y los de los anteriores, y `main` tiene el mismo código que `modulo-09`. El guion de cada lección ya los incluye, con la cantidad de tests de cada rama: 13, 23, 34, 41, 53, 62, 71, 107 y 128 del módulo 2 al 9.
+La revisión por módulo encontró problemas en el código (timeouts, búsqueda en plural, OAuth que no leía el `.env`, aprobaciones repetibles, entre otros). Los arreglos están en cada rama: `modulo-0N` tiene los de su módulo y los de los anteriores, y `main` tiene el mismo código que `modulo-09`. El guion de cada lección ya los incluye, con la cantidad de tests de cada rama: 13, 23, 34, 41, 53, 62, 71, 107 y 130 del módulo 2 al 9. Después de la revisión, el módulo 9 sumó la bandeja de avisos pendientes (lección 9.7), para que un aviso no se pierda si Redis falla.

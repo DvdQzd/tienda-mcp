@@ -38,7 +38,7 @@
     - si el pedido ya tiene una solicitud pendiente, una segunda solicitud informa esa (tipo `cambio`, `PLN-GRI-L`), no la nueva;
     - después de `UPDATE pedidos SET entregado_en = '2020-01-01'`, volver a sembrar deja `TM-1001` entregado hace 5 días.
 
-    Correr `npx vitest run test/postventa.spec.ts`: 21 tests en verde.
+    Correr `npx vitest run test/postventa.spec.ts`: 23 tests en verde.
 
 ## Decir sí o sí
 - Queda registrado quién resolvió según el token, no según lo que diga el modelo. Por REST, con una clave compartida, solo se sabe que fue «el equipo»: por eso la puerta recomendada es MCP con OAuth.
@@ -48,5 +48,5 @@
 - Rechazar exige una nota porque el cliente la recibe en el correo: «no pudimos aprobar tu solicitud» sin un motivo solo genera otra consulta.
 
 ## Cierre
-- `npx tsc --noEmit` sin errores, 21 tests en verde en `test/postventa.spec.ts` y la solicitud aprobada con `resuelta_por` y dos correos en la bandeja.
+- `npx tsc --noEmit` sin errores, 23 tests en verde en `test/postventa.spec.ts` y la solicitud aprobada con `resuelta_por` y dos correos en la bandeja.
 - «Funciona de punta a punta. Ahora hay que medirlo e intentar romperlo».

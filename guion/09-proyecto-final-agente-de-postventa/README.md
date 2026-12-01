@@ -1,6 +1,6 @@
 # Módulo 9 · Proyecto final: agente de postventa
 
-Al terminar, el cliente consulta su pedido demostrando que es suyo (número + correo), pide un cambio o una devolución, la política se aplica en el código, la solicitud queda pendiente (una por pedido), el equipo la resuelve desde Claude por MCP o por REST y el cliente recibe el aviso por una cola. Todo con trazas, límites y evals. Formato: guiado paso a paso, igual que los módulos anteriores. Punto de partida: rama `modulo-08`. Código final: rama `modulo-09`, con 128 tests pasando (21 nuevos en `test/postventa.spec.ts`). Duración total: unos 96 minutos.
+Al terminar, el cliente consulta su pedido demostrando que es suyo (número + correo), pide un cambio o una devolución, la política se aplica en el código, la solicitud queda pendiente (una por pedido), el equipo la resuelve desde Claude por MCP o por REST y el cliente recibe el aviso por una cola. Todo con trazas, límites y evals. Formato: guiado paso a paso, igual que los módulos anteriores. Punto de partida: rama `modulo-08`. Código final: rama `modulo-09`, con 130 tests pasando (23 nuevos en `test/postventa.spec.ts`). Duración total: unos 102 minutos.
 
 **El modelo conversa; el código y una persona deciden.**
 
@@ -12,7 +12,7 @@ flowchart TB
   end
   subgraph equipo["Equipo · en Claude por MCP o por REST"]
     direction LR
-    F["Persona resuelve"] --> G["Aprobada o rechazada"] --> H["Cola notificaciones"] --> I["Plantilla, sin IA"] --> J["Correo al cliente"]
+    F["Persona resuelve"] --> G["Aprobada o rechazada<br/>+ aviso pendiente, en la misma transacción"] --> H["Cola notificaciones"] --> I["Plantilla, sin IA"] --> J["Correo al cliente"]
   end
   cliente -->|"una pendiente por pedido"| equipo
   classDef decide fill:#fde68a,stroke:#b45309,stroke-width:3px,color:#111
@@ -29,7 +29,7 @@ Las dos cajas destacadas son las que deciden: `reglas.ts` (dentro de `solicitar_
 | [9.4 La política la decide el código](04-la-politica-la-decide-el-codigo.md) | 12 min | `evaluarSolicitud` en `reglas.ts` y sus casos borde |
 | [9.5 Crear la solicitud](05-crear-la-solicitud.md) | 10 min | Pendiente, sin duplicados, con la razón si no corresponde |
 | [9.6 El agente de postventa](06-el-agente-de-postventa.md) | 10 min | Instrucciones, tres herramientas, memoria y `POST /postventa/chat` |
-| [9.7 Avisar al cliente en segundo plano](07-avisar-al-cliente-en-segundo-plano.md) | 8 min | Worker, plantillas y correos que no se duplican |
+| [9.7 Avisar al cliente en segundo plano](07-avisar-al-cliente-en-segundo-plano.md) | 14 min | Worker, plantillas y correos que no se duplican ni se pierden si Redis falla |
 | [9.8 El equipo resuelve desde Claude](08-el-equipo-resuelve-desde-claude.md) | 12 min | REST y MCP con rol `equipo`, una sola resolución y quién resolvió |
 | [9.9 Evals y red team del agente](09-evals-y-red-team-del-agente.md) | 10 min | Casos de postventa y lectura de las trazas |
 | [9.10 Cierre: antes de producción](10-cierre-antes-de-produccion.md) | 6 min | Lista de verificación y el patrón para otros dominios |
