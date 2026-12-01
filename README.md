@@ -96,7 +96,7 @@ src/
 ├── llm/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
 │   ├── llm.service.ts           # única puerta hacia el modelo: generar y transmitir
-│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
+│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 / 504 claros
 │   └── modelo-mock.ts           # modelo de prueba sin API key
 ├── asistente/
 │   └── asistente.controller.ts  # /asistente/preguntar y /asistente/stream
