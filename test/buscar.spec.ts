@@ -42,6 +42,17 @@ describe('ProductosService.filtrar', () => {
   });
 });
 
+describe('ProductosService.buscar', () => {
+  const productos = new ProductosService();
+  const skus = (texto: string) => productos.buscar(texto).map((p) => p.sku);
+
+  it('entiende plurales, femenino y tallas como palabra exacta', () => {
+    expect(skus('polerones grises')).toEqual(['PLN-GRI-L', 'PLN-GRI-XL']);
+    expect(skus('poleras negras talla m')).toContain('POL-NEG-M');
+    expect(skus('canguro l')).toEqual(['PLN-GRI-L']); // "l" es la talla, no cualquier "l"
+  });
+});
+
 describe('POST /asistente/buscar', () => {
   let app: INestApplication;
   afterEach(() => app?.close());

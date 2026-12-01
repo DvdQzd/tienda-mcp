@@ -44,7 +44,7 @@ export interface PasoHerramienta {
 }
 
 export interface RespuestaConHerramientas extends Respuesta {
-  completa: boolean; // false si se cortó por el límite de pasos
+  completa: boolean; // false si se cortó por el límite de pasos o el texto quedó truncado
   pasos: PasoHerramienta[];
 }
 
@@ -121,8 +121,9 @@ export class LlmService {
 
     return {
       texto: resultado.text,
-      // Si el último paso todavía pedía herramientas, se cortó por el límite.
-      completa: resultado.finishReason !== 'tool-calls',
+      // Si el último paso todavía pedía herramientas, se cortó por el límite de pasos;
+      // 'length' o 'content-filter' = el texto quedó truncado o bloqueado.
+      completa: !['tool-calls', 'length', 'content-filter'].includes(resultado.finishReason),
       pasos,
       uso: resumirUso(resultado.totalUsage),
     };

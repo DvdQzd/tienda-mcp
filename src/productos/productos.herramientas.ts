@@ -39,9 +39,11 @@ export const DEFINICIONES = {
       cantidad: z
         .number()
         .int()
+        .min(-10_000)
+        .max(10_000)
         .refine((n) => n !== 0, 'La cantidad no puede ser 0')
         .describe('Unidades a sumar (positivo) o restar (negativo)'),
-      motivo: z.string().min(3).describe('Por qué se ajusta, para el registro'),
+      motivo: z.string().trim().min(3).max(200).describe('Por qué se ajusta, para el registro'),
     }),
   },
 } as const;

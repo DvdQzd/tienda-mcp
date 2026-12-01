@@ -29,14 +29,20 @@ export class ProductosService {
   private readonly productos: Producto[] = PRODUCTOS_INICIALES.map((p) => ({ ...p }));
 
   // Cada palabra del texto tiene que aparecer en algún campo ("polerón gris" → polerón Y gris).
+  // Búsqueda simple y predecible: plurales a singular ("polerones grises" → poleron gris),
+  // masculino o femenino ("negra" también busca "negro") y las tallas como palabra exacta.
   buscar(texto?: string): Producto[] {
-    const palabras = normalizar(texto ?? '').split(/\s+/).filter(Boolean);
+    const palabras = normalizar(texto ?? '')
+      .split(/\s+/)
+      .filter((p) => p && p !== 'talla'); // "talla m": lo que importa es la "m"
     if (palabras.length === 0) return this.productos;
     return this.productos.filter((p) => {
-      const campos = normalizar(
-        [p.sku, p.nombre, p.categoria, p.color, `talla ${p.talla}`].join(' '),
+      const campos = normalizar([p.sku, p.nombre, p.categoria, p.color].join(' '));
+      return palabras.every((palabra) =>
+        TALLAS.has(palabra)
+          ? p.talla.toLowerCase() === palabra
+          : variantesDeBusqueda(palabra).some((v) => campos.includes(v)),
       );
-      return palabras.every((palabra) => campos.includes(palabra));
     });
   }
 
@@ -100,5 +106,17 @@ export interface FiltrosProducto {
 
 // Minúsculas y sin tildes, para que "poleron" encuentre "Polerón".
 function normalizar(texto: string): string {
-  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); // quita tildes
+}
+
+const TALLAS = new Set(['s', 'm', 'l', 'xl']);
+
+// "polerones" → poleron, "grises" → gris, "poleras" → polera; y "negra" también busca "negro".
+function variantesDeBusqueda(palabra: string): string[] {
+  let base = palabra;
+  if (base.length > 5 && base.endsWith('es')) base = base.slice(0, -2);
+  else if (base.length > 3 && base.endsWith('s')) base = base.slice(0, -1);
+  const variantes = new Set([base]);
+  if (base.length >= 4 && /[ao]$/.test(base)) variantes.add(base.slice(0, -1) + (base.endsWith('a') ? 'o' : 'a'));
+  return [...variantes];
 }
