@@ -14,7 +14,7 @@
 1. La URL del túnel en la terminal. En Claude: «¿qué polerones hay en talla M?». Responde con el catálogo y nadie pidió login.
 2. La lista de herramientas del conector: cinco de lectura y ninguna que escriba.
 3. `src/productos/productos.mcp.ts`, el comentario de arriba: «Por ahora solo lectura: ajustar_stock llega a MCP cuando tenga auth (módulo 7)».
-4. `src/common/acceso.service.ts`: en REST y en el chat, el equipo se identifica con una clave compartida (`x-staff-key`).
+4. `src/common/acceso.service.ts`: en REST y en el chat, el equipo se identifica con una clave compartida (`x-staff-key`). En `src/productos/productos.controller.ts`, `crear` y `actualizar` la reciben con `@Headers('x-staff-key')` y llaman a `soloEquipo()`.
 5. Cortar el túnel con Ctrl+C.
 6. Lámina con el plan del módulo: login con GitHub (7.2 a 7.4), roles (7.5), resources y prompts (7.6), deploy (7.7), Claude (7.8) y tests (7.9).
 

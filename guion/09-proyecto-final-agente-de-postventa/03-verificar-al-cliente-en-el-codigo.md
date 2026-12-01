@@ -10,7 +10,7 @@
 - Abierto: `src/postventa/postventa.module.ts`.
 
 ## En pantalla
-1. Crear `src/postventa/postventa.service.ts`. Por ahora el constructor recibe solo el repositorio de `Pedido`; en 9.5 y 9.8 le sumamos más cosas.
+1. Crear `src/postventa/postventa.service.ts`. Por ahora el constructor recibe solo el repositorio de `Pedido`; en 9.5 y 9.7 le sumamos más cosas.
 2. Escribir `PEDIDO_NO_ENCONTRADO` y `buscarPedido(numero, email)`: busca por número (`trim().toUpperCase()`), con `relations: { items: true }`, y devuelve `null` si no existe o si el correo no coincide (sin importar mayúsculas ni espacios).
 3. Escribir `resumen(pedido)`: número, estado, `entregadoEn`, `diasDesdeLaEntrega`, total y productos. Hacer notar lo que no está: el correo y los ids internos.
 4. Crear `src/postventa/postventa.herramientas.ts`: el objeto `identificacion` (número y correo con Zod), `DEFINICIONES_POSTVENTA.consultar_pedido` y `PostventaHerramientas.paraAiSdk()` con `consultar_pedido`. Si no hay pedido, devuelve `{ encontrado: false, mensaje: PEDIDO_NO_ENCONTRADO }`, no un error.

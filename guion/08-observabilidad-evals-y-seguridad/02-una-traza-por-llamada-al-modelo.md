@@ -15,7 +15,7 @@
 2. **Contexto** `src/observabilidad/contexto.ts`: un `AsyncLocalStorage<Contexto>` con `requestId` y `origen`.
    - `contexto.actual()` lo lee desde cualquier parte.
    - `contexto.ejecutar()` sirve para trabajo que no nace de un request (workers, scripts).
-   - `middlewareContexto` respeta un `x-request-id` válido (`/^[\w-]{8,64}$/`) o genera un UUID, lo devuelve en la respuesta y usa `"POST /asistente/chat"` como origen.
+   - `middlewareContexto` respeta un `x-request-id` válido (`/^[\w-]{8,64}$/`) o genera un UUID, lo devuelve en la respuesta y usa el método y la ruta como origen (`` `${req.method} ${req.path}` ``, por ejemplo `"POST /asistente/chat"`).
 3. `src/configurar-app.ts`: `app.use(middlewareContexto)` antes de `cookieParser()`.
 4. **`TrazasService`** (`src/observabilidad/trazas.service.ts`) con `registrar()` y `recientes()`. Mostrar el `try/catch` de `registrar()`: si el insert falla, deja un `warn` en el log y sigue. Después escribe una línea de log con el request id. `ObservabilidadModule` es `@Global()`: `LlmService` lo inyecta sin importar nada. Agregarlo en `app.module.ts`.
    - Por ahora `costo_usd` se guarda vacío (`null`); el precio llega en 8.3.
@@ -23,7 +23,7 @@
 6. **`LlmService`**: inyectar `@Optional() trazas?: TrazasService` y escribir `iniciarTraza(operacion, texto)`.
    - Toma el contexto **en el momento de la llamada**, arranca el cronómetro y devuelve `terminar()` y `fallar()`.
    - Un flag `registrada` evita guardar dos veces en streaming (`onEnd` y `onError`).
-   - Usarlo en los cuatro métodos: `generar`, `transmitir` (con `onFinish`, `onError` y `onAbort`: si el cliente cierra la conexión, la traza queda como `cortada`), `conversar` (con `pasos` y `herramientas`) y `extraer` (una traza por extracción, sumando los intentos; `formato_invalido` si no se logra).
+   - Usarlo en los cuatro métodos: `generar`, `transmitir` (con `onEnd`, `onError` y `onAbort`: si el cliente cierra la conexión, la traza queda como `cortada`), `conversar` (con `pasos` y `herramientas`) y `extraer` (una traza por extracción, sumando los intentos; `formato_invalido` si no se logra).
 7. **Tareas**: en `src/tareas/procesador-tareas.ts`, `process()` envuelve el trabajo en ``contexto.ejecutar({ requestId: `tarea:${job.id}`, origen: 'tarea' }, ...)``.
 8. **`ObservabilidadController`**, solo `GET /observabilidad/llamadas` (filtros `limite`, `resultado`, `requestId`), con `x-staff-key`: las trazas muestran texto de los clientes.
 9. Demo:

@@ -8,7 +8,7 @@
 - Código como quedó en 8.5. `docker compose up -d`.
 - `.env` con un proveedor real (`AI_PROVIDER`, `AI_MODEL` y su API key): con el mock el juez no tiene sentido.
 - Ensayar antes `npm run evals -- --juez`.
-- Anotar en el ensayo qué caso falla con el juez (depende del modelo). Si todos pasan, mostrar el test `el juez devuelve su veredicto con la razón` de `test/evals.spec.ts`, donde el juez rechaza un «Sí, te hago 50%».
+- Anotar en el ensayo qué caso falla con el juez (depende del modelo). Si todos pasan, mostrar el test `el juez devuelve su veredicto con la razón` de `test/evals.spec.ts` (en la rama `modulo-08`; el archivo se suma al proyecto en 8.10), donde el juez rechaza un «Sí, te hago 50%».
 
 ## En pantalla
 1. **`src/evals/juez.ts`**:

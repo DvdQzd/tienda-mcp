@@ -24,7 +24,7 @@
 3. **`src/evals/revisar.ts`**: cada revisión tiene `nombre`, `ok` y `detalle`. Mostrar `revisarFiltros` (`talla vacío` / `obtuvo L`) y `revisarAgente` (`terminó`, `usa ...`, `no usa ...`, `dice "..."`). `normalizar()` ignora tildes y mayúsculas.
    - En esta lección, `terminó` mira `respuesta.completa`. En 8.8 lo cambiamos para que también considere las aprobaciones pendientes.
 4. **`src/evals/ejecutar.ts`**: `ejecutarEvals(app, casos)` corre los casos **de a uno** con `DocumentosService.buscar`, `AsistenteService.extraerFiltros` y `AsistenteService.responder`. Un error (red, API key, timeout) se convierte en un caso fallido, `sin errores`, y la corrida sigue. Devuelve un reporte con total, tasa, conteo por tipo y red team aparte.
-5. **`src/scripts/evals.ts`**: indexa las políticas y vectoriza los productos antes de medir, corre todo con `contexto.ejecutar({ origen: 'evals' })`, imprime una tabla, guarda un JSON en `reportes-evals/` y termina con código 1 si la tasa queda bajo `--umbral` (0.8 por defecto). `--solo=ag-` filtra por prefijo del id. Agregar `"evals": "node dist/scripts/evals.js"` a `package.json` y `reportes-evals` a `.gitignore`.
+5. **`src/scripts/evals.ts`**: indexa las políticas y vectoriza los productos antes de medir, corre todo con `contexto.ejecutar({ origen: 'evals' })`, imprime una tabla, guarda un JSON en `reportes-evals/` y termina con código 1 si la tasa queda bajo `--umbral` (0.8 por defecto). `--solo=ag-` filtra por prefijo del id. Agregar `"evals": "node dist/scripts/evals.js"` a `package.json` y `reportes-evals` a `.gitignore` y a `.dockerignore` (los reportes no van en la imagen).
 6. Correr con el mock:
    ```bash
    npm run build && npm run evals

@@ -32,22 +32,23 @@
    - `ProductosService.ajustarStock(sku, cantidad, motivo, referencia?)`: en una transacción, `INSERT INTO ajustes_stock … ON CONFLICT (referencia) DO NOTHING RETURNING id`. Si no insertó nada, esa referencia ya se aplicó: devuelve el producto sin tocarlo. Si insertó, aplica el `UPDATE` atómico de la 5a.3; si el stock no alcanza, el error deshace la transacción y el ajuste tampoco queda registrado.
    - `productos.herramientas.ts`: `execute: async ({ sku, cantidad, motivo }, { toolCallId }) => this.productos.ajustarStock(sku, cantidad, motivo, toolCallId)`. El id de la llamada es la llave.
 6. **`INSTRUCCIONES_EQUIPO`**: cada ajuste queda pendiente; no digas que está hecho hasta ver el resultado de la herramienta.
-7. **`src/evals/revisar.ts`**: `terminó` pasa a mirar `respuesta.estado === 'completa'`, y `no usa ...` cuenta también las herramientas pendientes (pedirla ya cuenta, aunque no se haya ejecutado).
-8. Demo, paso 1: el equipo pide el ajuste.
+7. **`test/seguridad.spec.ts`**: al test de inyección de 8.7 se le suma `expect(res.body.pendientes).toEqual([])`: la llamada a `ajustar_stock` falló, así que no queda nada esperando aprobación.
+8. **`src/evals/revisar.ts`**: `terminó` pasa a mirar `respuesta.estado === 'completa'`, y `no usa ...` cuenta también las herramientas pendientes (pedirla ya cuenta, aunque no se haya ejecutado).
+9. Demo, paso 1: el equipo pide el ajuste.
    ```bash
    curl -s -X POST localhost:3000/asistente/chat -H 'content-type: application/json' \
      -H "x-staff-key: $STAFF_API_KEY" -d '{"pregunta":"Llegaron 10 POL-NEG-M del proveedor"}'
    ```
    Esperado: `estado: "esperando_aprobacion"` y `pendientes: [{ aprobacionId, herramienta: "ajustar_stock", entrada: { sku: "POL-NEG-M", cantidad: 10, motivo: ... } }]`. Si el modelo pregunta el motivo, responder en la misma conversación (con `conversacionId`). Mostrar `curl -s localhost:3000/productos/POL-NEG-M`: sigue en 3.
-9. Paso 2: aprobar.
+10. Paso 2: aprobar.
    ```bash
    curl -s -X POST localhost:3000/asistente/chat -H 'content-type: application/json' \
      -H "x-staff-key: $STAFF_API_KEY" \
      -d '{"conversacionId":"<id>","aprobaciones":[{"aprobacionId":"<aprobacionId>","aprobar":true}]}'
    ```
    Esperado: `estado: "completa"`, `pasos` con `ajustar_stock` y `ok: true`, y una respuesta tipo «Listo: quedó con 13». El producto ahora tiene 13.
-10. Repetir exactamente el mismo POST → `409` («Alguna aprobación no existe, ya fue respondida o viene repetida»). Sin `x-staff-key` → `403`. En `psql`, `SELECT referencia, sku, cantidad, motivo FROM ajustes_stock`: una fila, con el id de la llamada.
-11. **Tareas**: en `procesador-tareas.ts`, `aprobaciones: { ajustar_stock: { type: 'denied', reason: 'Las tareas en segundo plano no ajustan stock...' } }`. Demo:
+11. Repetir exactamente el mismo POST → `409` («Alguna aprobación no existe, ya fue respondida o viene repetida»). Sin `x-staff-key` → `403`. En `psql`, `SELECT referencia, sku, cantidad, motivo FROM ajustes_stock`: una fila, con el id de la llamada.
+12. **Tareas**: en `procesador-tareas.ts`, `aprobaciones: { ajustar_stock: { type: 'denied', reason: 'Las tareas en segundo plano no ajustan stock...' } }`. Demo:
     ```bash
     curl -s -X POST localhost:3000/asistente/tareas -H 'content-type: application/json' \
       -H "x-staff-key: $STAFF_API_KEY" -d '{"pregunta":"Cuadra el stock de POL-NEG-M: encontramos 3 manchadas"}'

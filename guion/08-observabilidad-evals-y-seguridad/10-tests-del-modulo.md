@@ -5,7 +5,7 @@
 **Objetivo:** cerrar el módulo con los tests del mecanismo en verde y entender la diferencia entre tests y evals.
 
 ## Antes de grabar
-- Código como quedó en 8.9, o directamente la rama `modulo-08`.
+- Código como quedó en 8.9, o directamente la rama `modulo-08`. Si vienes tipeando, copia de `modulo-08` los specs que se explican y no se tipean: `test/observabilidad.spec.ts`, `test/evals.spec.ts` y `test/seguridad.spec.ts` completo (hasta aquí solo tenía el bloque de inyección).
 - `docker compose up -d`: los tests usan la base `tienda_test` y Redis. `test/setup.ts` fija las variables que importan (proveedor `mock`, clave del equipo, precios y `LIMITE_ASISTENTE_POR_MINUTO=20`): el `.env` no influye.
 - Archivos abiertos: `test/setup.ts`, `test/helpers.ts`, `test/observabilidad.spec.ts`, `test/seguridad.spec.ts`, `test/evals.spec.ts` y `src/tareas/tareas.service.ts`.
 

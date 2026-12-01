@@ -37,7 +37,7 @@ Las dos cajas destacadas son las que deciden: `reglas.ts` (dentro de `solicitar_
 ## Para grabar
 
 - Las lecciones 9.2 a 9.9 construyen el código paso a paso desde `modulo-08`; no hay una rama por lección. Si necesitas el archivo terminado, cópialo con `git show modulo-09:<ruta>`.
-- Las fechas de entrega de los pedidos de demo se recalculan en cada arranque, así que el demo funciona cualquier día. Las solicitudes y los avisos de tomas anteriores sí quedan: antes de grabar 9.6 a 9.8, bórralos (una solicitud pendiente de otra toma cambia la respuesta del agente). `npm run evals` (9.9) los limpia solo.
+- Las fechas de entrega de los pedidos de demo se recalculan en cada arranque, así que el demo funciona cualquier día. Las solicitudes y los avisos de tomas anteriores sí quedan: antes de la primera toma de la 9.6, bórralos (una solicitud pendiente de otra toma cambia la respuesta del agente). Después no: la 9.7 y la 9.8 siguen con las solicitudes que crea la 9.6 y la 9.7. `npm run evals` (9.9) los limpia solo.
 
 ```bash
 docker compose exec db psql -U postgres -d tienda -c "DELETE FROM solicitudes_postventa; TRUNCATE notificaciones;"

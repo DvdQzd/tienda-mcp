@@ -7,7 +7,7 @@
 ## Antes de grabar
 - Estado de partida: el código como quedó al final de la 9.5, con `docker compose up -d`.
 - `.env` con un proveedor real (`AI_PROVIDER`, `AI_MODEL` y su API key): con el mock la conversación no tiene sentido.
-- Pedidos de demo reiniciados (comando en el README del módulo) y la app levantada con `npm run start:dev`.
+- Sin solicitudes ni avisos de tomas anteriores (comando en el README del módulo; solo antes de la primera toma, porque la 9.7 y la 9.8 siguen con la solicitud que se crea aquí) y la app levantada con `npm run start:dev`.
 - Abiertos: `src/asistente/instrucciones.ts` y una terminal para `curl`.
 
 ## En pantalla

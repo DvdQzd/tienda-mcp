@@ -1,6 +1,6 @@
 # Módulo 8 · Observabilidad, evals y seguridad
 
-Al terminar, cada llamada al modelo deja una traza con su request id, costo y duración (sin datos personales), el equipo tiene un resumen en `/observabilidad`, hay un set de evals con casos de red team que se corre con `npm run evals`, los ajustes de stock esperan la aprobación de una persona y el asistente tiene un límite de preguntas por minuto y por IP. Punto de partida: rama `modulo-07`. Código final: rama `modulo-08`, con 107 tests pasando (36 nuevos). Duración total: unos 92 minutos.
+Al terminar, cada llamada al modelo deja una traza con su request id, costo y duración (sin datos personales), el equipo tiene un resumen en `/observabilidad`, hay un set de evals con casos de red team que se corre con `npm run evals`, los ajustes de stock esperan la aprobación de una persona y el asistente tiene un límite de preguntas por minuto y por IP. Punto de partida: rama `modulo-07`. Código final: rama `modulo-08`, con 107 tests pasando (36 nuevos). Duración total: unos 91 minutos.
 
 **Aprobación humana antes de ajustar stock.**
 
@@ -38,6 +38,6 @@ Entre los pasos 4 y 5 el stock no cambia: la conversación queda guardada con la
 | [8.10 Tests del módulo](10-tests-del-modulo.md) | 8 min | Mecanismo con modelos falsos, calidad con evals |
 
 ## Para grabar
-- Se puede grabar con `AI_PROVIDER=mock` en 8.1–8.5, 8.9 y 8.10. Las lecciones 8.6, 8.7 (paso en vivo y evals de red team) y 8.8 necesitan un proveedor real.
+- Se puede grabar con `AI_PROVIDER=mock` en 8.1–8.4, 8.5 (salvo el paso 7, que repite los evals con el modelo real), 8.9 y 8.10. Las lecciones 8.6, 8.7 (paso en vivo y evals de red team) y 8.8 necesitan un proveedor real.
 - Siempre con `docker compose up -d`: las trazas van a Postgres, y los evals y los tests levantan la app completa (Redis incluido).
 - Para los `curl` con clave: `export STAFF_API_KEY=...` con el mismo valor del `.env` (16 caracteres o más).

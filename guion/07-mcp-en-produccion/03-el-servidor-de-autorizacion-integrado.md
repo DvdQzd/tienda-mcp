@@ -18,7 +18,7 @@
    openssl rand -hex 32   # → JWT_SECRET
    ```
 3. `.env`: `PUBLIC_URL=http://localhost:3000`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `JWT_SECRET`. En `.env.example`, el mismo bloque sin valores y con el comentario de la callback URL.
-4. `src/config/env.ts`: `PUBLIC_URL` (URL, por defecto `http://localhost:3000`), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `JWT_SECRET` opcionales, y el `superRefine`: con `GITHUB_CLIENT_ID` hay que definir el secreto y un `JWT_SECRET` de al menos 32 caracteres. Demo: borrar el secreto del `.env` y arrancar con `npm run start:dev` en una terminal sin variables exportadas → la app no arranca y dice «Con GITHUB_CLIENT_ID tienes que definir GITHUB_CLIENT_SECRET». Volver a ponerlo.
+4. `src/config/env.ts`: `PUBLIC_URL` (URL, por defecto `http://localhost:3000`), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `JWT_SECRET` opcionales, y el `superRefine`: con `GITHUB_CLIENT_ID` hay que definir el secreto y un `JWT_SECRET` de al menos 32 caracteres. Demo: borrar el secreto del `.env` y arrancar con `npm run start:dev` en una terminal sin variables exportadas → la app no arranca y dice «Con GITHUB_CLIENT_ID tienes que definir GITHUB_CLIENT_SECRET» (el mensaje de Zod: `registrar()`, paso 5, no monta OAuth con credenciales incompletas, así que no se adelanta el error en inglés de la librería). Volver a ponerlo.
 5. Crear `src/mcp/mcp.module.ts` con `McpModule.registrar()`. Por ahora solo la parte de auth (el transporte se muda aquí en 7.4, y el store en Postgres llega en 7.7):
    ```ts
    // McpAuthModule solo tiene forRoot síncrono: se arma al importar AppModule, ANTES de que
@@ -38,10 +38,10 @@
      storeConfiguration: { type: 'memory' }, // en 7.7 se elige con OAUTH_STORE
    })
    ```
-   Solo se importa si hay `GITHUB_CLIENT_ID` (`authActiva`). Mostrar que `registrar()` carga el `.env` con `process.loadEnvFile`, lee `process.env` y repite el default de `PUBLIC_URL`.
-6. `src/app.module.ts`: `McpModule.registrar()` justo después de `ConfigModule.forRoot()`. La constante `mcp` sigue ahí hasta la próxima lección.
-7. `src/main.ts`: `app.use(cookieParser())` antes de `startAllMicroservices()`, y el log nuevo con `PUBLIC_URL` y «(OAuth con GitHub)» o «(sin autenticación)».
-8. `npm run start:dev`. En el log aparecen las rutas nuevas: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/callback` y `/token`.
+   Solo se importa con las credenciales completas: `authActiva` exige `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y un `JWT_SECRET` de al menos 32 caracteres. Si falta algo, no se monta y el error lo da `env.ts`, en español y diciendo qué falta (la librería valida lo mismo, pero en inglés y antes). Mostrar que `registrar()` carga el `.env` con `process.loadEnvFile`, lee `process.env` y repite el default de `PUBLIC_URL`.
+6. `src/app.module.ts`: `McpModule.registrar()` justo después de `ConfigModule.forRoot()`, con el comentario `// MCP y OAuth. Carga el .env por su cuenta (ver mcp.module.ts): ConfigModule lo carga de forma asíncrona.` La constante `mcp` sigue ahí hasta la próxima lección.
+7. `src/main.ts`: `app.use(cookieParser())` antes de `startAllMicroservices()`, y el log nuevo con `PUBLIC_URL` y «(OAuth con GitHub)» o «(sin autenticación: solo para desarrollo)».
+8. `npm run start:dev`. En el log aparecen las rutas nuevas: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/callback`, `POST /consent` (la pantalla de consentimiento) y `/token`.
 9. Recorrido con `curl`:
    ```bash
    curl -s localhost:3000/.well-known/oauth-protected-resource | jq
@@ -56,7 +56,7 @@
     ```
     http://localhost:3000/authorize?response_type=code&client_id=<CLIENT_ID>&redirect_uri=http://localhost:9999/cb&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=abc
     ```
-    La primera vez, GitHub muestra la pantalla de autorización de `tienda-mcp (local)`. Al aceptar, aparece la pantalla de consentimiento de nuestro propio servidor: el nombre del cliente («Prueba») y el dominio al que va a volver (`localhost:9999`). Al aprobar, el navegador termina en `http://localhost:9999/cb?code=…&state=abc` (la página no carga porque nadie escucha ahí; lo que importa es el `code` en la barra de direcciones).
+    La primera vez, GitHub muestra la pantalla de autorización de `tienda-mcp (local)`. Al aceptar, aparece la pantalla de consentimiento de nuestro propio servidor: el nombre del cliente («Prueba») y el dominio al que va a volver (`localhost:9999`). Al aprobar, el navegador termina en `http://localhost:9999/cb?code=…&state=abc&iss=http%3A%2F%2Flocalhost%3A3000` (`iss` dice qué servidor emitió el código; la página no carga porque nadie escucha ahí; lo que importa es el `code` en la barra de direcciones).
 11. Canjear el código (antes de 10 minutos):
     ```bash
     curl -s -X POST localhost:3000/token \

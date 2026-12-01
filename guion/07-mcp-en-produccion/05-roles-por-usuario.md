@@ -11,7 +11,7 @@
 
 ## En pantalla
 1. `src/config/env.ts`: `EQUIPO_GITHUB: z.string().default('')`. En `.env` y `.env.example`: `EQUIPO_GITHUB=` (usuarios separados por coma). Por ahora vacío.
-2. `src/mcp/mcp-acceso.guard.ts`: `export const ROL_EQUIPO = 'equipo'`, inyectar `ConfigService` y, después del `canActivate` del JWT, tomar `request.user`, comparar su `username` (en minúsculas) con la lista de `EQUIPO_GITHUB` y asignar `usuario.roles = esEquipo ? [ROL_EQUIPO] : []`.
+2. `src/mcp/mcp-acceso.guard.ts`: `export const ROL_EQUIPO = 'equipo'`, inyectar `ConfigService` y, después del `canActivate` del JWT, tomar `request.user`, comparar su `username` (en minúsculas) con la lista de `EQUIPO_GITHUB` y asignar `usuario.roles = esEquipo ? [ROL_EQUIPO] : []`. De paso, actualizar los comentarios de la clave compartida: en `src/common/acceso.service.ts`, «MCP no la usa: desde el módulo 7 tiene usuarios reales con OAuth»; en `env.ts`, sobre `STAFF_API_KEY`, que habilita lo que escribe en la API y el chat, y que MCP usa OAuth.
 3. `src/productos/productos.mcp.ts`: la herramienta nueva.
    ```ts
    @Tool({
@@ -22,7 +22,7 @@
    })
    @ToolRoles([ROL_EQUIPO])
    ```
-   El método recibe además `@Ctx() ctx: McpContext` y saca quién lo pide del token: `ctx.getUser<{ username?: string }>()?.username`. El motivo queda como `` `${motivo} (por ${usuario}, vía MCP)` ``. El `try/catch` convierte `NotFoundException` y `BadRequestException` en `isError: true` con el mensaje, para que el modelo lo lea y corrija. Actualizar el comentario de arriba de la clase.
+   El método recibe además `@Ctx() ctx: McpContext` y saca quién lo pide del token: `ctx.getUser<{ username?: string }>()?.username`. El motivo queda como `` `${motivo} (por ${usuario}, vía MCP)` ``. El `try/catch` convierte `NotFoundException` y `BadRequestException` en `isError: true` con el mensaje, para que el modelo lo lea y corrija. Actualizar el comentario de arriba de la clase, y el de dentro del método: quién lo pidió «queda en el motivo del ajuste (se ve en el log)».
 4. Inspector con el `TOKEN` → List Tools: no aparece `ajustar_stock` (tu usuario no está en la lista).
 5. `.env`: `EQUIPO_GITHUB=<tu-usuario>`. Reiniciar. Inspector, mismo `TOKEN` → List Tools: ahora aparece `ajustar_stock`, con `destructiveHint: true`. Llamarla con `sku: POL-NEG-M`, `cantidad: 5`, `motivo: llegó mercadería` → la respuesta trae el producto con 5 unidades más, y en el log de Nest: `Stock POL-NEG-M: +5 (llegó mercadería (por <tu-usuario>, vía MCP))`.
 6. Modo desarrollo: comentar `GITHUB_CLIENT_ID` en `.env` y reiniciar, Inspector sin token → `ajustar_stock` no aparece. Volver a descomentar.

@@ -24,7 +24,7 @@ Todo el curso construye un solo proyecto: el asistente de la tienda en el repo p
 - **Una rama por módulo:** `modulo-01`, `modulo-02`, etc. Marcan cómo queda el código al terminar cada módulo. El alumno que se pierde hace checkout de la rama anterior y sigue desde ahí.
 - **La rama `inicio`** queda como el punto de partida del video gratuito de MCP. El servidor MCP de la rama `modulo-01` se presenta en el módulo 1 como adelanto, y en el módulo 7 se completa con auth y deploy.
 - **Proveedor de IA:** Vercel AI SDK, para cambiar entre Claude, OpenAI o Gemini con una variable de entorno. También hay un modelo de prueba (`mock`) para que el curso funcione sin API key y para los tests.
-- **Formato de cada lección:** 5–12 minutos, una sola idea, y termina con el código compilando. Cada lección tiene un objetivo, lo que se muestra en pantalla y los puntos que tienes que decir sí o sí.
+- **Formato de cada lección:** 5–14 minutos, una sola idea, y termina con el código compilando. Cada lección tiene un objetivo, lo que se muestra en pantalla y los puntos que tienes que decir sí o sí.
 
 ## Arquitectura de referencia
 
@@ -83,4 +83,4 @@ REST, el asistente y MCP son tres puertas a los mismos services: ninguna duplica
 
 ## Revisión del 1 de diciembre
 
-La revisión por módulo encontró problemas en el código (timeouts, búsqueda en plural, OAuth que no leía el `.env`, aprobaciones repetibles, entre otros). Los arreglos están en cada rama: `modulo-0N` tiene los de su módulo y los de los anteriores, y `main` tiene el mismo código que `modulo-09`. El guion de cada lección ya los incluye, con la cantidad de tests de cada rama: 13, 23, 34, 41, 53, 62, 71, 107 y 130 del módulo 2 al 9. Después de la revisión, el módulo 9 sumó la bandeja de avisos pendientes (lección 9.7), para que un aviso no se pierda si Redis falla.
+La revisión por módulo encontró problemas en el código (timeouts, búsqueda en plural, OAuth que no leía el `.env`, aprobaciones repetibles, entre otros). Los arreglos están en cada rama: `modulo-0N` tiene los de su módulo y los de los anteriores, y `main` tiene el mismo código que `modulo-09`. El guion de cada lección ya los incluye, con la cantidad de tests de cada rama: 13, 23, 34, 41, 53, 62, 71, 107 y 130 del módulo 2 al 9. Después de la revisión, el módulo 9 sumó la bandeja de avisos pendientes (lección 9.7), para que un aviso no se pierda si Redis falla. Una segunda revisión, módulo por módulo contra el proyecto terminado, corrigió comentarios y READMEs de las ramas, que OAuth solo se monte con las credenciales completas (módulo 7), y el guion donde no coincidía con el código.
