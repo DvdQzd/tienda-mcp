@@ -30,9 +30,18 @@ export class ProductosSeed implements OnApplicationBootstrap {
   }
 
   // ON CONFLICT DO NOTHING: si vienes del módulo 5a, agrega solo el catálogo ampliado.
+  // updateEntity(false): sin esto, TypeORM pide RETURNING de las columnas con default y copia
+  // el resultado en PRODUCTOS_INICIALES por posición. Las filas que ya existían no vuelven,
+  // así que las descripciones quedarían corridas en memoria para la próxima siembra.
   async sembrar() {
     const antes = await this.repo.count();
-    await this.repo.createQueryBuilder().insert().values(PRODUCTOS_INICIALES).orIgnore().execute();
+    await this.repo
+      .createQueryBuilder()
+      .insert()
+      .values(PRODUCTOS_INICIALES)
+      .orIgnore()
+      .updateEntity(false)
+      .execute();
     const nuevos = (await this.repo.count()) - antes;
     if (nuevos > 0) this.logger.log(`Catálogo de demo: ${nuevos} productos nuevos`);
   }
