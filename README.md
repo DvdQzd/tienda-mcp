@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
 - Docker (para Postgres + pgvector y Redis), o un Postgres 16 propio con las extensiones `vector` y `unaccent` y un Redis 7
 
 ## Correr
@@ -108,8 +108,8 @@ Para conectarlo a Claude: agrega `{PUBLIC_URL}/mcp` como conector personalizado;
 
 ```bash
 curl -X POST localhost:3000/asistente/tareas -H 'content-type: application/json' -d '{"pregunta":"Revisa el stock bajo y arma un resumen para reponer"}'
-# → { "id": "1", "estado": "waiting" }
-curl localhost:3000/asistente/tareas/1
+# → { "id": "3f6c1a2e-…", "estado": "waiting" }
+curl localhost:3000/asistente/tareas/3f6c1a2e-…   # el id que devolvió el POST
 ```
 
 ## Productos vectorizados (búsqueda por significado)

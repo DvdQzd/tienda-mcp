@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, UseFilters } from '@nestjs/common';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -31,7 +31,7 @@ export class TareasController {
   }
 
   @Get(':id')
-  estado(@Param('id') id: string) {
+  estado(@Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string) {
     return this.tareas.estado(id);
   }
 }

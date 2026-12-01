@@ -47,8 +47,13 @@ export const envSchema = z
     EQUIPO_GITHUB: z.string().default(''),
     // Dónde guarda OAuth los clientes registrados y los perfiles: memoria (se pierden al reiniciar) o postgres.
     OAUTH_STORE: z.enum(['memoria', 'postgres']).default('memoria'),
-    // Clave del equipo de la tienda: habilita las herramientas que escriben.
-    // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
+    // Sembrar el catálogo de demo al arrancar. false en una tienda real.
+    SEMBRAR_DATOS_DEMO: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+    // Clave del equipo de la tienda (header x-staff-key): habilita las herramientas que escriben
+    // en la API y el chat, y las rutas del equipo. Vacía = nadie puede escribir. MCP usa OAuth (módulo 7).
     STAFF_API_KEY: z
       .string()
       .optional()
@@ -104,7 +109,9 @@ export type Env = z.infer<typeof envSchema>;
 
 // ConfigModule llama a esta función con process.env (y lo que venga del .env).
 export function validarEnv(config: Record<string, unknown>): Env {
-  const resultado = envSchema.safeParse(config);
+  // "VARIABLE=" vacía en el .env = no definida: así se usa el valor por defecto.
+  const sinVacias = Object.fromEntries(Object.entries(config).filter(([, v]) => v !== ''));
+  const resultado = envSchema.safeParse(sinVacias);
   if (!resultado.success) {
     const detalle = resultado.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
