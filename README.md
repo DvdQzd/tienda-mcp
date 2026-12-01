@@ -20,7 +20,7 @@ cp .env.example .env   # opcional: sin .env usa los modelos de prueba (mock)
 npm run start:dev
 ```
 
-Al arrancar, la app aplica las migraciones pendientes, carga el catálogo de demo si la tabla está vacía e indexa las políticas de `docs/politicas/` si todavía no hay documentos.
+Al arrancar, la app aplica las migraciones pendientes, agrega el catálogo y los pedidos de demo que falten (con `SEMBRAR_DATOS_DEMO=true`) e indexa las políticas de `docs/politicas/` si todavía no hay documentos.
 
 La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un proveedor real (`AI_PROVIDER=anthropic`, `openai` o `google`), la app no levanta hasta que definas `AI_MODEL` y la API key de ese proveedor.
 
@@ -81,7 +81,7 @@ Con `GITHUB_CLIENT_ID` definido, el servidor MCP exige OAuth 2.1 (con [`@rekog/m
 
 1. Crea una OAuth App en GitHub (Settings → Developer settings → OAuth Apps) con *Authorization callback URL* = `{PUBLIC_URL}/callback`.
 2. Define `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JWT_SECRET` (`openssl rand -hex 32`) y `PUBLIC_URL`.
-3. `EQUIPO_GITHUB=usuario1,usuario2`: esas cuentas reciben el rol `equipo` y ven `ajustar_stock` (marcada como destructiva para que el cliente pida confirmación). El resto solo ve las herramientas de lectura.
+3. `EQUIPO_GITHUB=usuario1,usuario2`: esas cuentas reciben el rol `equipo` y ven `ajustar_stock`, `solicitudes_postventa` y `resolver_solicitud` (las que escriben están marcadas como destructivas para que el cliente pida confirmación). El resto solo ve las herramientas de lectura.
 4. En producción, `OAUTH_STORE=postgres`: los clientes registrados sobreviven a un reinicio (tablas `rekog_mcp_auth_*`, con conexión propia).
 
 La API REST y el chat siguen usando `x-staff-key` para el equipo; el OAuth es del servidor MCP.
@@ -196,8 +196,10 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `recomendar_productos` | Recomienda productos por necesidad ("algo abrigado para el sur"), con filtros de talla, precio y stock |
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
 | `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo` |
+| `solicitudes_postventa` | Lista las solicitudes de cambio o devolución (por defecto, las pendientes). Solo rol `equipo` |
+| `resolver_solicitud` | Aprueba o rechaza una solicitud y avisa al cliente. Solo rol `equipo` |
 
-Las de lectura están marcadas con `readOnlyHint: true`; `ajustar_stock`, con `destructiveHint: true` para que el cliente pida confirmación.
+Todas son de solo lectura (`readOnlyHint: true`) salvo `ajustar_stock` y `resolver_solicitud`, marcadas como destructivas (`destructiveHint: true`) para que el cliente pida confirmación.
 
 ## Probarlo
 
@@ -239,7 +241,7 @@ src/
 │   ├── database.module.ts       # TypeORM con la URL del .env
 │   ├── opciones.ts              # entidades y migraciones (app y CLI)
 │   ├── data-source.ts           # para la CLI de TypeORM
-│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas, postventa
+│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas, ajustes de stock, postventa, avisos pendientes
 ├── scripts/
 │   ├── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
 │   ├── sin-vectorizar-al-arrancar.ts # apaga el backfill de la app mientras corre el script
