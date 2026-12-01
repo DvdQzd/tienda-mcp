@@ -218,9 +218,10 @@ src/
 │   ├── database.module.ts       # TypeORM con la URL del .env
 │   ├── opciones.ts              # entidades y migraciones (app y CLI)
 │   ├── data-source.ts           # para la CLI de TypeORM
-│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas
+│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas, ajustes de stock
 ├── scripts/
 │   ├── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
+│   ├── sin-vectorizar-al-arrancar.ts # apaga el backfill de la app mientras corre el script
 │   └── evals.ts                 # npm run evals
 ├── observabilidad/
 │   ├── contexto.ts              # request id y origen por request (AsyncLocalStorage)
