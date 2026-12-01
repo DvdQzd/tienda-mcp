@@ -78,7 +78,7 @@ REST, el asistente y MCP son tres puertas a los mismos services: ninguna duplica
 ## Decisiones tomadas
 
 - **El módulo 5 se parte en dos.** 5a «RAG sobre documentos» y 5b «Vectorizar tu base de datos existente», con backfill por lotes y sincronización incremental; el re-embedding se conecta con las colas BullMQ del módulo 6.
-- **ORM: TypeORM.** Los productos pasan de memoria a Postgres + pgvector (con docker compose) en la primera lección del 5a, para que 5a y 5b trabajen sobre la misma base. TypeORM ya tiene [columnas de tipo vector para Postgres](https://typeorm.io/docs/drivers/postgres); la sintaxis exacta se confirma al escribir el módulo.
+- **ORM: TypeORM.** Los productos pasan de memoria a Postgres + pgvector (con docker compose) en la primera lección del 5a, para que 5a y 5b trabajen sobre la misma base. TypeORM ya tiene [columnas de tipo vector para Postgres](https://typeorm.io/docs/drivers/postgres): `@Column('vector', { length: 768 })`. El esquema lo definen migraciones con SQL explícito, nunca `synchronize`.
 - **Trazas en Postgres, no en OpenTelemetry.** En el módulo 8 las trazas son una tabla y dos endpoints: se entienden en un video y no piden otro servicio. El AI SDK también ofrece opciones de telemetría para enviar los datos a una herramienta externa; se menciona como el siguiente paso cuando el volumen lo justifique.
 
 ## Revisión del 1 de diciembre

@@ -56,9 +56,12 @@
    ```bash
    curl -s -X PATCH localhost:3000/productos/LIN-BEI-M -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" -d '{"descripcion":"Polera de lino para el calor del desierto de Atacama."}'
    ```
-   Repetir el `SELECT` → hash distinto (el vector nuevo ya está).
+   Repetir el `SELECT` → hash distinto (el vector nuevo ya está). Dejar el producto como estaba, para que la búsqueda de las lecciones siguientes dé lo mismo que en el guion:
+   ```bash
+   curl -s -X PATCH localhost:3000/productos/LIN-BEI-M -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" -d '{"precioClp":24990,"descripcion":"Polera liviana de lino, fresca y transpirable para el calor del verano, la playa o vacaciones al norte."}'
+   ```
 7. Demo: sin clave → `403 Solo el equipo puede editar productos`.
-8. (Opcional) `POST /productos` con un producto nuevo y ver en `GET /productos/vectorizacion` que `total` sube a 60 y `pendientes` vuelve a 0.
+8. (Opcional) `POST /productos` con un producto nuevo y ver en `GET /productos/vectorizacion` que `total` sube a 60 y `pendientes` vuelve a 0. Después, borrarlo (`docker compose exec db psql -U postgres -d tienda -c "DELETE FROM productos WHERE sku = '<el SKU>'"`) para que la 5b.6 cuente 59.
 
 ## Decir sí o sí
 - Nunca debe quedar un vector que describe otra cosa: es preferible "sin vector por unos segundos" a un vector equivocado. Por eso el embedding se pone en NULL en el **mismo** UPDATE que cambia el texto.

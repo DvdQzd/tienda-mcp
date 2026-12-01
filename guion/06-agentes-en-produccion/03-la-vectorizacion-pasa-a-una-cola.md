@@ -35,6 +35,7 @@
 - Deduplicación: mientras el job espera en la cola, otras ediciones del mismo producto no crean jobs nuevos. Si llega una edición mientras el job corre, `keepLastIfActive` agenda uno más para cuando termine. Nunca hay más de dos: uno corriendo y uno esperando.
 - Escritura optimista: si el texto cambió mientras se esperaba al proveedor, ese vector se descarta, porque describe algo que ya no existe. El job que viene después calcula el bueno.
 - Si se agotan los 5 intentos, el producto queda pendiente y el backfill del 5b lo arregla la próxima vez que corra (al arrancar con `VECTORIZAR_AL_ARRANCAR=true`, o con `npm run vectorizar`).
+- Desde ahora `npm run vectorizar` también necesita Redis: levanta la app entera, y la app se conecta a la cola al arrancar. Antes de correrlo, `docker compose up -d`.
 
 ## Cierre
 - `npm run build` compila. En la demo, `GET /productos/vectorizacion` muestra `pendientes: 0` un momento después del `PATCH`. La falla y el reintento se ven en el test de la 6.9.

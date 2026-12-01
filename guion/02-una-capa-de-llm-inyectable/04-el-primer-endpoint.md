@@ -58,7 +58,7 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
 - `trim()` antes de `min(1)`: una pregunta de puros espacios es una pregunta vacía. `max(2000)` pone un tope, porque cada carácter que se le manda al modelo cuesta.
 - `@HttpCode(200)`: un `POST` en Nest responde 201 por defecto, y aquí no estamos creando nada.
 - `AsistenteModule` no importa `LlmModule`: es global.
-- Las instrucciones le dicen al modelo que todavía no tiene acceso al stock. Sin herramientas, un modelo inventa; eso lo resolvemos en el módulo 4, con esta misma pregunta.
+- Las instrucciones le dicen al modelo que todavía no tiene acceso al stock. Sin herramientas, un modelo inventa; eso lo resolvemos en el módulo 4, con casi la misma pregunta (sumándole la talla).
 - Este endpoint es público y cada pregunta cuesta tokens. El límite por IP llega en el módulo 8.
 
 ## Cierre

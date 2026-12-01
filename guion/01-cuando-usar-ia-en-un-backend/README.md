@@ -10,7 +10,7 @@ Al terminar, el alumno sabe dónde aporta la IA en su backend, conoce la arquite
 | [1.4 Recorrido por el proyecto](04-recorrido-por-el-proyecto.md) | 10 min | Ubicarse en el código, dejarlo corriendo y entender por qué el service se comparte |
 | [1.5 Configuración que no se rompe](05-configuracion-que-no-se-rompe.md) | 10 min | Validar las variables de entorno al arrancar con Zod |
 
-Lo nuevo respecto de `inicio` (`git diff inicio..modulo-01`): `ProductosModule`, el servidor MCP del video gratuito (`productos.mcp.ts`, `McpStrategy` en `app.module.ts` y `main.ts`), la configuración validada (`src/config/env.ts`, `.env.example`) y las dependencias que usa el resto del curso.
+Lo nuevo respecto de `inicio` (`git diff inicio..modulo-01`): `ProductosModule`, el servidor MCP del video gratuito (`productos.mcp.ts`, `McpStrategy` en `app.module.ts` y `main.ts`), la configuración validada (`src/config/env.ts`, `.env.example`), `normalizar` en `productos.service.ts` con `\p{M}` y las dependencias que usa el resto del curso.
 
 ## Diagrama: cómo queda el proyecto en `modulo-01`
 

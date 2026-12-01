@@ -7,7 +7,7 @@
 ## Antes de grabar
 - La demo usa el proyecto **terminado**: rama `modulo-09`, en una carpeta aparte (por ejemplo `git worktree add ../tienda-final modulo-09`) para no mezclarla con la del curso.
 - En esa carpeta: `npm install`, `docker compose up -d` (Postgres + pgvector y Redis) y un `.env` con proveedor real (`AI_PROVIDER`, `AI_MODEL` y su API key). Con `mock` las respuestas son de prueba y la demo pierde gracia.
-- Sin `GITHUB_CLIENT_ID` el MCP queda sin login, y para una demo local basta. `npm run start:dev` y esperar la línea `MCP: http://localhost:3000/mcp (sin autenticación)`.
+- Sin `GITHUB_CLIENT_ID` el MCP queda sin login, y para una demo local basta. `npm run start:dev` y esperar la línea `MCP:      http://localhost:3000/mcp (sin autenticación: solo para desarrollo)`.
 - Claude Code con el servidor ya agregado: `claude mcp add --transport http tienda http://localhost:3000/mcp`.
 - Abiertos: una terminal con el curl listo, Claude Code y una lámina con el temario.
 

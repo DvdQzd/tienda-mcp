@@ -62,7 +62,7 @@
        ? JSON.stringify(rellenarSchema(opciones.responseFormat.schema, ultimaPregunta(opciones)))
        : responder(opciones);
    ```
-7. Al final del archivo, `rellenarSchema()` y `normalizar()` (copiar de la rama `modulo-03`; no hace falta tipearlas en cámara). Recorrerlas: por cada propiedad del JSON Schema, si es `enum` elige el valor que aparece tal cual en el texto; si es número toma el primer número (y multiplica por 1000 si dice «lucas» o «mil»); si tiene `default`, lo usa.
+7. Al final del archivo, el comentario que explica qué imita el mock, la interfaz `PropiedadSchema`, `rellenarSchema()` y `normalizar()` (copiar todo ese bloque de la rama `modulo-03`; no hace falta tipearlo en cámara). Recorrerlas: por cada propiedad del JSON Schema, si es `enum` elige el valor que aparece tal cual en el texto; si es número toma el primer número (y multiplica por 1000 si dice «lucas» o «mil»); si tiene `default`, lo usa.
 8. Terminal: `npx tsc --noEmit` → sin errores.
 
 ## Decir sí o sí

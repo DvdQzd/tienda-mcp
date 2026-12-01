@@ -17,8 +17,8 @@
 4. En `productos.module.ts`: `imports: [TypeOrmModule.forFeature([Producto])]`, y `ProductosSeed` en `providers` y en `exports`.
 5. Reescribe `productos.service.ts` con `@InjectRepository(Producto)`:
    - `export type { Producto } from './producto.entity'`, para no romper los imports existentes.
-   - `buscar`: query builder con un `andWhere` por palabra. Las mismas reglas de la 4.4, ahora en SQL: una talla exacta va como `p.talla = :t0`; cualquier otra palabra, como `unaccent(...) ILIKE :p0_0 OR ... ILIKE :p0_1` con sus variantes (singular, masculino o femenino). `escaparLike()` hace que un `%` o `_` escrito por el usuario se busque literal, no como comodín.
-   - `porSku` con `findOneBy`, `stockBajo` con `LessThanOrEqual`, `filtrar` con `FindOptionsWhere` y `MoreThan(0)`.
+   - `buscar`: query builder ordenado por `sku` (`orderBy('p.sku')`, el mismo orden que tenía el arreglo en memoria) con un `andWhere` por palabra. Las mismas reglas de la 4.4, ahora en SQL: una talla exacta va como `p.talla = :t0`; cualquier otra palabra, como `unaccent(...) ILIKE :p0_0 OR ... ILIKE :p0_1` con sus variantes (singular, masculino o femenino). `escaparLike()` hace que un `%` o `_` escrito por el usuario se busque literal, no como comodín.
+   - `porSku` con `findOneBy`, `stockBajo` con `LessThanOrEqual`, `filtrar` con `FindOptionsWhere`, `MoreThan(0)` y `order: { precioClp: 'ASC', sku: 'ASC' }`: sin el `sku` de desempate, dos productos con el mismo precio pueden salir en cualquier orden, y el test de la 5a.9 fallaría a veces.
    - `opciones()` con `SELECT DISTINCT` ordenado (ahora es `async`).
    - `ajustarStock` queda ingenuo a propósito (esta versión no está en la rama; se reemplaza en la 5a.3):
      ```ts
@@ -52,7 +52,7 @@
 - El controlador REST y las herramientas del AI SDK no cambiaron ni una línea: Nest y el AI SDK esperan las promesas solos. MCP y `/asistente/buscar` solo agregan `await`. Es el beneficio de la arquitectura del módulo 1: la lógica vive en un solo lugar.
 - Pasar de síncrono a `async` es el cambio en que el compilador menos ayuda: donde el valor se usa como `unknown` o se devuelve dentro de un objeto, una `Promise` olvidada compila igual. Revisa cada uso.
 - `unaccent` quita las tildes en la base y `normalizar()` las quita del texto buscado: "basica" encuentra "básica".
-- El texto del usuario va siempre como parámetro (`:p0`), nunca pegado dentro del SQL.
+- El texto del usuario va siempre como parámetro (`:p0_0`, `:t0`), nunca pegado dentro del SQL.
 - `opciones()` ahora sale en orden alfabético desde la base (azul, blanco, gris, negro). Lo vamos a ver en un test en la 5a.9.
 - El seed nunca pisa datos: solo carga el catálogo si la tabla está vacía.
 - `npm test` queda en rojo hasta la 5a.9, porque los tests todavía crean `new ProductosService()` sin repositorio. `npm run build` no lo detecta porque el `tsconfig.json` solo incluye `src/`.

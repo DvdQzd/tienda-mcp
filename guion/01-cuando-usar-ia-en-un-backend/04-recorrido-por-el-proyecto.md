@@ -18,7 +18,7 @@
    npm install
    git diff --stat inicio..modulo-01
    ```
-   Mencionar que `src/config/env.ts` lo vemos en la lección siguiente.
+   Mencionar que `src/config/env.ts` lo vemos en la lección siguiente. En `productos.service.ts` cambia una sola línea: `normalizar` quita las tildes con `/\p{M}/gu` (cualquier marca diacrítica) en vez de un rango de caracteres invisibles que nadie puede leer.
 3. `src/productos/productos.module.ts`: un módulo por dominio. `controllers: [ProductosController, ProductosMcp]` y `exports: [ProductosService]`.
 4. `src/productos/productos.mcp.ts`: tres tools (`buscar_productos`, `consultar_stock`, `productos_stock_bajo`), cada una con su schema Zod y llamando al **mismo** método del service que usa el controlador REST. Mostrar que `consultar_stock` devuelve `isError: true` cuando el SKU no existe.
 5. `src/app.module.ts`: `McpStrategy` con `StreamableHttpTransport` (expone `/mcp`). `src/main.ts`: `setHttpAdapter`, `connectMicroservice` y `startAllMicroservices()` **antes** de `listen`: REST y MCP en el mismo puerto.

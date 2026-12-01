@@ -1,6 +1,6 @@
 # Módulo 4 · Tool calling
 
-Al terminar, el asistente consulta el catálogo y el stock por su cuenta, corrige sus propios errores, se detiene a tiempo, y solo el equipo de la tienda puede pedirle que modifique el stock. Código final: rama `modulo-04`, con 34 tests pasando. Duración total: unos 77 minutos.
+Al terminar, el asistente consulta el catálogo y el stock por su cuenta, corrige sus propios errores, se detiene a tiempo, y solo el equipo de la tienda puede pedirle que modifique el stock. Código final: rama `modulo-04`, con 34 tests pasando. Duración total: unos 76 minutos.
 
 **Diagrama:** loop de tool calling · máximo 5 vueltas.
 
@@ -40,4 +40,4 @@ El modelo solo decide qué herramienta pedir; quien la ejecuta, y quien decide c
 | [4.7 Permisos](07-permisos.md) | 12 min | Que solo el equipo pueda usar la herramienta que escribe |
 | [4.8 Tests de tool calling](08-tests-de-tool-calling.md) | 8 min | Simular llamadas a herramientas, errores y loops |
 
-**Qué necesita cada demo:** 4.4 parte con `mock` y termina con un proveedor real; 4.5 y 4.7 necesitan un proveedor real (el mock siempre llama a la primera herramienta); 4.6 se graba mejor con `mock`; 4.8 no necesita `.env`. No hace falta Docker en este módulo: los productos siguen en memoria hasta el módulo 5a.
+**Qué necesita cada demo:** 4.1 necesita un proveedor real para el gancho del inicio (con `mock` solo se ve un eco); 4.4 parte con `mock` y termina con un proveedor real; 4.5 y 4.7 necesitan un proveedor real (el mock siempre llama a la primera herramienta); 4.6 se graba mejor con `mock`; 4.8 no necesita `.env`. No hace falta Docker en este módulo: los productos siguen en memoria hasta el módulo 5a.

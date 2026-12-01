@@ -8,6 +8,7 @@
 - Estado de partida: rama `modulo-03`.
 - `.env` con `mock` basta (esta lección no llama al modelo).
 - Abiertos: `src/productos/productos.mcp.ts` y `src/productos/productos.module.ts`.
+- Para el paso 7 (opcional): `npm run start:dev` corriendo en otra terminal.
 
 ## En pantalla
 1. En `productos.mcp.ts`, mostrar que cada `@Tool` ya tiene descripción y schema Zod escritos a mano. Esa es la parte que vamos a compartir.

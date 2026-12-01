@@ -27,8 +27,9 @@
    - `crearApp({ modelo?, embeddings? })`: levanta `AppModule` reemplazando `LLM_MODEL` y `EMBEDDING_MODEL`, hace `TRUNCATE productos, documentos, fragmentos RESTART IDENTITY CASCADE`, llama a `ProductosSeed.sembrar()` y a `DocumentosService.indexarCarpeta()`, y devuelve `{ app, http }`.
    - `texto()` y `llamar()`, las respuestas falsas del modelo que antes estaban copiadas en cada spec.
    - `CLAVE_EQUIPO`, la misma clave de `setup.ts`.
-4. Muestra el diff de los specs que ya existían: `asistente.spec.ts`, `buscar.spec.ts` y `herramientas.spec.ts` dejan su propio `crearApp` y usan el de `helpers.ts`. Dos detalles:
+4. Muestra el diff de los specs que ya existían: `asistente.spec.ts`, `buscar.spec.ts` y `herramientas.spec.ts` dejan su propio `crearApp` y usan el de `helpers.ts`. Tres detalles:
    - El enum de colores ahora sale en orden alfabético: `["azul","blanco","gris","negro"]`.
+   - `filtrar` espera `['PLN-AZU-M', 'PLN-GRI-L', 'PLN-GRI-XL']`: los dos grises cuestan lo mismo, y el orden entre ellos lo fija el desempate por `sku` de la 5a.2.
    - En `herramientas.spec.ts`, los dos tests de `ProductosHerramientas` quedan en uno, y el test de `/asistente/chat` ahora comprueba que el cliente sí recibe `buscar_politicas`.
 5. En `buscar.spec.ts`, `describe('ProductosService (Postgres)')`: los dos tests de `filtrar` que ya existían y el de la búsqueda con plurales de la 4.4 (más `100%`, que no encuentra nada porque el `%` va literal), ahora contra la base, y dos nuevos: `buscar` ignora tildes y exige todas las palabras, y la carrera del stock de la 5a.3: tres `ajustarStock('POL-NEG-M', -2, ...)` con `Promise.allSettled`, solo una se cumple y el stock queda en 1.
 6. Completa `test/documentos.spec.ts` con `describe('Búsqueda semántica en las políticas')`, 4 tests: encuentra primero "Productos en oferta", `zapatillas` no devuelve nada, solo el equipo re-indexa (403 y luego 201 con 5 documentos), y el asistente recibe los fragmentos con `"fuente":"Cambios y devoluciones"`.

@@ -31,7 +31,7 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
    Ahora responde un modelo real: dice que todavía no tiene acceso al stock, como le pedimos en las instrucciones. El `uso` trae tokens reales.
 4. `curl -N` a `/asistente/stream`: el texto llega por partes, ahora al ritmo del modelo.
 5. Cambiar de proveedor: editar tres líneas (`AI_PROVIDER=google`, `AI_MODEL` con un modelo de Gemini, como el `gemini-flash-latest` del `.env.example`, y `GOOGLE_GENERATIVE_AI_API_KEY`). Reiniciar y repetir el `curl`.
-6. Opcional: un id de modelo mal escrito. La app levanta, pero la pregunta responde `502` con `"El proveedor de IA no respondió correctamente."`, y la consola de Nest muestra el motivo que dio el proveedor.
+6. Opcional: un id de modelo mal escrito. La app levanta, pero la pregunta responde `502` con `"El proveedor de IA rechazó la petición. Revisa AI_MODEL en tu .env (¿el id del modelo está bien escrito?)."`, y la consola de Nest muestra el motivo que dio el proveedor.
 
 ## Decir sí o sí
 - Cambiar de proveedor es editar el `.env` (proveedor, modelo y su key) y reiniciar. No se toca código.

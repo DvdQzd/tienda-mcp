@@ -52,7 +52,7 @@ export class LlmModule {}
 4. Terminal: `npm run start:dev`. Levanta sin errores de inyección.
 
 ## Decir sí o sí
-- El resto de la app nunca importa el AI SDK, solo `LlmService`. Timeouts, logs y costos se manejan en un solo lugar: en el módulo 8 las trazas y el control de gasto se agregan aquí, sin tocar los controladores.
+- El resto de la app nunca importa el AI SDK, solo `LlmService`. Timeouts, logs y costos se manejan en un solo lugar: en el módulo 6 se agrega aquí el control de gasto y en el módulo 8 las trazas, sin tocar los controladores.
 - En el AI SDK 7 el system prompt se pasa como `instructions` (`system` quedó obsoleto).
 - `maxRetries: 2` es el valor por defecto, pero lo dejamos explícito: son hasta 3 intentos, y solo se reintentan los errores que vale la pena reintentar, como un 429, un 5xx o un corte de red. Una key inválida (401) no se reintenta.
 - `timeout: 30_000` corta la llamada si el proveedor tarda más de 30 segundos.

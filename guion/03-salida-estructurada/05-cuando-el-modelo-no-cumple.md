@@ -26,7 +26,7 @@
    // El modelo respondió, pero ni corrigiendo cumplió el formato.
    // Quien llama decide el plan B (no es un error del proveedor).
    export class ExtraccionFallidaError extends Error {
-     override name = 'ExtraccionFallidaError'; // así aparece en los logs
+     override name = 'ExtraccionFallidaError';
      constructor(
        message: string,
        readonly respuestaDelModelo?: string,
@@ -53,6 +53,9 @@
            instructions: instrucciones,
            messages: mensajes,
            output: Output.object({ schema }),
+           // OpenAI usa por defecto un modo estricto que exige que todos los campos sean
+           // obligatorios, y nuestros filtros son opcionales. Sin modo estricto, si el modelo
+           // no cumple el schema, lo corrige el reintento de abajo (igual que con los demás).
            providerOptions: { openai: { strictJsonSchema: false } },
            maxRetries: 2,
            timeout: 30_000,

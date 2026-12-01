@@ -57,7 +57,7 @@
 - `select: false` en `embedding`: los 768 números no viajan en cada consulta de TypeORM.
 - Re-indexar cuesta tokens, así que `POST /documentos/indexar` es solo para el equipo.
 - Si borras o renombras una política, re-indexar la saca de la base: si no, el asistente seguiría citando una política que ya no existe.
-- El seed indexa solo si no hay documentos. Si cambias el texto de una política, o cambias `EMBEDDINGS_PROVIDER`, tienes que llamar a `POST /documentos/indexar`. En la 5b.6 la app lo detecta sola.
+- El seed indexa solo si no hay documentos. Si cambias el texto de una política, o cambias `EMBEDDINGS_PROVIDER`, tienes que llamar a `POST /documentos/indexar`. En la 5b.6 la app detecta sola el cambio de modelo; un cambio de texto sigue pidiendo re-indexar a mano.
 
 ## Cierre
 - `npm run build` sin errores y la consulta del paso 9 da 20 fragmentos, también después de re-indexar.
