@@ -51,6 +51,7 @@ export interface RespuestaConHerramientas extends Respuesta {
 // El modelo respondió, pero ni corrigiendo cumplió el formato.
 // Quien llama decide el plan B (no es un error del proveedor).
 export class ExtraccionFallidaError extends Error {
+  override name = 'ExtraccionFallidaError';
   constructor(
     message: string,
     readonly respuestaDelModelo?: string,
@@ -143,6 +144,10 @@ export class LlmService {
           instructions: instrucciones,
           messages: mensajes,
           output: Output.object({ schema }),
+          // OpenAI usa por defecto un modo estricto que exige que todos los campos sean
+          // obligatorios, y nuestros filtros son opcionales. Sin modo estricto, si el modelo
+          // no cumple el schema, lo corrige el reintento de abajo (igual que con los demás).
+          providerOptions: { openai: { strictJsonSchema: false } },
           maxRetries: 2,
           timeout: 30_000,
         });
@@ -158,13 +163,12 @@ export class LlmService {
           throw new ExtraccionFallidaError(motivo, error.text);
         }
         // Le mostramos su respuesta y el error, y le pedimos que corrija.
-        mensajes.push(
-          { role: 'assistant', content: error.text ?? '' },
-          {
-            role: 'user',
-            content: `Esa respuesta no cumple el formato pedido (${motivo}). Responde de nuevo solo con el objeto correcto.`,
-          },
-        );
+        // Un mensaje del asistente vacío no es válido en todos los proveedores: solo si hubo texto.
+        if (error.text) mensajes.push({ role: 'assistant', content: error.text });
+        mensajes.push({
+          role: 'user',
+          content: `Esa respuesta no cumple el formato pedido (${motivo}). Responde de nuevo solo con el objeto correcto.`,
+        });
       }
     }
   }

@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
 
 ## Correr
 

@@ -100,5 +100,5 @@ export interface FiltrosProducto {
 
 // Minúsculas y sin tildes, para que "poleron" encuentre "Polerón".
 function normalizar(texto: string): string {
-  return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
