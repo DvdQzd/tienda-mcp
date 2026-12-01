@@ -1,11 +1,16 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { Env } from '../config/env';
 import { Pedido } from './pedido.entity';
 import { haceDias } from './reglas';
 
-// Pedidos de demo: cada uno muestra un caso de la política. Las fechas son relativas al
-// día en que se siembran, así el demo funciona cualquier día (los correos son ficticios).
+// Pedidos de demo: cada uno muestra un caso de la política. Las fechas de entrega se
+// recalculan relativas a hoy en cada arranque, así el demo funciona cualquier día
+// (los correos son ficticios). Solo se siembran con SEMBRAR_DATOS_DEMO=true.
+export const NUMEROS_DEMO = ['TM-1001', 'TM-1002', 'TM-1003', 'TM-1004'];
+
 function pedidosDemo(): Omit<Pedido, 'creadoEn'>[] {
   return [
     {
@@ -38,17 +43,24 @@ function pedidosDemo(): Omit<Pedido, 'creadoEn'>[] {
 export class PedidosSeed implements OnApplicationBootstrap {
   private readonly logger = new Logger(PedidosSeed.name);
 
-  constructor(@InjectRepository(Pedido) private readonly pedidos: Repository<Pedido>) {}
+  constructor(
+    @InjectRepository(Pedido) private readonly pedidos: Repository<Pedido>,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
 
-  onApplicationBootstrap() {
-    return this.sembrar();
+  async onApplicationBootstrap() {
+    if (this.config.get('SEMBRAR_DATOS_DEMO', { infer: true })) await this.sembrar();
   }
 
-  // Agrega los pedidos de demo que falten; no toca los que ya existen.
+  // Agrega los pedidos de demo que falten y, a los que ya existen, les pone la fecha de
+  // entrega de hoy (si no, a los pocos días TM-1001 queda fuera de plazo y el demo cambia).
   async sembrar() {
     let nuevos = 0;
     for (const pedido of pedidosDemo()) {
-      if (await this.pedidos.existsBy({ numero: pedido.numero })) continue;
+      if (await this.pedidos.existsBy({ numero: pedido.numero })) {
+        await this.pedidos.update(pedido.numero, { entregadoEn: pedido.entregadoEn, estado: pedido.estado });
+        continue;
+      }
       await this.pedidos.save(this.pedidos.create(pedido)); // cascade: guarda también los items
       nuevos++;
     }

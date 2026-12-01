@@ -1,5 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { Queue } from 'bullmq';
 import { COLA_TAREAS } from '../colas/colas.module';
 import type { PasoHerramienta, RespuestaConHerramientas } from '../llm/llm.service';
@@ -16,6 +17,8 @@ export class TareasService {
 
   async crear(datos: DatosTarea): Promise<string> {
     const job = await this.cola.add('conversar', datos, {
+      // Id aleatorio: con ids correlativos (1, 2, 3…) cualquiera podría leer las tareas de otros.
+      jobId: randomUUID(),
       // Sin reintentos automáticos: un agente que ya ajustó stock y falla al final
       // lo volvería a ajustar. Los reintentos seguros ocurren dentro, en cada llamada al modelo.
       attempts: 1,

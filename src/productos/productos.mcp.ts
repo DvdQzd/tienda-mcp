@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Payload } from '@nestjs/microservices';
-import { McpController, Tool, ToolRoles } from '@rekog/mcp-nest';
+import { Ctx, Payload } from '@nestjs/microservices';
+import { McpContext, McpController, Tool, ToolRoles } from '@rekog/mcp-nest';
 import { ROL_EQUIPO } from '../mcp/mcp-acceso.guard';
 import { DEFINICIONES } from './productos.herramientas';
 import { ProductosVectorizacion } from './productos-vectorizacion.service';
@@ -79,9 +79,13 @@ export class ProductosMcp {
   @ToolRoles([ROL_EQUIPO])
   async ajustarStock(
     @Payload() { sku, cantidad, motivo }: { sku: string; cantidad: number; motivo: string },
+    @Ctx() ctx: McpContext,
   ) {
+    // Quién lo pidió sale del token (el usuario de GitHub), no de lo que escriba el modelo,
+    // y queda en el registro de ajustes_stock junto al motivo.
+    const usuario = ctx.getUser<{ username?: string }>()?.username ?? 'desconocido';
     try {
-      return json(await this.productos.ajustarStock(sku, cantidad, motivo));
+      return json(await this.productos.ajustarStock(sku, cantidad, `${motivo} (por ${usuario}, vía MCP)`));
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof BadRequestException) {
         return { content: [{ type: 'text' as const, text: error.message }], isError: true };

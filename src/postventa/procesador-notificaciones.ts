@@ -8,18 +8,20 @@ import type { DatosNotificacion, EventoSolicitud } from './postventa.service';
 
 // Plantillas fijas: un aviso de estado no necesita un modelo de IA. Es más barato,
 // más rápido y nunca dice algo que no debería.
+const TIPO: Record<string, string> = { cambio: 'cambio', devolucion: 'devolución' };
+
 const PLANTILLAS: Record<EventoSolicitud, (s: FilaSolicitud) => { asunto: string; cuerpo: string }> = {
   creada: (s) => ({
-    asunto: `Recibimos tu solicitud de ${s.tipo} (pedido ${s.pedido_numero})`,
-    cuerpo: `Hola: recibimos tu solicitud de ${s.tipo} para ${s.skus.join(', ')}. La revisamos y te avisamos por este medio.`,
+    asunto: `Recibimos tu solicitud de ${TIPO[s.tipo]} (pedido ${s.pedido_numero})`,
+    cuerpo: `Hola: recibimos tu solicitud de ${TIPO[s.tipo]} para ${s.skus.join(', ')}. La revisamos y te avisamos por este medio.`,
   }),
   aprobada: (s) => ({
-    asunto: `Aprobamos tu ${s.tipo} (pedido ${s.pedido_numero})`,
-    cuerpo: `Hola: tu solicitud de ${s.tipo} fue aprobada.${s.nota ? ` ${s.nota}` : ''} Te enviaremos la etiqueta de despacho.`,
+    asunto: `Aprobamos tu ${TIPO[s.tipo]} (pedido ${s.pedido_numero})`,
+    cuerpo: `Hola: tu solicitud de ${TIPO[s.tipo]} fue aprobada.${s.nota ? ` ${s.nota}` : ''} Te enviaremos la etiqueta de despacho.`,
   }),
   rechazada: (s) => ({
-    asunto: `Tu solicitud de ${s.tipo} (pedido ${s.pedido_numero})`,
-    cuerpo: `Hola: no pudimos aprobar tu solicitud de ${s.tipo}.${s.nota ? ` Motivo: ${s.nota}` : ''} Si tienes dudas, responde este correo.`,
+    asunto: `Tu solicitud de ${TIPO[s.tipo]} (pedido ${s.pedido_numero})`,
+    cuerpo: `Hola: no pudimos aprobar tu solicitud de ${TIPO[s.tipo]}.${s.nota ? ` Motivo: ${s.nota}` : ''} Si tienes dudas, responde este correo.`,
   }),
 };
 
@@ -32,7 +34,9 @@ interface FilaSolicitud {
 }
 
 // "Envía" el correo dejándolo en la tabla notificaciones (una bandeja de salida).
-// En producción, aquí se llama al proveedor de correo; el resto del flujo no cambia.
+// Con un proveedor de correo real no basta con cambiar el INSERT: hay que guardar si el envío
+// salió (pendiente / enviada) o usar la llave de idempotencia del proveedor, para que un
+// reintento no se salte el correo ni lo mande dos veces.
 @Processor(COLA_NOTIFICACIONES, { concurrency: 4 })
 export class ProcesadorNotificaciones extends WorkerHost {
   private readonly logger = new Logger(ProcesadorNotificaciones.name);

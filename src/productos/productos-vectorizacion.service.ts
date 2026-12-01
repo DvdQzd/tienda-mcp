@@ -101,7 +101,7 @@ export class ProductosVectorizacion {
   }
 
   // El evento solo encola: la vectorización corre en un worker con reintentos (módulo 6).
-  // - deduplication: tres ediciones seguidas del mismo producto = un solo job.
+  // - deduplication: mientras el job espera en la cola, otra edición del mismo producto no crea otro.
   // - keepLastIfActive: si llega una edición mientras el job corre, se agenda otro al terminar.
   // Si se agotan los reintentos, el producto queda pendiente y el backfill lo arregla.
   @OnEvent(EVENTO_TEXTO_CAMBIADO, { async: true })
@@ -154,6 +154,9 @@ export class ProductosVectorizacion {
       .addSelect('p.stock', 'stock')
       .addSelect('p.embedding <=> :vector', 'distancia')
       .where('p.embedding IS NOT NULL')
+      // Solo vectores del modelo actual: compararlos con otro modelo no tiene sentido
+      // (mientras corre el backfill tras un cambio de modelo, esos productos no aparecen).
+      .andWhere('p.embedding_modelo = :modelo', { modelo: this.embeddings.idModelo })
       .orderBy('distancia')
       .addOrderBy('p.sku')
       .limit(40)

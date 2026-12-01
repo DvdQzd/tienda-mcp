@@ -44,7 +44,7 @@ export async function crearApp(
   await app
     .get(DataSource)
     .query(
-      'TRUNCATE productos, documentos, fragmentos, conversaciones, mensajes, uso_diario, trazas_llm, pedidos, items_pedido, solicitudes_postventa, notificaciones RESTART IDENTITY CASCADE',
+      'TRUNCATE productos, documentos, fragmentos, conversaciones, mensajes, uso_diario, trazas_llm, pedidos, items_pedido, solicitudes_postventa, notificaciones, ajustes_stock RESTART IDENTITY CASCADE',
     );
   await app.get(ProductosSeed).sembrar();
   await app.get(PedidosSeed).sembrar();

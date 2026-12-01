@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, UseFilters, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, UseFilters, UseGuards } from '@nestjs/common';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
@@ -34,7 +34,7 @@ export class TareasController {
 
   @Get(':id')
   @SkipThrottle() // consultar el estado no cuesta nada y el cliente lo hace seguido
-  estado(@Param('id') id: string) {
+  estado(@Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string) {
     return this.tareas.estado(id);
   }
 }

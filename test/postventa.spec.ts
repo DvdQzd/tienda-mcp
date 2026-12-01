@@ -4,6 +4,7 @@ import { JwtTokenService } from '@rekog/mcp-nest-auth';
 import { MockLanguageModelV4 } from 'ai/test';
 import { DataSource } from 'typeorm';
 import { afterEach, describe, expect, it } from 'vitest';
+import { PedidosSeed } from '../src/postventa/pedidos.seed';
 import { PostventaService } from '../src/postventa/postventa.service';
 import { ProcesadorNotificaciones } from '../src/postventa/procesador-notificaciones';
 import { diasEntre, evaluarSolicitud, haceDias, hoyEnChile } from '../src/postventa/reglas';
@@ -226,3 +227,41 @@ describe('El equipo resuelve las solicitudes', () => {
     expect(otraVez.isError).toBe(true);
   });
 });
+
+describe('Postventa: casos borde', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it('rechazar sin nota no se puede (el cliente recibiría un rechazo sin motivo)', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const { solicitudId } = (await app.get(PostventaService).solicitar({
+      numero: 'TM-1001', email: 'ana@example.com', tipo: 'cambio', skus: ['PLN-GRI-L'], motivo: 'talla XL', falla: false,
+    })) as { solicitudId: string };
+    await t.http.post(`/postventa/solicitudes/${solicitudId}/resolver`).set('x-staff-key', CLAVE_EQUIPO).send({ aprobar: false }).expect(400);
+    await expect(app.get(PostventaService).resolver(solicitudId, { aprobar: false, nota: '  ', por: 'x' })).rejects.toThrow(/nota/);
+  });
+
+  it('si ya hay una pendiente, informa esa (no la que se intentó crear)', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const postventa = app.get(PostventaService);
+    await postventa.solicitar({ numero: 'TM-1001', email: 'ana@example.com', tipo: 'cambio', skus: ['PLN-GRI-L'], motivo: 'talla XL', falla: false });
+    const segunda = await postventa.solicitar({
+      numero: 'TM-1001', email: 'ana@example.com', tipo: 'devolucion', skus: ['POL-NEG-M'], motivo: 'no me gustó', falla: false,
+    });
+    expect(segunda).toMatchObject({ creada: false, yaExiste: true, solicitudPendiente: { tipo: 'cambio', skus: ['PLN-GRI-L'] } });
+    expect(segunda).not.toHaveProperty('permitido');
+  });
+
+  it('al volver a sembrar, los pedidos de demo recuperan sus fechas relativas a hoy', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const db = app.get(DataSource);
+    await db.query(`UPDATE pedidos SET entregado_en = '2020-01-01' WHERE numero = 'TM-1001'`);
+    await app.get(PedidosSeed).sembrar();
+    const [fila] = await db.query(`SELECT entregado_en::text AS fecha FROM pedidos WHERE numero = 'TM-1001'`);
+    expect(fila.fecha).toBe(haceDias(5));
+  });
+});
+

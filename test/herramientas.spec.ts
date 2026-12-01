@@ -3,6 +3,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LlmService } from '../src/llm/llm.service';
 import { ProductosHerramientas } from '../src/productos/productos.herramientas';
+import { ProductosService } from '../src/productos/productos.service';
 import { CLAVE_EQUIPO, crearApp, llamar, texto } from './helpers';
 
 const nombresDeTools = (modelo: MockLanguageModelV4) =>
@@ -95,7 +96,7 @@ describe('POST /asistente/chat', () => {
     return http
       .post('/asistente/chat')
       .set('x-staff-key', CLAVE_EQUIPO)
-      .send({ conversacionId: pedido.body.conversacionId, aprobacion: { aprobacionId: pendiente.aprobacionId, aprobar: true } })
+      .send({ conversacionId: pedido.body.conversacionId, aprobaciones: [{ aprobacionId: pendiente.aprobacionId, aprobar: true }] })
       .expect(200);
   };
 
@@ -142,3 +143,21 @@ describe('POST /asistente/chat', () => {
     expect(res.body.respuesta).toMatch(/No alcancé a terminar/);
   });
 });
+
+describe('Búsqueda por texto', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it('entiende plurales, femenino y tallas como palabra exacta', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const productos = app.get(ProductosService);
+    const skus = async (texto: string) => (await productos.buscar(texto)).map((p) => p.sku);
+
+    expect(await skus('polerones grises')).toEqual(expect.arrayContaining(['PLN-GRI-L', 'PLN-GRI-XL']));
+    expect(await skus('poleras negras talla m')).toContain('POL-NEG-M');
+    expect(await skus('canguro l')).toEqual(['PLN-GRI-L']); // "l" es la talla, no cualquier "l"
+    expect(await skus('100%')).toEqual([]); // % se busca literal, no como comodín
+  });
+});
+

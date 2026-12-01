@@ -61,7 +61,7 @@ export function evaluarSolicitud({ pedido, tipo, skus, falla, hoy }: DatosEvalua
     return {
       permitido: true,
       razon: `Dentro del plazo de cambio (${dias} de ${PLAZO_CAMBIO_DIAS} días).`,
-      condiciones: ['Prenda sin uso, sin lavar y con etiqueta', 'El primer cambio tiene despacho gratis'],
+      condiciones: ['Prenda sin uso, sin lavar y con etiqueta', 'Si es tu primer cambio, el despacho es gratis'],
     };
   }
 

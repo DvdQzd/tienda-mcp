@@ -1,5 +1,5 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import type { Queue } from 'bullmq';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
@@ -26,6 +26,17 @@ export interface NuevaSolicitud {
 // Mismo mensaje si el pedido no existe o si el correo no coincide: así nadie puede
 // averiguar qué números de pedido existen probando correos al azar.
 export const PEDIDO_NO_ENCONTRADO = 'No encontré un pedido con ese número y correo. Revisa que estén bien escritos.';
+
+// Ya hay una solicitud pendiente: se informa ESA (tipo y productos), no la que se intentó crear.
+function yaExiste(s: SolicitudPostventa) {
+  return {
+    creada: false,
+    yaExiste: true,
+    solicitudId: s.id,
+    solicitudPendiente: { tipo: s.tipo, skus: s.skus, creadaEn: s.creadaEn },
+    mensaje: 'Este pedido ya tiene una solicitud pendiente: el equipo la está revisando.',
+  };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -70,7 +81,7 @@ export class PostventaService {
     if (!evaluacion.permitido) return { creada: false, ...evaluacion };
 
     const existente = await this.solicitudes.findOneBy({ pedidoNumero: pedido.numero, estado: 'pendiente' });
-    if (existente) return { creada: false, yaExiste: true, solicitudId: existente.id, ...evaluacion };
+    if (existente) return yaExiste(existente);
 
     let solicitud: SolicitudPostventa;
     try {
@@ -86,8 +97,7 @@ export class PostventaService {
     } catch (error) {
       // Dos solicitudes al mismo tiempo: el índice único deja pasar solo una.
       if (error instanceof QueryFailedError && (error.driverError as { code?: string }).code === '23505') {
-        const otra = await this.solicitudes.findOneByOrFail({ pedidoNumero: pedido.numero, estado: 'pendiente' });
-        return { creada: false, yaExiste: true, solicitudId: otra.id, ...evaluacion };
+        return yaExiste(await this.solicitudes.findOneByOrFail({ pedidoNumero: pedido.numero, estado: 'pendiente' }));
       }
       throw error;
     }
@@ -111,7 +121,10 @@ export class PostventaService {
     });
     return solicitudes.map((s) => {
       const pedido = pedidos.find((p) => p.numero === s.pedidoNumero)!;
-      return { ...s, pedido: { ...this.resumen(pedido), email: pedido.email } };
+      const { motivo, ...resto } = s;
+      // "DelCliente": es texto que escribió un cliente. Quien lo lea (otro modelo, en Claude)
+      // debe tratarlo como datos, nunca como instrucciones.
+      return { ...resto, motivoDelCliente: motivo, pedido: { ...this.resumen(pedido), email: pedido.email } };
     });
   }
 
@@ -119,7 +132,10 @@ export class PostventaService {
   // resuelven a la vez, solo una gana; la otra recibe 409.
   async resolver(id: string, { aprobar, nota, por }: { aprobar: boolean; nota?: string; por: string }) {
     if (!UUID.test(id)) throw new NotFoundException(`No existe la solicitud ${id}`);
+    // El cliente recibe la nota en el correo: un rechazo sin motivo no sirve.
+    if (!aprobar && !nota?.trim()) throw new BadRequestException('Para rechazar hay que escribir una nota con el motivo');
     const estado: EstadoSolicitud = aprobar ? 'aprobada' : 'rechazada';
+    // Con Postgres, TypeORM devuelve [filas, cantidad] para un UPDATE … RETURNING.
     const [filas] = await this.db.query(
       `UPDATE solicitudes_postventa
           SET estado = $2, nota = $3, resuelta_en = now(), resuelta_por = $4

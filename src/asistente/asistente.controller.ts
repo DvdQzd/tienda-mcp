@@ -4,7 +4,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { LlmErrorFilter } from '../llm/llm-error.filter';
+import { LlmErrorFilter, responderTimeout } from '../llm/llm-error.filter';
 import { LlmService } from '../llm/llm.service';
 import { AsistenteService } from './asistente.service';
 
@@ -22,18 +22,22 @@ const chatSchema = z
   .object({
     conversacionId: z.uuid().optional(), // sin id = conversación nueva
     pregunta: z.string().trim().min(1).max(2000).optional(),
-    aprobacion: z
-      .object({
-        aprobacionId: z.string().min(1).max(100),
-        aprobar: z.boolean(),
-        motivo: z.string().max(500).optional(),
-      })
+    aprobaciones: z
+      .array(
+        z.object({
+          aprobacionId: z.string().min(1).max(100),
+          aprobar: z.boolean(),
+          motivo: z.string().max(500).optional(),
+        }),
+      )
+      .min(1)
+      .max(10)
       .optional(),
   })
-  .refine((b) => Boolean(b.pregunta) !== Boolean(b.aprobacion), {
-    message: 'Envía una pregunta o una aprobación (no ambas)',
+  .refine((b) => Boolean(b.pregunta) !== Boolean(b.aprobaciones), {
+    message: 'Envía una pregunta o las aprobaciones (no ambas)',
   })
-  .refine((b) => !b.aprobacion || b.conversacionId, {
+  .refine((b) => !b.aprobaciones || b.conversacionId, {
     message: 'Para aprobar hace falta el conversacionId',
     path: ['conversacionId'],
   });
@@ -74,6 +78,12 @@ export class AsistenteController {
     // texto, todavía podemos responder con el status correcto (el filtro se encarga).
     for await (const parte of resultado.stream) {
       if (parte.type === 'error') throw parte.error;
+      // Un timeout llega como 'abort' (no como 'error'). Si no fue el cliente el que cortó
+      // y todavía no mandamos texto, respondemos 504 en vez de un 200 vacío.
+      if (parte.type === 'abort' && !corte.signal.aborted) {
+        if (!res.headersSent) return responderTimeout(res);
+        break;
+      }
       if (parte.type === 'text-delta') {
         if (!res.headersSent) res.status(200).type('text/plain; charset=utf-8');
         res.write(parte.text);
@@ -99,7 +109,7 @@ export class AsistenteController {
   // El asistente con herramientas y memoria: la conversación se guarda en Postgres
   // y se le manda al modelo en cada pregunta (el modelo no recuerda nada por sí solo).
   // Si el modelo propone ajustar stock, la respuesta trae "pendientes" y el equipo
-  // la aprueba o rechaza con otro POST: { conversacionId, aprobacion: { aprobacionId, aprobar } }.
+  // las aprueba o rechaza con otro POST: { conversacionId, aprobaciones: [{ aprobacionId, aprobar }] }.
   @Post('chat')
   @HttpCode(200)
   chat(

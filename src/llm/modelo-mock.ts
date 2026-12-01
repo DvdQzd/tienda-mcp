@@ -128,7 +128,7 @@ function rellenarSchema(schema: unknown, texto: string): Record<string, unknown>
 }
 
 function normalizar(texto: string): string {
-  return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
 // Conteo aproximado (palabras) solo para que el uso no venga vacío.
