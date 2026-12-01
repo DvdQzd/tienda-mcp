@@ -22,7 +22,7 @@
 3. En `opciones.ts` agrega `Documento`, `Fragmento` y `Documentos1764540000001`.
 4. Crea `src/documentos/documentos.service.ts` con tres métodos (la búsqueda llega en la 5a.7):
    - `indexar(slug, markdown)`: `fragmentar` → `embeddings.vectorizar(fragmentos)` **fuera** de la transacción → dentro de `this.db.transaction`: `upsert` del documento por `slug`, `findOneByOrFail`, `delete` de sus fragmentos e `insert` de los nuevos con su `embedding`.
-   - `indexarCarpeta()`: lee `docs/politicas/*.md` en orden alfabético; el slug es el nombre del archivo.
+   - `indexarCarpeta()`: lee `docs/politicas/*.md` en orden alfabético; el slug es el nombre del archivo. Al final borra los documentos cuyo slug ya no está en la carpeta (`DELETE FROM documentos WHERE slug <> ALL($1::text[])`; sus fragmentos se van en cascada).
    - `cantidad()`: cuántos documentos hay.
 5. `AccesoService` pasa a un módulo global: crea `src/common/common.module.ts` con `@Global()`, impórtalo en `AppModule` y quita `AccesoService` de los `providers` de `AsistenteModule`.
 6. Crea `documentos.controller.ts` solo con `POST /documentos/indexar`: sin `x-staff-key` válida responde 403.
@@ -56,6 +56,7 @@
 - El índice usa `vector_cosine_ops`, que corresponde al operador `<=>` de distancia coseno. Si buscas con otro operador, Postgres no usa el índice.
 - `select: false` en `embedding`: los 768 números no viajan en cada consulta de TypeORM.
 - Re-indexar cuesta tokens, así que `POST /documentos/indexar` es solo para el equipo.
+- Si borras o renombras una política, re-indexar la saca de la base: si no, el asistente seguiría citando una política que ya no existe.
 - El seed indexa solo si no hay documentos. Si cambias el texto de una política, o cambias `EMBEDDINGS_PROVIDER`, tienes que llamar a `POST /documentos/indexar`. En la 5b.6 la app lo detecta sola.
 
 ## Cierre

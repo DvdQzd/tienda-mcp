@@ -17,7 +17,7 @@
 3. `src/productos/productos.service.ts`:
    - `PRODUCTOS` pasa a `PRODUCTOS_INICIALES`, y cada instancia guarda su copia en `private readonly productos`. Reemplazar `PRODUCTOS` por `this.productos` en todos los métodos.
    - `ajustarStock(sku, cantidad, motivo)`: busca con `porSku`, lanza `BadRequestException` si el stock quedaría negativo y deja un log `Stock POL-NEG-M: +10 (motivo)`.
-4. `productos.herramientas.ts`: `ajustar_stock` en `DEFINICIONES` (`sku`, `cantidad` entera distinta de 0, `motivo` de al menos 3 caracteres) y `paraAiSdk({ puedeEscribir })`: si no puede escribir devuelve solo las de lectura; si puede, agrega `ajustar_stock`.
+4. `productos.herramientas.ts`: `ajustar_stock` en `DEFINICIONES` (`sku`, `cantidad` entera distinta de 0 y entre -10.000 y 10.000, `motivo` de 3 a 200 caracteres sin espacios sobrantes) y `paraAiSdk({ puedeEscribir })`: si no puede escribir devuelve solo las de lectura; si puede, agrega `ajustar_stock`.
 5. Controlador: `INSTRUCCIONES_EQUIPO` (confirmar SKU, cantidad y motivo antes de ajustar), inyectar `AccesoService`, leer `@Headers('x-staff-key')` y pasar `equipo` a las instrucciones y a `paraAiSdk({ puedeEscribir: equipo })`.
 6. `productos.mcp.ts`: solo el comentario. MCP sigue siendo solo lectura; `ajustar_stock` llega a MCP en el módulo 7.
 7. `npx tsc --noEmit` sin errores.
@@ -40,6 +40,7 @@
 ## Decir sí o sí
 - Los permisos se aplican antes de que el modelo vea las herramientas, nunca con una instrucción tipo "no uses ajustar_stock": un prompt se puede saltar, una herramienta que no está no. Aunque el modelo inventara el nombre, no hay ningún `execute` que correr.
 - El service valida igual (por ejemplo, que el stock no quede negativo), porque es la última línea de defensa.
+- El schema de la herramienta acota lo que el modelo puede pedir: un ajuste de 100.000 unidades o un motivo de mil caracteres no llegan ni al service. Lo que escribe un modelo se valida igual que lo que escribe un usuario.
 - En la demo damos SKU, cantidad y motivo explícitos porque el chat todavía no tiene memoria: si el modelo pregunta "¿por qué motivo?", no hay cómo contestarle en la misma conversación (módulo 6).
 - Hoy el ajuste se ejecuta apenas el modelo lo pide. En el módulo 8 va a esperar la aprobación de una persona.
 - La clave compartida se queda para la API interna; en el módulo 7, MCP pasa a usuarios reales con OAuth, y recién ahí la escritura llega a MCP.

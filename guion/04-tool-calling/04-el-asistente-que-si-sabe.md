@@ -1,6 +1,6 @@
 # 4.4 El asistente que sí sabe
 
-> Módulo 4 · Tool calling · 10 min · código: rama `modulo-04`
+> Módulo 4 · Tool calling · 12 min · código: rama `modulo-04`
 
 **Objetivo:** exponer `POST /asistente/chat` y ver al asistente responder con stock y precios reales.
 
@@ -8,8 +8,8 @@
 - Estado de partida: lo que quedó en 4.3.
 - Primero con `.env` en `mock`; a la mitad se cambia a un proveedor real (`AI_PROVIDER`, `AI_MODEL` y la API key). Tener los dos `.env` a mano.
 - `npm run start:dev` corriendo.
-- Abiertos: `src/asistente/asistente.controller.ts` y `src/llm/modelo-mock.ts`.
-- Ensayar la pregunta con el modelo real. **Ojo:** la búsqueda compara palabras tal cual; si el modelo busca "polerones grises" (en plural) recibe `[]`. Si pasa, repetir la toma o preguntar en singular.
+- Abiertos: `src/asistente/asistente.controller.ts`, `src/llm/modelo-mock.ts` y `src/productos/productos.service.ts`.
+- Ensayar la pregunta con el modelo real.
 
 ## En pantalla
 1. En el controlador, `INSTRUCCIONES_CHAT`:
@@ -40,14 +40,21 @@
      -d '{"pregunta":"¿Tienen polerones grises en talla L?"}'
    ```
    Se espera `"respuesta": "[mock] Consulté: buscar_productos (7 resultados)…"` y `"pasos": [{ "herramienta": "buscar_productos", "entrada": {}, "ok": true }]`. En la terminal del servidor: `tool buscar_productos ok`.
-5. Cambiar el `.env` a un proveedor real, reiniciar y repetir el `curl`. Se espera una respuesta con los polerones grises: talla L (2 unidades) y XL (6), a $29.990. Recorrer los `pasos` y el `uso`.
-6. Para comparar: la misma pregunta a `/asistente/preguntar` sigue diciendo que no tiene acceso al catálogo.
+5. Antes del modelo real, un detalle de la búsqueda. Un modelo escribe como habla: va a buscar "polerones grises", y `buscar()` comparaba cada palabra tal cual, así que en plural no encontraba nada. En `productos.service.ts`, `buscar()` ahora:
+   - pasa cada palabra a singular con `variantesDeBusqueda()` ("polerones" → poleron, "grises" → gris) y agrega la otra terminación ("negra" también busca "negro");
+   - trata `s`, `m`, `l` y `xl` como talla exacta (`TALLAS`), e ignora la palabra "talla".
+   ```bash
+   curl 'localhost:3000/productos?q=polerones%20grises%20talla%20l'   # solo PLN-GRI-L
+   ```
+6. Cambiar el `.env` a un proveedor real, reiniciar y repetir el `curl`. Se espera una respuesta con los polerones grises: talla L (2 unidades) y XL (6), a $29.990. Recorrer los `pasos` y el `uso`.
+7. Para comparar: la misma pregunta a `/asistente/preguntar` sigue diciendo que no tiene acceso al catálogo.
 
 ## Decir sí o sí
 - Las instrucciones dicen "para cualquier dato de productos usa las herramientas, nunca inventes". La herramienta da los datos; las instrucciones hacen que el modelo la use.
 - Los `pasos` sirven para depurar y para mostrarle al usuario qué consultó el asistente.
 - El mock siempre llama a la primera herramienta y no redacta nada: sirve para ver el flujo, no para juzgar respuestas.
 - Mira el `uso`: son al menos dos llamadas al modelo, y se cobran las dos.
+- Las herramientas las usa un modelo, que no escribe como un formulario: plurales, femenino, "talla l". Una búsqueda simple y predecible que entienda eso evita respuestas de "no tenemos" cuando sí hay. Las tallas van como palabra exacta: si no, la "l" encontraría cualquier nombre con l.
 
 ## Cierre
 - El `curl` con el modelo real responde con stock y precio que coinciden con `GET /productos?q=gris`.

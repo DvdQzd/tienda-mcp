@@ -22,7 +22,7 @@
 3. `src/config/env.ts`: agregar `REDIS_URL: z.string().url().default('redis://localhost:6379')`. Agregarla también a `.env.example`.
 4. Crear `src/colas/colas.module.ts`:
    - Las constantes `COLA_VECTORIZACION = 'vectorizacion'` y `COLA_TAREAS = 'tareas-agente'`.
-   - `conexionRedis(url)`: arma `host`, `port`, `username`, `password` y `db` a partir de la URL, con `maxRetriesPerRequest: null`.
+   - `conexionRedis(url)`: arma `host`, `port`, `username`, `password` y `db` a partir de la URL, con `maxRetriesPerRequest: null` y `tls: {}` cuando la URL empieza con `rediss://` (los Redis administrados de las plataformas de deploy suelen exigir TLS).
    - El módulo `@Global()` con `BullModule.forRootAsync` (lee `REDIS_URL` desde `ConfigService`), `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` y `exports: [BullModule]`.
 5. `src/app.module.ts`: importar `ColasModule` justo después de `DatabaseModule`.
 6. `test/setup.ts`: agregar `process.env.REDIS_URL = process.env.REDIS_URL_TEST ?? 'redis://localhost:6379/1'`. Así los tests usan la db 1 y nunca tocan las colas de desarrollo. Para eso `conexionRedis` lee la db desde la ruta de la URL.

@@ -27,7 +27,7 @@ export default defineConfig({
 ```
 
 4. `test/llm.service.spec.ts` (2 tests): `new LlmService(modeloFijo('¡Hola!'))`, sin Nest. Un test revisa el texto y el uso; el otro usa `modelo.doGenerateCalls` para comprobar que las instrucciones llegan como mensaje `system`.
-5. `test/asistente.spec.ts` (5 tests), la función clave:
+5. `test/asistente.spec.ts` (7 tests), la función clave:
 
 ```typescript
 // Levanta la app completa reemplazando solo el modelo. Ningún test llama a una API real.
@@ -42,7 +42,7 @@ async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> 
 }
 ```
 
-   Recorrer los casos: `preguntar` responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 y, en streaming, un error antes del primer texto también da 502. Los dos últimos usan un `MockLanguageModelV4` que lanza un `APICallError` con `statusCode: 401`.
+   Recorrer los casos: `preguntar` responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 y, en streaming, un error antes del primer texto también da 502. Los dos últimos usan un `MockLanguageModelV4` que lanza un `APICallError` con `statusCode: 401`. Dos más: un modelo que lanza `new DOMException('The operation timed out.', 'TimeoutError')` da 504 con «tardó demasiado», y `stock-bajo` con `umbral=abc` o `-1` da 400.
 6. `test/env.spec.ts` (4 tests): de paso, dejamos testeada la validación del `.env` del módulo 1 (`validarEnv`).
 7. Terminal: `npm test`.
 
@@ -54,5 +54,5 @@ async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> 
 - Estos tests son rápidos, gratis y siempre dan lo mismo: se pueden correr en cada cambio.
 
 ## Cierre
-- `npm test`: 3 archivos y 11 tests en verde (2 de `LlmService`, 5 del asistente, 4 de `validarEnv`).
+- `npm test`: 3 archivos y 13 tests en verde (2 de `LlmService`, 7 del asistente y de la API, 4 de `validarEnv`).
 - "Todo funciona sin gastar un peso. En la última lección del módulo lo conectamos a un modelo de verdad."

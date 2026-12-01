@@ -7,7 +7,6 @@
 ## Antes de grabar
 - Rama `modulo-06`, `docker compose up -d`, `.env` con `AI_PROVIDER=mock`.
 - Sesión iniciada en GitHub con la cuenta que va a salir en pantalla.
-- **Carga del `.env`:** revisa si ya se aplicó el arreglo para que `McpModule.registrar()` vea el `.env` (ver «Qué verificar al grabar» en el README del módulo). Si no está aplicado, arranca la app con `set -a; source .env; set +a; npm run start:dev`, o el paso 9 da 404.
 - Abiertos: `src/config/env.ts`, `src/app.module.ts`, `src/main.ts`, `.env` y `.env.example`.
 
 ## En pantalla
@@ -22,6 +21,11 @@
 4. `src/config/env.ts`: `PUBLIC_URL` (URL, por defecto `http://localhost:3000`), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `JWT_SECRET` opcionales, y el `superRefine`: con `GITHUB_CLIENT_ID` hay que definir el secreto y un `JWT_SECRET` de al menos 32 caracteres. Demo: borrar el secreto del `.env` y arrancar con `npm run start:dev` en una terminal sin variables exportadas → la app no arranca y dice «Con GITHUB_CLIENT_ID tienes que definir GITHUB_CLIENT_SECRET». Volver a ponerlo.
 5. Crear `src/mcp/mcp.module.ts` con `McpModule.registrar()`. Por ahora solo la parte de auth (el transporte se muda aquí en 7.4, y el store en Postgres llega en 7.7):
    ```ts
+   // McpAuthModule solo tiene forRoot síncrono: se arma al importar AppModule, ANTES de que
+   // ConfigModule cargue el .env. Por eso cargamos el .env aquí mismo (no pisa lo que ya exista).
+   if (existsSync('.env')) process.loadEnvFile('.env');
+   const env = process.env;
+   // …
    McpAuthModule.forRoot({
      provider: GitHubOAuthProvider,
      clientId: env.GITHUB_CLIENT_ID!,
@@ -30,10 +34,11 @@
      serverUrl: urlPublica,
      resource: `${urlPublica}/mcp`, // los tokens solo sirven para este servidor
      cookieSecure: urlPublica.startsWith('https://'),
+     consent: { enabled: true }, // pantalla que muestra qué cliente pide acceso y a qué dominio vuelve
      storeConfiguration: { type: 'memory' }, // en 7.7 se elige con OAUTH_STORE
    })
    ```
-   Solo se importa si hay `GITHUB_CLIENT_ID` (`authActiva`). Mostrar que `registrar()` lee `process.env` y repite el default de `PUBLIC_URL`.
+   Solo se importa si hay `GITHUB_CLIENT_ID` (`authActiva`). Mostrar que `registrar()` carga el `.env` con `process.loadEnvFile`, lee `process.env` y repite el default de `PUBLIC_URL`.
 6. `src/app.module.ts`: `McpModule.registrar()` justo después de `ConfigModule.forRoot()`. La constante `mcp` sigue ahí hasta la próxima lección.
 7. `src/main.ts`: `app.use(cookieParser())` antes de `startAllMicroservices()`, y el log nuevo con `PUBLIC_URL` y «(OAuth con GitHub)» o «(sin autenticación)».
 8. `npm run start:dev`. En el log aparecen las rutas nuevas: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/callback` y `/token`.
@@ -51,7 +56,7 @@
     ```
     http://localhost:3000/authorize?response_type=code&client_id=<CLIENT_ID>&redirect_uri=http://localhost:9999/cb&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=abc
     ```
-    La primera vez, GitHub muestra la pantalla de autorización de `tienda-mcp (local)`. Al aceptar, el navegador termina en `http://localhost:9999/cb?code=…&state=abc` (la página no carga porque nadie escucha ahí; lo que importa es el `code` en la barra de direcciones).
+    La primera vez, GitHub muestra la pantalla de autorización de `tienda-mcp (local)`. Al aceptar, aparece la pantalla de consentimiento de nuestro propio servidor: el nombre del cliente («Prueba») y el dominio al que va a volver (`localhost:9999`). Al aprobar, el navegador termina en `http://localhost:9999/cb?code=…&state=abc` (la página no carga porque nadie escucha ahí; lo que importa es el `code` en la barra de direcciones).
 11. Canjear el código (antes de 10 minutos):
     ```bash
     curl -s -X POST localhost:3000/token \
@@ -67,7 +72,8 @@
 
 ## Decir sí o sí
 - La OAuth App es de la tienda, no del usuario. Su callback URL tiene que ser exactamente `{PUBLIC_URL}/callback`, y GitHub acepta una por app: en producción se crea otra (7.8).
-- `McpAuthModule` solo tiene `forRoot` síncrono: las opciones se arman al importar `AppModule`, antes de que exista `ConfigService`. Por eso `registrar()` lee `process.env` directamente y repite el default de `PUBLIC_URL`.
+- `McpAuthModule` solo tiene `forRoot` síncrono: las opciones se arman al importar `AppModule`, antes de que exista `ConfigService` y antes de que `ConfigModule` termine de cargar el `.env` (lo hace de forma asíncrona). Por eso `registrar()` carga el `.env` él mismo con `process.loadEnvFile`, lee `process.env` directamente y repite el default de `PUBLIC_URL`. `loadEnvFile` no pisa variables que ya existen: la terminal, Docker o la plataforma siguen mandando. Sin esa línea, las credenciales del `.env` no se leen y MCP queda sin autenticación aunque el `.env` las tenga.
+- La pantalla de consentimiento importa: sin ella, alguien podría registrar un cliente con su propio `redirect_uri` y mandarle el link de login a alguien del equipo que ya autorizó la app en GitHub. GitHub no volvería a preguntar y el token terminaría en el servidor del atacante. Con la pantalla, la persona ve a qué dominio vuelve antes de aprobar.
 - Sin `GITHUB_CLIENT_ID`, MCP queda abierto, solo para desarrollo local, y el log lo dice al arrancar.
 - `cookie-parser` no es opcional: el login guarda su estado en las cookies `oauth_session` y `oauth_state`, y si falta la librería no deja arrancar la app.
 - El login lo hace GitHub: la app nunca ve una contraseña. El token que entregamos lo firma nuestro servidor con `JWT_SECRET`. Si cambias el secreto, todos los tokens dejan de servir.

@@ -20,7 +20,7 @@
    - **Herramientas según el rol** (2 tests): un usuario cualquiera no ve `ajustar_stock` y si la llama recibe «requires roles: equipo»; `Persona-Del-Equipo` (con mayúsculas) la ve con `destructiveHint` y deja el stock de `POL-NEG-M` en 8.
    - **Resources, prompts y salud** (3 tests): `politica://despacho`, el intento con `politica://..%2F..%2F.env`, el prompt `responder_cliente` y `/salud`.
 5. `npx vitest run test/mcp-produccion.spec.ts` → 9 tests en verde.
-6. `npm test` → 68 tests en verde.
+6. `npm test` → 71 tests en verde.
 
 ## Decir sí o sí
 - El login con GitHub es lo único que no se prueba automáticamente. Todo lo que pasa después de tener un token, sí.
@@ -29,4 +29,4 @@
 - `crearApp()` llama a `configurarApp()`, igual que `main.ts`: los tests prueban la misma configuración que producción.
 
 ## Cierre
-- `npm test` con 68 tests en verde (59 del módulo 6 + 9 de `mcp-produccion.spec.ts`). Cierre del módulo: el servidor MCP pide login, filtra por rol y está listo para desplegarse. En el módulo 8 vemos qué pasa cuando nadie está mirando: trazas, costos, evals y seguridad.
+- `npm test` con 71 tests en verde (62 del módulo 6 + 9 de `mcp-produccion.spec.ts`). Cierre del módulo: el servidor MCP pide login, filtra por rol y está listo para desplegarse. En el módulo 8 vemos qué pasa cuando nadie está mirando: trazas, costos, evals y seguridad.

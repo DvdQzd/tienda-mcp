@@ -1,6 +1,6 @@
 # Módulo 7 · MCP en producción
 
-Al terminar, el servidor MCP exige login con GitHub (OAuth 2.1 con registro dinámico del cliente y PKCE), cada usuario ve solo las herramientas de su rol, `ajustar_stock` llega a MCP solo para el equipo, hay un resource y un prompt, y la app está lista para desplegarse con Docker y un `GET /salud`. Código final: rama `modulo-07` (parte de `modulo-06`), con 68 tests pasando (59 del módulo 6 + 9 nuevos). Duración total: unos 85 minutos.
+Al terminar, el servidor MCP exige login con GitHub (OAuth 2.1 con registro dinámico del cliente y PKCE), cada usuario ve solo las herramientas de su rol, `ajustar_stock` llega a MCP solo para el equipo, hay un resource y un prompt, y la app está lista para desplegarse con Docker y un `GET /salud`. Código final: rama `modulo-07` (parte de `modulo-06`), con 71 tests pasando (62 del módulo 6 + 9 nuevos). Duración total: unos 85 minutos.
 
 ## Flujo OAuth de un cliente MCP
 
@@ -41,9 +41,9 @@ Los pasos 1 a 8 ocurren una vez por cliente y usuario. Después, cada llamada a 
 
 Nada de este módulo se probó contra GitHub real ni con un daemon de Docker. Antes de grabar:
 
-- **Carga del `.env`:** con el código actual de `modulo-07`, `McpModule.registrar()` lee `process.env` antes de que `ConfigModule` cargue el `.env` (ver hallazgos de la revisión). Si el arreglo no está aplicado, OAuth queda apagado aunque el `.env` tenga `GITHUB_CLIENT_ID`, y el log igual dice «(OAuth con GitHub)». Prueba rápida: `curl -i localhost:3000/.well-known/oauth-protected-resource` tiene que dar 200, no 404. Mientras tanto, arranca con `set -a; source .env; set +a; npm run start:dev`.
 - **Login con GitHub de punta a punta** (7.3, 7.4 y 7.8): pantalla de autorización de la OAuth App, vuelta a `/callback` y canje en `/token`.
 - **Docker** (7.7): `docker build`, `docker run` y que `docker ps` muestre `(healthy)`.
-- **`/salud` con Redis caído** (7.7): puede quedarse esperando en vez de responder 503 (ver hallazgos). Para el demo se usa Postgres.
-- **Pantalla de consentimiento:** si se aplica el arreglo que la activa (ver hallazgos), después del login de GitHub aparece una pantalla del propio servidor con el nombre del cliente y el dominio al que vuelve. Hay que mostrarla en 7.3 y 7.8 y explicar para qué está.
+- **`/salud` con Redis caído** (7.7): a los 3 segundos tiene que responder 503 con `"redis":"caído"`.
+- **Pantalla de consentimiento** (7.3 y 7.8): después del login de GitHub aparece una pantalla del propio servidor con el nombre del cliente y el dominio al que vuelve. Revisar cómo se ve antes de grabar.
+- **Carga del `.env`:** `curl -i localhost:3000/.well-known/oauth-protected-resource` tiene que dar 200 con `GITHUB_CLIENT_ID` en el `.env`, y el log de arranque decir «(OAuth con GitHub)».
 - **Claude** (7.8): nombres de los menús de conectores, que pida confirmación antes de `ajustar_stock` y cómo muestra el resource y el prompt.

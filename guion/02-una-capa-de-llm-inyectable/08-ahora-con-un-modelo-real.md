@@ -40,5 +40,5 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
 - Los tests siguen igual: reemplazan el modelo, así que nunca usan la key del `.env`.
 
 ## Cierre
-- `curl` a `/asistente/preguntar` responde con un modelo real, y `npm test` sigue con 11 tests en verde.
+- `curl` a `/asistente/preguntar` responde con un modelo real, y `npm test` sigue con 13 tests en verde.
 - "Por ahora el modelo responde texto libre. En el módulo 3 le pedimos datos con forma: salida estructurada validada con Zod."

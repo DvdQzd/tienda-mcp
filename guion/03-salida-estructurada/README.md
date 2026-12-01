@@ -1,6 +1,6 @@
 # Módulo 3 · Salida estructurada
 
-Al terminar, el modelo convierte un mensaje como «busco un polerón gris talla L por menos de 35 lucas» en filtros tipados, el código busca con ellos, y la app sigue respondiendo bien aunque el modelo no cumpla el formato. Código final: rama `modulo-03`, con 21 tests pasando (11 del módulo 2 + 10 nuevos). Duración total: unos 55 minutos.
+Al terminar, el modelo convierte un mensaje como «busco un polerón gris talla L por menos de 35 lucas» en filtros tipados, el código busca con ellos, y la app sigue respondiendo bien aunque el modelo no cumpla el formato. Código final: rama `modulo-03`, con 23 tests pasando (13 del módulo 2 + 10 nuevos). Duración total: unos 55 minutos.
 
 Punto de partida: rama `modulo-02`. No hace falta Docker: en este módulo todavía no hay Postgres ni Redis, el catálogo sigue en memoria.
 
@@ -11,7 +11,7 @@ Punto de partida: rama `modulo-02`. No hace falta Docker: en este módulo todav�
 | [3.3 Un schema hecho con tus datos](03-un-schema-hecho-con-tus-datos.md) | 8 min | Armar los enums con el catálogo real para que el modelo no invente |
 | [3.4 El modelo decide, el código ejecuta](04-el-modelo-decide-el-codigo-ejecuta.md) | 10 min | `/asistente/buscar`: filtros del modelo, búsqueda determinista con `filtrar()` |
 | [3.5 Cuando el modelo no cumple](05-cuando-el-modelo-no-cumple.md) | 12 min | Pedir corrección una vez y tener un plan B que no sea un error |
-| [3.6 Tests de salida estructurada](06-tests-de-salida-estructurada.md) | 8 min | Simular respuestas buenas, malas y corregidas: `npm test` con 21 en verde |
+| [3.6 Tests de salida estructurada](06-tests-de-salida-estructurada.md) | 8 min | Simular respuestas buenas, malas y corregidas: `npm test` con 23 en verde |
 
 ## Qué archivos toca cada lección
 

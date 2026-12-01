@@ -19,7 +19,7 @@
    export class McpHttpController extends StreamableHttpController {}
    ```
 3. Crear `src/mcp/mcp-acceso.guard.ts`, versión de esta lección: inyecta `'MCP_AUTH_ACTIVA'` y `ModuleRef`. Si la auth no está activa, deja pasar. Si está activa, busca `McpAuthJwtGuard` con `moduleRef.get(..., { strict: false })` y llama a su `canActivate`, que lanza 401 si no hay token válido. (Los roles y `ConfigService` llegan en 7.5.)
-4. `src/mcp/mcp.module.ts`, completar `registrar()`: `controllers: [McpHttpController]` y los providers `TRANSPORTE_MCP` (un `StreamableHttpTransport`), `MCP_STRATEGY` (la `McpStrategy` con ese transporte), `MCP_HTTP_HANDLER` (lee `transporte.httpHandlers`), `'MCP_AUTH_ACTIVA'` y `McpAccesoGuard`. `exports: [MCP_STRATEGY]`.
+4. `src/mcp/mcp.module.ts`, completar `registrar()`: `controllers: [McpHttpController]` y los providers `TRANSPORTE_MCP` (un `StreamableHttpTransport`; si `PUBLIC_URL` es `localhost`, con `security: { allowedOrigins: 'localhost' }`), `MCP_STRATEGY` (la `McpStrategy` con ese transporte), `MCP_HTTP_HANDLER` (lee `transporte.httpHandlers`), `'MCP_AUTH_ACTIVA'` y `McpAccesoGuard`. `exports: [MCP_STRATEGY]`. En `main.ts`, el log de arranque pasa a leer `app.get<boolean>('MCP_AUTH_ACTIVA')`: el mismo valor que usó `McpModule`, así el log nunca dice «(OAuth con GitHub)» si OAuth quedó apagado.
 5. `src/app.module.ts`: borrar `export const mcp` y el import de `McpStrategy` y `StreamableHttpTransport`.
 6. Crear `src/configurar-app.ts` con `configurarApp(app)`: `app.use(cookieParser())` y la estrategia sacada del contenedor (`app.get<McpStrategy>(MCP_STRATEGY)`), con `setHttpAdapter`, `connectMicroservice` y `startAllMicroservices`. `src/main.ts` queda con `await configurarApp(app)` (se van el `cookieParser` y las tres líneas de MCP). En `test/helpers.ts`, `await configurarApp(app)` antes de `app.init()`.
 7. Reiniciar. Log nuevo: «self-mount disabled — a controller owns the route».
@@ -40,7 +40,7 @@
 - El 401 lleva el header `WWW-Authenticate` con la URL de la metadata: es el paso 2 del diagrama, y es lo que le permite a Claude descubrir el login solo.
 - `McpAuthJwtGuard` revisa firma, emisor, tipo de token y audiencia. Un token firmado con el mismo secreto pero para otro recurso no pasa.
 - La estrategia deja de ser una constante del módulo: con un provider, cada app (y cada test) tiene la suya. `configurarApp()` la comparten `main.ts` y los tests, así los tests prueban la misma configuración que producción.
-- Sin `GITHUB_CLIENT_ID`, el guard deja pasar: es el modo de desarrollo local.
+- Sin `GITHUB_CLIENT_ID`, el guard deja pasar: es el modo de desarrollo local. Por eso, en local, el transporte solo acepta pedidos sin `Origin` (Claude Code, el Inspector, curl) o desde páginas de `localhost`: una página cualquiera abierta en tu navegador no puede llamar a tu `/mcp` abierto. En producción protege OAuth.
 
 ## Cierre
-- `npx tsc --noEmit` sin errores, el `curl` del paso 8 da 401 y `npm test` sigue en verde con los 59 tests del módulo 6 (ninguno llama a `/mcp` todavía). En la próxima lección el guard, además de dejar pasar, decide qué rol tiene cada usuario.
+- `npx tsc --noEmit` sin errores, el `curl` del paso 8 da 401 y `npm test` sigue en verde con los 62 tests del módulo 6 (ninguno llama a `/mcp` todavía). En la próxima lección el guard, además de dejar pasar, decide qué rol tiene cada usuario.

@@ -33,9 +33,11 @@
    - `vectorizarYGuardar()`: primero `this.embeddings.vectorizar(textos)` (una llamada al proveedor por lote, **fuera** de la transacción) y después, dentro de `this.repo.manager.transaction(...)`, un `tx.update()` por producto con `embedding`, `embeddingHash: hashTexto(texto, this.modelo)` y `embeddingModelo`.
 3. `productos.module.ts`: agregar `ProductosVectorizacion` a `providers` y `exports`.
 4. `productos.controller.ts`: inyectar `ProductosVectorizacion` y agregar `GET /productos/vectorizacion` → `this.vectorizacion.estado()`. Ponerlo **antes** de `@Get(':sku')`.
-5. `env.ts`: la variable `VECTORIZAR_AL_ARRANCAR` (`'true' | 'false'`, por defecto `true`, transformada a boolean). Agregarla también a `.env.example`.
-6. `productos.seed.ts`: inyectar `ProductosVectorizacion` y `ConfigService`, y al final de `onApplicationBootstrap()`:
+5. `env.ts`: las variables `VECTORIZAR_AL_ARRANCAR` y `SEMBRAR_DATOS_DEMO` (`'true' | 'false'`, por defecto `true`, transformadas a boolean). Agregarlas también a `.env.example`.
+6. `productos.seed.ts`: inyectar `ProductosVectorizacion` y `ConfigService`. El catálogo de demo se siembra solo si `SEMBRAR_DATOS_DEMO` lo permite, y al final viene el backfill:
    ```ts
+   // En una tienda real (SEMBRAR_DATOS_DEMO=false) no se agregan productos de demo.
+   if (this.config.get('SEMBRAR_DATOS_DEMO', { infer: true })) await this.sembrar();
    if (this.config.get('VECTORIZAR_AL_ARRANCAR', { infer: true })) {
      void this.vectorizacion
        .backfill()
@@ -56,6 +58,7 @@
 - Cada lote va en su propia transacción y la llamada al proveedor queda fuera de ella: no tienes la base bloqueada mientras esperas a una API.
 - "Pendiente" se define en SQL (sin vector, o con otro modelo), así que el proceso es idempotente: correrlo dos veces no cuesta el doble, y si se cae en el lote 7, lo hecho en los lotes 1 a 6 queda guardado y la siguiente corrida sigue desde ahí. Lo comprobamos con un test en la 5b.9.
 - Al arrancar corre en segundo plano (`void`, con su propio `catch`): la API queda disponible al tiro y una falla del proveedor no tumba la app. Con millones de filas conviene `VECTORIZAR_AL_ARRANCAR=false` y correrlo como script (5b.6).
+- `SEMBRAR_DATOS_DEMO=false` en una tienda real: el backfill vectoriza tu catálogo, sin mezclarle los 59 productos de demo.
 - `GET /productos/vectorizacion` va antes de `GET /productos/:sku`: si no, Nest lo toma como un SKU llamado "vectorizacion" y responde 404.
 
 ## Cierre

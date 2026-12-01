@@ -1,6 +1,6 @@
 # Módulo 9 · Proyecto final: agente de postventa
 
-Al terminar, el cliente consulta su pedido demostrando que es suyo (número + correo), pide un cambio o una devolución, la política se aplica en el código, la solicitud queda pendiente (una por pedido), el equipo la resuelve desde Claude por MCP o por REST y el cliente recibe el aviso por una cola. Todo con trazas, límites y evals. Formato: guiado paso a paso, igual que los módulos anteriores. Punto de partida: rama `modulo-08`. Código final: rama `modulo-09`, con 114 tests pasando (18 nuevos en `test/postventa.spec.ts`). Duración total: unos 96 minutos.
+Al terminar, el cliente consulta su pedido demostrando que es suyo (número + correo), pide un cambio o una devolución, la política se aplica en el código, la solicitud queda pendiente (una por pedido), el equipo la resuelve desde Claude por MCP o por REST y el cliente recibe el aviso por una cola. Todo con trazas, límites y evals. Formato: guiado paso a paso, igual que los módulos anteriores. Punto de partida: rama `modulo-08`. Código final: rama `modulo-09`, con 128 tests pasando (21 nuevos en `test/postventa.spec.ts`). Duración total: unos 96 minutos.
 
 **El modelo conversa; el código y una persona deciden.**
 
@@ -37,8 +37,8 @@ Las dos cajas destacadas son las que deciden: `reglas.ts` (dentro de `solicitar_
 ## Para grabar
 
 - Las lecciones 9.2 a 9.9 construyen el código paso a paso desde `modulo-08`; no hay una rama por lección. Si necesitas el archivo terminado, cópialo con `git show modulo-09:<ruta>`.
-- Los pedidos de demo se siembran solo si no existen, así que sus fechas quedan fijas desde el primer arranque. Antes de grabar 9.6 a 9.9, reinícialos (también borra las solicitudes y los avisos de tomas anteriores) y vuelve a levantar la app:
+- Las fechas de entrega de los pedidos de demo se recalculan en cada arranque, así que el demo funciona cualquier día. Las solicitudes y los avisos de tomas anteriores sí quedan: antes de grabar 9.6 a 9.8, bórralos (una solicitud pendiente de otra toma cambia la respuesta del agente). `npm run evals` (9.9) los limpia solo.
 
 ```bash
-docker compose exec db psql -U postgres -d tienda -c "DELETE FROM pedidos WHERE numero LIKE 'TM-%'; TRUNCATE notificaciones;"
+docker compose exec db psql -U postgres -d tienda -c "DELETE FROM solicitudes_postventa; TRUNCATE notificaciones;"
 ```

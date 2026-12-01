@@ -1,6 +1,6 @@
 # Módulo 5b · Vectorizar tu base de datos existente
 
-Al terminar, los 59 productos del catálogo tienen embedding, se vectorizan por lotes sin detener la tienda, se mantienen al día cuando alguien los edita, y el asistente recomienda por necesidad ("un regalo para alguien que ama la montaña") con filtros exactos de talla, precio y stock. Código final: rama `modulo-05b`, con 50 tests pasando (38 del 5a + 12 nuevos en `test/vectorizacion.spec.ts`). Punto de partida: rama `modulo-05a`. Duración total: unos 80 minutos.
+Al terminar, los 59 productos del catálogo tienen embedding, se vectorizan por lotes sin detener la tienda, se mantienen al día cuando alguien los edita, y el asistente recomienda por necesidad ("un regalo para alguien que ama la montaña") con filtros exactos de talla, precio y stock. Código final: rama `modulo-05b`, con 53 tests pasando (41 del 5a + 12 nuevos en `test/vectorizacion.spec.ts`). Punto de partida: rama `modulo-05a`. Duración total: unos 80 minutos.
 
 En este módulo todavía no hay Redis ni BullMQ: la sincronización usa eventos de Nest (`@nestjs/event-emitter`) en el mismo proceso. En el módulo 6 pasa a una cola.
 

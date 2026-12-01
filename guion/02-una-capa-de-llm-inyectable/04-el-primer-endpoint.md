@@ -51,6 +51,7 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
    Respuesta esperada: `{"respuesta":"[mock] Recibí tu pregunta: «¿Tienen polerones grises?». Configura AI_PROVIDER para usar un modelo real.","uso":{"entrada":37,"salida":14}}`
 
 6. Demo, pregunta de puros espacios (`-d '{"pregunta":"   "}'`): responde `400` con `"message":["pregunta: Too small: expected string to have >=1 characters"]`.
+7. El mismo pipe sirve para la query. En `productos.controller.ts`, `stock-bajo` valida el umbral con `z.object({ umbral: z.coerce.number().int().min(0).optional() })` y `@Query(new ZodValidationPipe(umbralSchema))`. Demo: `curl -i 'localhost:3000/productos/stock-bajo?umbral=abc'` responde `400` (antes devolvía `[]`, porque `Number('abc')` es `NaN`).
 
 ## Decir sí o sí
 - Validamos con el mismo Zod que usamos para el `.env` y para las herramientas MCP: una sola forma de validar en todo el proyecto.
@@ -61,5 +62,5 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
 - Este endpoint es público y cada pregunta cuesta tokens. El límite por IP llega en el módulo 8.
 
 ## Cierre
-- El `curl` responde `200` con el eco del mock y el uso; la pregunta vacía, `400`.
+- El `curl` responde `200` con el eco del mock y el uso; la pregunta vacía, `400`; `umbral=abc`, `400`.
 - "Con el mock la respuesta llega al tiro, pero un modelo real se puede demorar varios segundos. En la próxima lección la mandamos por partes."

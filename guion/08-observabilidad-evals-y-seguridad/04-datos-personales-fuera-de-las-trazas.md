@@ -21,7 +21,7 @@
    - `[email]`.
    - `[tarjeta]`: 13 a 19 dígitos con o sin espacios o guiones. Va antes que el teléfono para que una tarjeta no quede a medias.
    - `[rut]`: `12.345.678-9`, `12345678-9`, `9.876.543-K`.
-   - `[telefono]`: celular chileno, `+56 9 1234 5678` o `9 1234 5678`.
+   - `[telefono]`: celular chileno, con o sin `+56` y con o sin espacios: `+56 9 1234 5678`, `+56912345678`, `56912345678`, `9 1234 5678` o `912345678`. El patrón no usa `\b` delante del 9 (en `+56912345678` no hay límite de palabra entre el 6 y el 9): en su lugar, `(?<![\w+])` al inicio y `(?!\d)` al final, para no morder un número más largo.
 3. `redactar(texto)` aplica los patrones en orden. `vistaPrevia()` ahora junta espacios, **redacta** y después corta en 200 caracteres.
 4. En `TrazasService.registrar()`, el mensaje de `error` también pasa por `redactar()` y se corta en 500 caracteres: un error del proveedor puede traer el texto del cliente.
 5. Repetir el `curl` del paso 1 y pedir la traza nueva. Esperado:

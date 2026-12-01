@@ -8,7 +8,7 @@
 - Estado de partida: lo que quedó en 4.7.
 - No se necesita `.env` ni API key: los tests inyectan su propio modelo falso.
 - `test/herramientas.spec.ts` ya escrito (copiarlo de la rama `modulo-04`, son 173 líneas): en el video se recorre, no se tipea.
-- Abiertos: `test/herramientas.spec.ts` y `test/env.spec.ts`.
+- Abiertos: `test/herramientas.spec.ts`, `test/env.spec.ts` y `test/buscar.spec.ts`.
 
 ## En pantalla
 1. Los ayudantes del principio del archivo:
@@ -24,7 +24,8 @@
    - `process.env.STAFF_API_KEY` se fija **antes** de importar `AppModule`, porque `ConfigModule` lee el entorno al importarse.
    - Cada test crea su app, y cada app tiene su copia del stock (lo que hicimos en 4.7): por eso el test de la resta imposible ve 3 y no 13.
 5. En `test/env.spec.ts`, el test nuevo: una `STAFF_API_KEY` de menos de 16 caracteres no deja arrancar.
-6. Correr todo:
+6. En `test/buscar.spec.ts`, el test de la búsqueda de 4.4: "polerones grises" encuentra los dos grises, "poleras negras talla m" incluye `POL-NEG-M` y "canguro l" devuelve solo `PLN-GRI-L`.
+7. Correr todo:
    ```bash
    npm test
    ```
@@ -35,5 +36,5 @@
 - `doGenerateCalls` guarda lo que recibió el modelo en cada llamada: así se prueba qué herramientas vio y qué error leyó.
 
 ## Cierre
-- `npm test` muestra `Test Files  6 passed (6)` y `Tests  31 passed (31)` (21 del módulo 3 + 9 de `herramientas.spec.ts` + 1 de `env.spec.ts`).
+- `npm test` muestra `Test Files  6 passed (6)` y `Tests  34 passed (34)` (23 del módulo 3 + 9 de `herramientas.spec.ts` + 1 de `env.spec.ts` + 1 de la búsqueda).
 - "El asistente ya consulta, corrige, se detiene y respeta permisos. En el módulo 5 los productos pasan a Postgres sin tocar estas herramientas."

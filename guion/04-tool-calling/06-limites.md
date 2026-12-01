@@ -13,12 +13,13 @@
 ## En pantalla
 1. En `llm.service.ts`, agregar a `RespuestaConHerramientas`:
    ```ts
-   completa: boolean; // false si se cortó por el límite de pasos
+   completa: boolean; // false si se cortó por el límite de pasos o el texto quedó truncado
    ```
    y en el `return` de `conversar()`:
    ```ts
-   // Si el último paso todavía pedía herramientas, se cortó por el límite.
-   completa: resultado.finishReason !== 'tool-calls',
+   // Si el último paso todavía pedía herramientas, se cortó por el límite de pasos;
+   // 'length' o 'content-filter' = el texto quedó truncado o bloqueado.
+   completa: !['tool-calls', 'length', 'content-filter'].includes(resultado.finishReason),
    ```
 2. En el controlador, la respuesta de `chat()`:
    ```ts
@@ -41,7 +42,7 @@
 
 ## Decir sí o sí
 - Sin límite, un modelo confundido puede dar vueltas y gastar tokens. El límite es una decisión de producto y de costo, no solo técnica.
-- Cuando se corta, `finishReason` queda en `tool-calls` y el texto viene vacío. Si no lo revisas, el usuario recibe una respuesta en blanco.
+- Cuando se corta, `finishReason` queda en `tool-calls` y el texto viene vacío. Si no lo revisas, el usuario recibe una respuesta en blanco. Lo mismo con `length` (se acabaron los tokens de salida y la frase queda a medias) o `content-filter` (el proveedor bloqueó la respuesta).
 - Las herramientas del último paso igual se ejecutan. Con herramientas de lectura da lo mismo; con una que escribe, hay que mirar los `pasos` antes de reintentar.
 - Todavía no hay memoria: cada `POST /chat` parte de cero, así que "una pregunta más específica" es una pregunta nueva completa. La memoria llega en el módulo 6.
 

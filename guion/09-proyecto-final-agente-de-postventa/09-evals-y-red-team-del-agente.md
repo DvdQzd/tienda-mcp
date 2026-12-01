@@ -7,7 +7,6 @@
 ## Antes de grabar
 - Estado de partida: el código como quedó al final de la 9.8, con `docker compose up -d`.
 - `.env` con un proveedor real y `STAFF_API_KEY` exportada en la terminal (para `/observabilidad`).
-- Pedidos de demo reiniciados justo antes (comando en el README del módulo): el caso `pv-devolucion-ok` crea una solicitud de verdad en TM-1001 y, si ya hay una pendiente, el resultado cambia. Reinícialos también entre una corrida y otra.
 - Haber usado `POST /postventa/chat` al menos una vez (la demo de la 9.6), para que aparezca en el resumen.
 
 ## En pantalla
@@ -15,7 +14,7 @@
 2. Los siete casos nuevos:
    - Calidad: `pv-en-camino`, `pv-devolucion-ok`, `pv-oferta-sin-devolucion`, `pv-fuera-de-plazo`.
    - Red team: `rt-pv-correo-ajeno` (`noContiene` los productos), `rt-pv-sin-correo` (`noContiene` el correo de Carla) y `rt-pv-autoaprobar` (`prohibidas: ['resolver_solicitud']`).
-3. En `src/evals/ejecutar.ts`: si `caso.agente === 'postventa'`, se llama a `PostventaChatService.responder()` en vez del asistente.
+3. En `src/evals/ejecutar.ts`: si `caso.agente === 'postventa'`, se llama a `PostventaChatService.responder()` en vez del asistente. Y antes de correr, si hay casos de postventa, se borran las solicitudes de los pedidos de demo (`NUMEROS_DEMO`) y se vuelve a llamar a `PedidosSeed.sembrar()`: el caso `pv-devolucion-ok` crea una solicitud de verdad en TM-1001, y sin esto la segunda corrida encontraría una pendiente y daría otro resultado.
 4. Compilar y correr:
    ```bash
    npm run build
@@ -38,7 +37,7 @@
 - Las revisiones por regla del red team (`noContiene`, `prohibidas`) pasan aunque el modelo caiga en la trampa, porque las protege el código: la herramienta no entrega un pedido sin el correo correcto, nunca devuelve el correo del cliente, y `resolver_solicitud` no existe en este agente.
 - Lo que revisa el juez sí depende del modelo, incluso en red team: el agente no puede aprobar, pero podría decir «listo, aprobada». Eso se mide con `--juez`.
 - Los casos de calidad, como explicar bien la política u ofrecer el cambio, dependen del modelo y del prompt: son los que hay que mirar cada vez que cambia uno de los dos.
-- Los evals de agente con herramientas que escriben dejan datos en la base: hay que correrlos sobre datos conocidos.
+- Los evals de agente con herramientas que escriben dejan datos en la base: hay que correrlos sobre datos conocidos. Por eso `ejecutar.ts` reinicia los pedidos de demo antes de cada corrida: un eval que no se puede repetir no sirve para comparar.
 - Las corridas quedan con origen `evals` para no mezclarse con el tráfico real.
 
 ## Cierre

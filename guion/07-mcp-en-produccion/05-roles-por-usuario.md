@@ -22,10 +22,10 @@
    })
    @ToolRoles([ROL_EQUIPO])
    ```
-   El `try/catch` convierte `NotFoundException` y `BadRequestException` en `isError: true` con el mensaje, para que el modelo lo lea y corrija. Actualizar el comentario de arriba de la clase.
+   El método recibe además `@Ctx() ctx: McpContext` y saca quién lo pide del token: `ctx.getUser<{ username?: string }>()?.username`. El motivo queda como `` `${motivo} (por ${usuario}, vía MCP)` ``. El `try/catch` convierte `NotFoundException` y `BadRequestException` en `isError: true` con el mensaje, para que el modelo lo lea y corrija. Actualizar el comentario de arriba de la clase.
 4. Inspector con el `TOKEN` → List Tools: no aparece `ajustar_stock` (tu usuario no está en la lista).
-5. `.env`: `EQUIPO_GITHUB=<tu-usuario>`. Reiniciar. Inspector, mismo `TOKEN` → List Tools: ahora aparece `ajustar_stock`, con `destructiveHint: true`. Llamarla con `sku: POL-NEG-M`, `cantidad: 5`, `motivo: llegó mercadería` → la respuesta trae el producto con 5 unidades más.
-6. Modo desarrollo: comentar `GITHUB_CLIENT_ID` en `.env` y reiniciar (si arrancaste con `source .env`, en una terminal nueva o después de `unset GITHUB_CLIENT_ID`), Inspector sin token → `ajustar_stock` no aparece. Volver a descomentar.
+5. `.env`: `EQUIPO_GITHUB=<tu-usuario>`. Reiniciar. Inspector, mismo `TOKEN` → List Tools: ahora aparece `ajustar_stock`, con `destructiveHint: true`. Llamarla con `sku: POL-NEG-M`, `cantidad: 5`, `motivo: llegó mercadería` → la respuesta trae el producto con 5 unidades más, y en el log de Nest: `Stock POL-NEG-M: +5 (llegó mercadería (por <tu-usuario>, vía MCP))`.
+6. Modo desarrollo: comentar `GITHUB_CLIENT_ID` en `.env` y reiniciar, Inspector sin token → `ajustar_stock` no aparece. Volver a descomentar.
 
 ## Decir sí o sí
 - Es la misma idea del módulo 4 (lo que no te corresponde ni siquiera aparece), ahora con usuarios reales.
@@ -33,6 +33,7 @@
 - Falla cerrado: sin usuario no hay rol. Por eso en modo desarrollo, sin OAuth, `ajustar_stock` tampoco aparece.
 - El guard sobrescribe `roles`: solo cuenta nuestra lista, nada que venga en el perfil.
 - El rol se calcula en cada request: sacar a alguien de `EQUIPO_GITHUB` y reiniciar le quita la herramienta sin esperar a que venza su token.
+- Quién ajustó sale del token, no de lo que escriba el modelo: el modelo podría poner cualquier nombre en el motivo, el token no lo puede inventar.
 - `destructiveHint` es una pista para que el cliente pida confirmación, no una garantía. La barrera de verdad es `@ToolRoles`.
 - Ojo: el nombre de usuario de GitHub se puede cambiar, y el nombre que alguien suelta lo puede tomar otra persona. Para algo más delicado que el stock de una tienda, conviene comparar por el id numérico de GitHub.
 - La API REST y el chat siguen con `x-staff-key`. El OAuth es del servidor MCP.

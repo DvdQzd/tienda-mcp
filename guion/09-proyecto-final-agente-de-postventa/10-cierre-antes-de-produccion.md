@@ -14,16 +14,16 @@
    ```bash
    npm test
    ```
-   Resultado: 114 tests en verde (96 de los módulos anteriores y 18 de `test/postventa.spec.ts`).
+   Resultado: 128 tests en verde (107 de los módulos anteriores y 21 de `test/postventa.spec.ts`).
 3. La lista de verificación, punto por punto:
-   - Variables de entorno completas y precios del modelo configurados (`PRECIO_ENTRADA_USD_MILLON`, `PRECIO_SALIDA_USD_MILLON`).
+   - Variables de entorno completas y precios del modelo configurados (`PRECIO_ENTRADA_USD_MILLON`, `PRECIO_SALIDA_USD_MILLON`). `TRUST_PROXY` según haya o no un proxy delante.
    - OAuth con `OAUTH_STORE=postgres` y `EQUIPO_GITHUB` con las personas correctas.
    - `PRESUPUESTO_TOKENS_DIARIO` y `LIMITE_ASISTENTE_POR_MINUTO` (también aplica a `/postventa/chat`).
    - Evals sobre el umbral con el modelo elegido (`npm run evals -- --umbral=0.8`).
    - Decidir cuánto tiempo se guardan las trazas y las conversaciones: hoy no se borran solas.
    - Un proveedor de correo real detrás de la bandeja de salida, guardando si cada correo se envió.
    - Que un aviso no se pierda si Redis falla justo después de aprobar (hoy se encola después de guardar).
-   - No sembrar los pedidos de demo en producción: sus números y correos salen en este curso.
+   - `SEMBRAR_DATOS_DEMO=false` en producción: los productos y pedidos de demo (con números y correos que salen en este curso) no se cargan.
 4. Volver al diagrama del módulo para cerrar.
 
 ## Decir sí o sí
@@ -32,5 +32,5 @@
 - Ese es el cierre del curso.
 
 ## Cierre
-- `npm test` con 114 tests en verde: el código queda igual a la rama `modulo-09`.
+- `npm test` con 128 tests en verde: el código queda igual a la rama `modulo-09`.
 - «Con esto tienes un backend con IA que puedes defender frente a tu equipo: qué hace el modelo, qué decide el código y cómo lo mides».

@@ -20,7 +20,7 @@
    - `AI_PROVIDER`: `mock | anthropic | openai | google`, por defecto `mock`.
    - `AI_MODEL` y las tres API keys son opcionales en el schema…
    - …pero el `superRefine` las exige cuando el proveedor no es `mock`: el modelo y la key que corresponde según `API_KEY_POR_PROVEEDOR`.
-   - `validarEnv`: `safeParse`, arma una línea por problema y lanza `Configuración inválida:`.
+   - `validarEnv`: primero descarta las variables vacías (`VARIABLE=` en el `.env` cuenta como no definida, así se usa el valor por defecto); después `safeParse`, arma una línea por problema y lanza `Configuración inválida:`.
 3. `src/app.module.ts`: `ConfigModule.forRoot({ isGlobal: true, validate: validarEnv })`. Lee el `.env`, lo valida y deja `ConfigService` disponible en toda la app.
 4. `src/main.ts`: `app.get<ConfigService<Env, true>>(ConfigService)` y `config.get('PORT', { infer: true })`. Pasar el mouse sobre la variable: TypeScript sabe que es `number`.
 5. `.env.example` (se sube al repo, sin valores) y `.gitignore` (incluye `.env`). Crear el `.env`:
@@ -45,7 +45,7 @@
 ## Decir sí o sí
 - **Fallar al arrancar** es mejor que un 500 en la primera pregunta de un cliente: si falta algo, la app no levanta y el error dice exactamente qué falta.
 - El mismo Zod que valida la configuración valida las tools (ya lo vimos en `productos.mcp.ts`) y, desde el módulo 2, los bodies de los endpoints.
-- `AI_MODEL=` vacío o una API key vacía en el `.env` cuentan como faltantes: tal como viene `.env.example`, con un proveedor real la app no levanta hasta que las completes.
+- Una variable vacía en el `.env` (`AI_PROVIDER=`) cuenta como no definida: se usa su valor por defecto. Por eso `AI_MODEL=` o una API key vacía cuentan como faltantes: tal como viene `.env.example`, con un proveedor real la app no levanta hasta que las completes.
 - Por defecto el proveedor es `mock`, así que el proyecto corre sin API key.
 - La API key va en el `.env`, que está en `.gitignore`. Nunca en el código ni en el repo.
 - Con `ConfigService<Env, true>` y `infer: true` las variables quedan tipadas y validadas, en vez de leer `process.env` suelto en cada archivo.

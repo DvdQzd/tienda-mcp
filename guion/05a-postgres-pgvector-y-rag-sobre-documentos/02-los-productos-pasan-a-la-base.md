@@ -17,7 +17,7 @@
 4. En `productos.module.ts`: `imports: [TypeOrmModule.forFeature([Producto])]`, y `ProductosSeed` en `providers` y en `exports`.
 5. Reescribe `productos.service.ts` con `@InjectRepository(Producto)`:
    - `export type { Producto } from './producto.entity'`, para no romper los imports existentes.
-   - `buscar`: query builder con un `andWhere` por palabra, `unaccent(...) ILIKE :p0`, `:p1`, etc.
+   - `buscar`: query builder con un `andWhere` por palabra. Las mismas reglas de la 4.4, ahora en SQL: una talla exacta va como `p.talla = :t0`; cualquier otra palabra, como `unaccent(...) ILIKE :p0_0 OR ... ILIKE :p0_1` con sus variantes (singular, masculino o femenino). `escaparLike()` hace que un `%` o `_` escrito por el usuario se busque literal, no como comodín.
    - `porSku` con `findOneBy`, `stockBajo` con `LessThanOrEqual`, `filtrar` con `FindOptionsWhere` y `MoreThan(0)`.
    - `opciones()` con `SELECT DISTINCT` ordenado (ahora es `async`).
    - `ajustarStock` queda ingenuo a propósito (esta versión no está en la rama; se reemplaza en la 5a.3):

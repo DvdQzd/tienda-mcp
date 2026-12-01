@@ -5,7 +5,7 @@
 **Objetivo:** ubicarse en el código, dejarlo corriendo y ver por qué `ProductosService` se comparte entre REST y MCP.
 
 ## Antes de grabar
-- Repo clonado y en la rama `inicio` (`git checkout inicio`). Node 22 o superior.
+- Repo clonado y en la rama `inicio` (`git checkout inicio`). Node 22.12 o superior.
 - No hace falta Docker (los productos están en memoria) ni `.env`: sin `.env` el proveedor es `mock`.
 - Puerto 3000 libre. Internet para `npm install` y para el Inspector (se baja con `npx`).
 - Dos terminales: una para el servidor y otra para `curl`.

@@ -30,9 +30,10 @@
 4. Muestra el diff de los specs que ya existían: `asistente.spec.ts`, `buscar.spec.ts` y `herramientas.spec.ts` dejan su propio `crearApp` y usan el de `helpers.ts`. Dos detalles:
    - El enum de colores ahora sale en orden alfabético: `["azul","blanco","gris","negro"]`.
    - En `herramientas.spec.ts`, los dos tests de `ProductosHerramientas` quedan en uno, y el test de `/asistente/chat` ahora comprueba que el cliente sí recibe `buscar_politicas`.
-5. En `buscar.spec.ts`, `describe('ProductosService (Postgres)')`: los dos tests de `filtrar` que ya existían, ahora contra la base, y dos nuevos: `buscar` ignora tildes y exige todas las palabras, y la carrera del stock de la 5a.3: tres `ajustarStock('POL-NEG-M', -2, ...)` con `Promise.allSettled`, solo una se cumple y el stock queda en 1.
+5. En `buscar.spec.ts`, `describe('ProductosService (Postgres)')`: los dos tests de `filtrar` que ya existían y el de la búsqueda con plurales de la 4.4 (más `100%`, que no encuentra nada porque el `%` va literal), ahora contra la base, y dos nuevos: `buscar` ignora tildes y exige todas las palabras, y la carrera del stock de la 5a.3: tres `ajustarStock('POL-NEG-M', -2, ...)` con `Promise.allSettled`, solo una se cumple y el stock queda en 1.
 6. Completa `test/documentos.spec.ts` con `describe('Búsqueda semántica en las políticas')`, 4 tests: encuentra primero "Productos en oferta", `zapatillas` no devuelve nada, solo el equipo re-indexa (403 y luego 201 con 5 documentos), y el asistente recibe los fragmentos con `"fuente":"Cambios y devoluciones"`.
-7. Corre `npm test`: 7 archivos y 38 tests en verde.
+7. `asistente.spec.ts` ya usa `crearApp` de `helpers.ts`, y su test de validación suma `/documentos/buscar?q=a` (400) y `q=uno&q=dos` (400).
+8. Corre `npm test`: 7 archivos y 41 tests en verde.
 
 ## Decir sí o sí
 - Mockear el repositorio habría escondido los bugs que importan: el SQL, el `CHECK` y la carrera del stock. La base es real; lo único falso son los modelos de IA.
@@ -43,5 +44,5 @@
 - Los embeddings falsos son deterministas: el mismo texto da siempre el mismo vector, así que los tests de búsqueda no fallan al azar.
 
 ## Cierre
-- `npm test` con 38 tests pasando (eran 31 al final del módulo 4).
+- `npm test` con 41 tests pasando (eran 34 al final del módulo 4).
 - "Las políticas ya se buscan por significado. Pero el catálogo todavía se busca por palabras exactas. En el módulo 5b vectorizamos una base que ya existe y está en uso: la de productos."

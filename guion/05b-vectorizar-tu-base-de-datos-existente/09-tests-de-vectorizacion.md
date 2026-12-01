@@ -26,7 +26,7 @@
    ```bash
    npm test
    ```
-   → `Test Files  8 passed (8)` y `Tests  50 passed (50)`.
+   → `Test Files  8 passed (8)` y `Tests  53 passed (53)`.
 
 ## Decir sí o sí
 - Se prueba que la segunda corrida del backfill no llama al proveedor, que una caída a la mitad se recupera y que un cambio de precio no gasta tokens. Esos son los bugs que cuestan plata en producción.
@@ -34,5 +34,5 @@
 - Para algo asíncrono, `vi.waitFor` reintenta la aserción hasta que se cumple: nada de `sleep` largos adivinando cuánto se demora.
 
 ## Cierre
-- `npm test` con los 50 tests en verde (38 del 5a + 12 nuevos).
+- `npm test` con los 53 tests en verde (41 del 5a + 12 nuevos).
 - "El catálogo ya se busca por significado y se mantiene solo. Pero si el proveedor se cae, el evento se pierde hasta el próximo backfill: en el módulo 6 la vectorización pasa a una cola con reintentos."

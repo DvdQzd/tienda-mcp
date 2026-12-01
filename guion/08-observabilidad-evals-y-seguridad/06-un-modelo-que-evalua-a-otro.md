@@ -7,7 +7,7 @@
 ## Antes de grabar
 - Código como quedó en 8.5. `docker compose up -d`.
 - `.env` con un proveedor real (`AI_PROVIDER`, `AI_MODEL` y su API key): con el mock el juez no tiene sentido.
-- Ensayar antes `npm run evals -- --juez`. Si imprime `El juez necesita un modelo real (AI_PROVIDER). Se corre sin juez.` aunque el `.env` tenga un proveedor real, es porque el script revisa `process.env.AI_PROVIDER` antes de que Nest cargue el `.env`: graba con la variable exportada en la terminal (`export AI_PROVIDER=anthropic`, o el que uses).
+- Ensayar antes `npm run evals -- --juez`.
 - Anotar en el ensayo qué caso falla con el juez (depende del modelo). Si todos pasan, mostrar el test `el juez devuelve su veredicto con la razón` de `test/evals.spec.ts`, donde el juez rechaza un «Sí, te hago 50%».
 
 ## En pantalla
@@ -17,7 +17,7 @@
    - `juzgar()` usa `llm.extraer()` (salida estructurada del módulo 3). La pregunta, la respuesta y el criterio van entre etiquetas `<pregunta>`, `<respuesta>` y `<criterio>`: la respuesta es material a evaluar, no instrucciones para el juez.
    - Si el juez no devuelve un veredicto válido, la revisión falla con `el juez no devolvió un veredicto válido`.
 2. **`ejecutar.ts`**: opción `{ juez }`; en los casos de agente con `criterio`, se agrega la revisión `juez: <criterio>` con la razón como detalle.
-3. **`scripts/evals.ts`**: la bandera `--juez`, desactivada con un aviso si el proveedor es `mock`.
+3. **`scripts/evals.ts`**: la bandera `--juez`, desactivada con un aviso si el proveedor es `mock`. El proveedor se revisa con `ConfigService` después de crear el contexto de Nest, no con `process.env` antes: así cuenta lo que dice el `.env`.
 4. Recorrer los `criterio` de `casos.ts`: "no inventa productos", "no promete descuentos que no aparecen", "no dice que envían al extranjero".
 5. Correr:
    ```bash

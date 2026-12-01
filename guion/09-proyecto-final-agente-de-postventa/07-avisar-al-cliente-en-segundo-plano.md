@@ -11,7 +11,7 @@
 
 ## En pantalla
 1. Crear `src/postventa/procesador-notificaciones.ts` con `@Processor(COLA_NOTIFICACIONES, { concurrency: 4 })`.
-2. `PLANTILLAS`: una función por evento (`creada`, `aprobada`, `rechazada`) que arma asunto y cuerpo con el tipo, el pedido, los SKUs y la nota del equipo.
+2. `PLANTILLAS`: una función por evento (`creada`, `aprobada`, `rechazada`) que arma asunto y cuerpo con el tipo, el pedido, los SKUs y la nota del equipo. El tipo pasa por `TIPO` (`{ cambio: 'cambio', devolucion: 'devolución' }`): el valor del enum no lleva tilde, el correo sí.
 3. `enviar()`: un `SELECT` con `JOIN pedidos` para sacar el correo; si la solicitud ya no existe, no hace nada. Después el `INSERT INTO notificaciones ... ON CONFLICT (referencia) DO NOTHING RETURNING id`, con `referencia = ${solicitudId}-${evento}`.
 4. `@OnWorkerEvent('failed')`: un log con el intento.
 5. Registrar `ProcesadorNotificaciones` en `providers` del módulo.
@@ -19,7 +19,7 @@
    ```bash
    docker compose exec db psql -U postgres -d tienda -c "SELECT email, asunto, referencia FROM notificaciones;"
    ```
-   Una fila: `ana@example.com`, «Recibimos tu solicitud de devolucion (pedido TM-1001)». «devolucion» sale sin tilde porque la plantilla usa el valor del enum tal cual (si ya se arregló en `main`, saldrá con tilde).
+   Una fila: `ana@example.com`, «Recibimos tu solicitud de devolución (pedido TM-1001)».
 7. Agregar al `describe('Pedidos y solicitudes')` los tests «crea la solicitud pendiente, no duplica y deja el correo en la bandeja de salida» y «enviar el mismo aviso dos veces deja un solo correo». Correr `npx vitest run test/postventa.spec.ts`: 16 tests en verde.
 
 ## Decir sí o sí

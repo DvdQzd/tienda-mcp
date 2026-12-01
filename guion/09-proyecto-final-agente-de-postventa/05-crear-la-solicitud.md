@@ -16,7 +16,7 @@
 4. Escribir `solicitar()` paso a paso:
    - `buscarPedido`; si no hay, `NotFoundException(PEDIDO_NO_ENCONTRADO)`.
    - `evaluarSolicitud` con `hoyEnChile()`; si no corresponde, `{ creada: false, ...evaluacion }`, sin escribir nada.
-   - ¿Ya hay una pendiente para ese pedido? La devuelve con `yaExiste: true`.
+   - ¿Ya hay una pendiente para ese pedido? `yaExiste(existente)` la devuelve con `yaExiste: true` y `solicitudPendiente: { tipo, skus, creadaEn }`: se informa **esa** solicitud, no la que se intentó crear (si el cliente ya pidió un cambio y ahora pide una devolución, el agente tiene que decirle que hay un cambio pendiente).
    - `save` dentro de un `try`: si Postgres responde `23505` (el índice único de la 9.2), dos solicitudes llegaron a la vez; se busca la que ganó y se devuelve como `yaExiste`.
    - `avisar(id, 'creada')` y la respuesta con `siguientePaso`.
 5. En `postventa.herramientas.ts`: `DEFINICIONES_POSTVENTA.solicitar_postventa` (número, correo, `tipo`, `skus`, `motivo`, `falla` con `default(false)`) y la herramienta en `paraAiSdk()`, que solo llama a `solicitar()`.

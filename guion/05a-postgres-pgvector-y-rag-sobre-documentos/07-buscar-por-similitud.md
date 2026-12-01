@@ -28,7 +28,9 @@
      .map((f) => ({ ...f, distancia: Number(f.distancia) }))
      .filter((f) => f.distancia <= DISTANCIA_MAXIMA);
    ```
-3. En el controlador agrega `GET /documentos/buscar?q=...`, que llama a `buscar(q)` sin pasar por el modelo.
+3. En el controlador agrega `GET /documentos/buscar?q=...`, que llama a `buscar(q)` sin pasar por el modelo:
+   - `q` se valida con `ZodValidationPipe` y `z.object({ q: z.string().trim().min(3).max(500) })`: cada búsqueda paga un embedding, así que el texto va acotado (`q=a`, o `q` repetido, responden 400).
+   - `@UseFilters(LlmErrorFilter)` en la clase: si el proveedor de embeddings rechaza la key o limita, responde 502 o 429 claros, igual que el asistente.
 4. Una pregunta que sí está en las políticas:
    ```bash
    curl -sG localhost:3000/documentos/buscar --data-urlencode 'q=¿puedo cambiar la talla de un producto en oferta?'

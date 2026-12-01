@@ -27,13 +27,17 @@
        instructions: instrucciones,
        messages: [{ role: 'user', content: texto }],
        output: Output.object({ schema }),
+       // OpenAI usa por defecto un modo estricto que exige que todos los campos sean
+       // obligatorios, y nuestros filtros son opcionales. Sin modo estricto, si el modelo
+       // no cumple el schema, lo corrige el reintento (lección 3.5).
+       providerOptions: { openai: { strictJsonSchema: false } },
        maxRetries: 2,
        timeout: 30_000,
      });
      return resultado.output as z.infer<S>; // ya validado contra el schema
    }
    ```
-   Señalar: es el mismo `generateText` que usa `generar()` desde el módulo 2, con `output` además. Se usa `messages` en vez de `prompt` porque en 3.5 vamos a agregar más mensajes a la conversación.
+   Señalar: es el mismo `generateText` que usa `generar()` desde el módulo 2, con `output` además. Se usa `messages` en vez de `prompt` porque en 3.5 vamos a agregar más mensajes a la conversación. `providerOptions` solo lo lee el proveedor que nombra: con Anthropic o Google no hace nada.
 4. `src/llm/modelo-mock.ts`: explicar que `Output.object` hace que el AI SDK le mande al modelo `responseFormat: { type: 'json', schema }`, con el schema ya convertido a JSON Schema. El mock lo va a leer igual que un proveedor real.
 5. Extraer la lectura del último mensaje del usuario a `ultimaPregunta()` y dejar `responder()` usándola:
    ```typescript

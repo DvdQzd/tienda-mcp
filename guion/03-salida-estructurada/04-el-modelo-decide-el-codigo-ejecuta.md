@@ -8,7 +8,7 @@
 - Estado de partida: el código como quedó al final de 3.3.
 - Sin Docker. Dos `.env` listos para alternar:
   - `AI_PROVIDER=mock` (para la primera parte).
-  - Un proveedor real con `AI_MODEL` y su key (para la segunda). Recomendado: Anthropic o Google. Con OpenAI, revisar antes que `/buscar` no responda 502 (ver hallazgo del modo estricto en la revisión del módulo).
+  - Un proveedor real con `AI_MODEL` y su key (para la segunda). Anthropic, OpenAI o Google: con OpenAI, `extraer()` desactiva el modo estricto (lección 3.2), así que los filtros opcionales funcionan igual.
 - Archivos abiertos: `src/productos/productos.service.ts`, `src/asistente/asistente.module.ts`, `src/asistente/asistente.controller.ts`.
 
 ## En pantalla

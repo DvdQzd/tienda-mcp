@@ -19,9 +19,10 @@
    - **Control de costos (2):** cada llamada suma sus tokens (10 de entrada y 5 de salida, los del mock). Con el día gastado, el chat responde 429 sin llamar al modelo y `POST /asistente/tareas` también.
    - **Tareas (3):** el 202 y el resultado después, con `esperarTarea()` sobre `vi.waitFor` (máximo 5 s, revisando cada 50 ms). El permiso se decide al encolar: sin clave el modelo no recibe `ajustar_stock` y con clave sí. Si el modelo falla, la tarea queda `failed` con el motivo.
    - **Vectorización por cola (2):** tres ediciones seguidas terminan con el vector del último texto. Si el proveedor falla una vez, el reintento a los 2 s termina vectorizando.
-4. Correr la suite:
+4. En `asistente.spec.ts`, el test de validación suma `GET /asistente/tareas/123` → 404 (los ids son uuid).
+5. Correr la suite:
    ```bash
-   npm test   # → 59 tests en verde
+   npm test   # → 62 tests en verde
    ```
 
 ## Decir sí o sí
@@ -32,5 +33,5 @@
 - El modelo de los tests es un `MockLanguageModelV4` con respuestas en orden (`llamar(...)` y después `texto(...)`): el test decide qué "responde" el modelo.
 
 ## Cierre
-- `npm test` muestra 59 tests pasando, los 50 del 5b más los 9 nuevos. Es el estado de la rama `modulo-06`.
+- `npm test` muestra 62 tests pasando, los 53 del 5b más los 9 nuevos. Es el estado de la rama `modulo-06`.
 - "El asistente ya está listo para producción. En el módulo 7 le toca al servidor MCP: login con GitHub, roles y deploy."

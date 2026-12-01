@@ -34,6 +34,7 @@
 3. En `ProductosService`, inyectar `EventEmitter2` y escribir `actualizar()`:
    ```ts
    const actual = await this.porSku(sku);
+   if (Object.keys(cambios).length === 0) return actual; // nada que cambiar
    const nuevo = { ...actual, ...cambios };
    const cambioElTexto = textoParaEmbedding(actual) !== textoParaEmbedding(nuevo);
 
@@ -43,7 +44,7 @@
    });
    if (cambioElTexto) this.eventos.emit(EVENTO_TEXTO_CAMBIADO, { sku: actual.sku });
    ```
-   Y `crear()`: SKU en mayúsculas, 409 (`ConflictException`) si ya existe, `insert` y el mismo evento.
+   Y `crear()`: SKU en mayúsculas, `insert` y el mismo evento. Si el SKU ya existe, el `insert` falla con el código `23505` de Postgres (llave duplicada) y respondemos 409 (`ConflictException`). Revisar antes con `existsBy` no basta: dos `POST` con el mismo SKU al mismo tiempo pasarían los dos la revisión; la llave primaria decide siempre.
 4. En el controlador: los schemas de Zod (`camposProducto`, `productoSchema` con defaults solo al crear, `cambiosSchema` sin `sku` ni `stock` y con `.partial()`), `POST /productos` y `PATCH /productos/:sku`, los dos protegidos con `soloEquipo()` (header `x-staff-key`, vía `AccesoService`).
 5. Demo: cambio de precio. Antes y después, mirar el hash:
    ```bash
