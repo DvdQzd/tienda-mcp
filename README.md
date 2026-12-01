@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 22.12 o superior
+- Node.js 24.15 o superior (también sirve 22.22.3+ o 26+). Es lo que exige el CLI de Nest 12; con una versión anterior, `npm install` avisa `EBADENGINE`.
 
 ## Correr
 
