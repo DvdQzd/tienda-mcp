@@ -148,7 +148,7 @@ Un segundo agente, solo para pedidos ya hechos: dónde está un pedido, cambios 
 - **Verificación en el código:** un pedido solo se muestra con el número y el correo de la compra. Si no coinciden, la respuesta es la misma que si el pedido no existiera.
 - **La política la decide el código:** `src/postventa/reglas.ts` aplica los plazos (30 días para cambios, 10 para devoluciones), las ofertas y las fallas. El modelo explica; la herramienta decide si se crea la solicitud.
 - **El equipo aprueba:** las solicitudes quedan pendientes (una por pedido) y se resuelven por REST o desde Claude con las herramientas MCP `solicitudes_postventa` y `resolver_solicitud` (solo rol `equipo`; queda registrado el usuario de GitHub que resolvió).
-- **Avisos en segundo plano:** crear o resolver una solicitud encola un correo en la cola `notificaciones`. El worker lo deja en la tabla `notificaciones` (bandeja de salida) con una referencia única: un reintento nunca lo duplica.
+- **Avisos en segundo plano:** crear o resolver una solicitud encola un correo en la cola `notificaciones`. El worker lo deja en la tabla `notificaciones` (bandeja de salida) con una referencia única: un reintento nunca lo duplica. El aviso se anota antes en `avisos_pendientes`, en la misma transacción que la solicitud: si Redis falla o no responde en 2 segundos, la API responde igual y el relevo (al arrancar y cada minuto) lo vuelve a encolar.
 
 ```bash
 curl -X POST localhost:3000/postventa/chat -H 'content-type: application/json' \
