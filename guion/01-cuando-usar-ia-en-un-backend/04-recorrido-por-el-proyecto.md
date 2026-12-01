@@ -5,7 +5,7 @@
 **Objetivo:** ubicarse en el código, dejarlo corriendo y ver por qué `ProductosService` se comparte entre REST y MCP.
 
 ## Antes de grabar
-- Repo clonado y en la rama `inicio` (`git checkout inicio`). Node 22.12 o superior.
+- Repo clonado y en la rama `inicio` (`git checkout inicio`). Node 24.15 o superior (también sirve 22.22.3+ o 26+; es lo que pide el CLI de Nest 12).
 - No hace falta Docker (los productos están en memoria) ni `.env`: sin `.env` el proveedor es `mock`.
 - Puerto 3000 libre. Internet para `npm install` y para el Inspector (se baja con `npx`).
 - Dos terminales: una para el servidor y otra para `curl`.
