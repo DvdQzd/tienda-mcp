@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Env } from '../config/env';
 
-// Control de acceso mínimo para el demo: una clave compartida del equipo.
-// En el módulo 7 se reemplaza por usuarios reales con OAuth.
+// Control de acceso mínimo: una clave compartida del equipo para la API y el chat.
+// En el módulo 7, MCP pasa a usuarios reales con OAuth; esta clave se queda para la API.
 @Injectable()
 export class AccesoService {
   constructor(private readonly config: ConfigService<Env, true>) {}
