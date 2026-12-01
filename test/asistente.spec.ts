@@ -101,5 +101,6 @@ describe('Validación de entradas', () => {
     await t.http.get('/productos/stock-bajo?umbral=abc').expect(400);
     await t.http.get('/productos/stock-bajo?umbral=-1').expect(400);
     await t.http.get('/productos/stock-bajo?umbral=3').expect(200);
+    await t.http.get('/asistente/tareas/123').expect(404); // los ids de tareas son uuid
   });
 });

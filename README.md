@@ -79,8 +79,8 @@ Con `EMBEDDINGS_PROVIDER=mock` los embeddings son una bolsa de palabras: encuent
 
 ```bash
 curl -X POST localhost:3000/asistente/tareas -H 'content-type: application/json' -d '{"pregunta":"Revisa el stock bajo y arma un resumen para reponer"}'
-# → { "id": "1", "estado": "waiting" }
-curl localhost:3000/asistente/tareas/1
+# → { "id": "3f6c1a2e-…", "estado": "waiting" }
+curl localhost:3000/asistente/tareas/3f6c1a2e-…   # el id que devolvió el POST
 ```
 
 ## Productos vectorizados (búsqueda por significado)
