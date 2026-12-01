@@ -70,3 +70,36 @@ describe('POST /asistente (preguntar y stream)', () => {
     await t.http.post('/asistente/stream').send({ pregunta: 'hola' }).expect(502);
   });
 });
+
+describe('Timeouts del proveedor', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it('si el modelo no responde a tiempo, la API responde 504 (no un 500 genérico)', async () => {
+    app = await crearApp(
+      new MockLanguageModelV4({
+        doGenerate: async () => {
+          throw new DOMException('The operation timed out.', 'TimeoutError');
+        },
+      }),
+    );
+    const res = await request(app.getHttpServer())
+      .post('/asistente/preguntar')
+      .send({ pregunta: 'hola' })
+      .expect(504);
+    expect(res.body.message).toMatch(/tardó demasiado/);
+  });
+});
+
+describe('Validación de entradas', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it('umbrales inválidos responden 400', async () => {
+    app = await crearApp(crearModeloMock());
+    const http = request(app.getHttpServer());
+    await http.get('/productos/stock-bajo?umbral=abc').expect(400);
+    await http.get('/productos/stock-bajo?umbral=-1').expect(400);
+    await http.get('/productos/stock-bajo?umbral=3').expect(200);
+  });
+});
