@@ -130,7 +130,7 @@ describe('Pedidos y solicitudes', () => {
     expect(await postventa.reencolarPendientes()).toBe(0); // nada más que hacer
   });
 
-  it('si Redis falla al resolver, la solicitud queda resuelta (sin 500) y el aviso también sale', async () => {
+  it('si Redis no responde al resolver, no deja esperando al equipo y el aviso también sale', async () => {
     const t = await crearApp();
     app = t.app;
     const postventa = app.get(PostventaService);
@@ -140,8 +140,11 @@ describe('Pedidos y solicitudes', () => {
     })) as { solicitudId: string };
     await expect.poll(async () => (await db.query('SELECT * FROM avisos_pendientes')).length, { timeout: 5_000 }).toBe(0);
 
-    vi.spyOn(app.get<Queue>(getQueueToken(COLA_NOTIFICACIONES)), 'add').mockRejectedValueOnce(new Error('Redis caído'));
+    // Así se comporta BullMQ con Redis caído: el add queda esperando, no falla.
+    vi.spyOn(app.get<Queue>(getQueueToken(COLA_NOTIFICACIONES)), 'add').mockReturnValueOnce(new Promise(() => {}));
+    const inicio = Date.now();
     expect(await postventa.resolver(solicitudId, { aprobar: true, por: 'equipo' })).toMatchObject({ estado: 'aprobada' });
+    expect(Date.now() - inicio).toBeLessThan(4_000); // responde a los ~2 s, no se cuelga
     expect(await db.query('SELECT evento FROM avisos_pendientes')).toEqual([{ evento: 'aprobada' }]);
 
     await postventa.reencolarPendientes();

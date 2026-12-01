@@ -48,11 +48,15 @@ function yaExiste(s: SolicitudPostventa) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CADA_MINUTO = 60_000;
+// Con Redis caído, BullMQ no falla: espera a que vuelva. No dejamos esperando al cliente ni al
+// equipo por eso: pasado este tiempo, el aviso queda pendiente y lo encola el relevo.
+const ESPERA_COLA_MS = 2_000;
 
 @Injectable()
 export class PostventaService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(PostventaService.name);
   private relevo?: NodeJS.Timeout;
+  private relevando = false;
 
   constructor(
     @InjectRepository(Pedido) private readonly pedidos: Repository<Pedido>,
@@ -183,11 +187,17 @@ export class PostventaService implements OnApplicationBootstrap, OnModuleDestroy
 
   // El correo sale en segundo plano. jobId fijo por solicitud y evento: si se encola dos
   // veces, BullMQ lo ignora; si el worker reintenta, la tabla tampoco lo duplica.
-  // Si Redis falla, no se lanza el error: la solicitud ya quedó guardada (responder 500
-  // haría creer que no), y el aviso sigue en avisos_pendientes para el relevo.
+  // Si Redis falla o no responde, no se lanza el error: la solicitud ya quedó guardada
+  // (responder 500 haría creer que no), y el aviso sigue en avisos_pendientes para el relevo.
+  // Si el add termina más tarde, cuando Redis vuelva, el jobId evita el duplicado.
   private async avisar(solicitudId: string, evento: EventoSolicitud) {
     try {
-      await this.encolar(solicitudId, evento);
+      await Promise.race([
+        this.encolar(solicitudId, evento),
+        new Promise((_, rechazar) =>
+          setTimeout(() => rechazar(new Error(`Redis no respondió en ${ESPERA_COLA_MS} ms`)), ESPERA_COLA_MS).unref(),
+        ),
+      ]);
     } catch (error) {
       this.logger.warn(`No se pudo encolar el aviso ${solicitudId}-${evento}; queda pendiente: ${(error as Error).message}`);
     }
@@ -230,10 +240,18 @@ export class PostventaService implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   onApplicationBootstrap() {
-    const correr = () =>
-      this.reencolarPendientes().catch((error: Error) =>
-        this.logger.warn(`Relevo de avisos: ${error.message} (se reintenta en un minuto)`),
-      );
+    // Con Redis caído, una corrida puede quedarse esperando: no se lanza otra encima.
+    const correr = async () => {
+      if (this.relevando) return;
+      this.relevando = true;
+      try {
+        await this.reencolarPendientes();
+      } catch (error) {
+        this.logger.warn(`Relevo de avisos: ${(error as Error).message} (se reintenta en un minuto)`);
+      } finally {
+        this.relevando = false;
+      }
+    };
     void correr();
     this.relevo = setInterval(correr, CADA_MINUTO);
     this.relevo.unref(); // no impide que el proceso termine
