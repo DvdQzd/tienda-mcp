@@ -2,5 +2,33 @@
 
 > Módulo 8 · Observabilidad, evals y seguridad · 8 min · código: rama `modulo-08`
 
-- **En pantalla:** `observabilidad.spec.ts`, `seguridad.spec.ts` y `evals.spec.ts`, y `npm test` con los 96 tests en verde. Contar la condición de carrera que apareció en `TareasService.estado()`.
-- **Decir sí o sí:** los tests verifican el mecanismo con modelos falsos; los evals miden la calidad con modelos reales. Se necesitan los dos. Sobre la carrera: al agregar trazas cambiaron los tiempos y un test empezó a fallar. El bug existía desde el módulo 6 (se leía el job antes que su estado) y se arregló leyendo primero el estado.
+**Objetivo:** cerrar el módulo con los tests del mecanismo en verde y entender la diferencia entre tests y evals.
+
+## Antes de grabar
+- Código como quedó en 8.9, o directamente la rama `modulo-08`.
+- `docker compose up -d`: los tests usan la base `tienda_test` y Redis. `test/setup.ts` fija casi todas las variables (proveedor `mock`, clave del equipo, precios); la excepción es `LIMITE_ASISTENTE_POR_MINUTO`, que se lee del `.env`: déjala en 20 o sin definir, o falla el test del límite.
+- Archivos abiertos: `test/setup.ts`, `test/helpers.ts`, `test/observabilidad.spec.ts`, `test/seguridad.spec.ts`, `test/evals.spec.ts` y `src/tareas/tareas.service.ts`.
+
+## En pantalla
+1. **Ajustes a lo que ya existía**:
+   - `test/setup.ts`: un precio ficticio, `PRECIO_ENTRADA_USD_MILLON=1` y `PRECIO_SALIDA_USD_MILLON=5`, para poder comprobar el costo.
+   - `test/helpers.ts`: el `TRUNCATE` agrega `trazas_llm`, así cada test parte sin trazas.
+   - `test/herramientas.spec.ts`: el helper `pedirYAprobar()` pide el ajuste, comprueba `esperando_aprobacion` y aprueba. Los dos tests de `ajustar_stock` vuelven a pasar.
+2. **`observabilidad.spec.ts`** (10 tests): la redacción (tapa email, RUT, celular y tarjeta; no toca SKUs, precios ni tallas; vista previa corta), la traza del chat con request id, herramientas, tokens y costo (`20 × 1 + 10 × 5` = 70 dólares por millón de tokens), el id generado cuando no viene, el error del proveedor registrado, `tarea:<id>` en las tareas y `/observabilidad` (resumen, filtros y 403).
+3. **`seguridad.spec.ts`** (10 tests): aprobación humana (pendiente sin cambiar el stock, rechazo con motivo, una sola vez → 409, sin clave → 403, aprobación inventada → 409, body inválido → 400), la tarea que se rechaza sola, los dos de inyección de prompts y el límite (20 en `200`, el 21 en `429` sin llamar al modelo).
+4. **`evals.spec.ts`** (8 tests): las revisiones de cada tipo, ids sin repetir, una corrida con los tres tipos contra los services reales, un error que no corta la corrida y el veredicto del juez.
+5. **La carrera en `TareasService.estado()`**: antes se leía el job y después su estado. Si la tarea terminaba entre las dos lecturas, la respuesta decía `completed` con un job leído antes de tener resultado. Ahora se lee primero `getJobState(id)` y después el job: el estado solo avanza, así que el job leído después ya trae lo que corresponde a ese estado.
+6. Correr todo:
+   ```bash
+   npm test
+   ```
+   Esperado: 13 archivos y **96 tests** en verde (68 que venían del módulo 7 y 28 nuevos).
+
+## Decir sí o sí
+- Los tests verifican el mecanismo con modelos falsos (`MockLanguageModelV4`): que la traza se guarde, que la aprobación sirva una vez, que el límite corte. Los evals miden la calidad con modelos reales. Se necesitan los dos.
+- Los tests corren en cada cambio y son gratis; los evals cuestan tokens y se corren cuando cambias prompts, herramientas o modelo.
+- Sobre la carrera: al agregar trazas cambiaron los tiempos y un test de tareas empezó a fallar de vez en cuando. El bug existía desde el módulo 6 (se leía el job antes que su estado) y se arregló leyendo primero el estado. Un test que falla "a veces" casi siempre es un bug de verdad.
+
+## Cierre
+- `npm test` con los 96 tests en verde. El código final es la rama `modulo-08`.
+- En el módulo 9 juntamos todo en un proyecto final: un agente de postventa con trazas, límites, aprobación de una persona y sus propios evals de red team.

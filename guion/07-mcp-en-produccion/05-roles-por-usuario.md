@@ -1,6 +1,41 @@
 # 7.5 Roles por usuario
 
-> Módulo 7 · MCP en producción · 10 min · código: rama `modulo-07`
+> Módulo 7 · MCP en producción · 8 min · código: rama `modulo-07`
 
-- **En pantalla:** `McpAccesoGuard`, que asigna el rol `equipo` a los usuarios de `EQUIPO_GITHUB`, y `ajustar_stock` con `@ToolRoles(['equipo'])` y `destructiveHint: true`. Demo: con un usuario cualquiera la herramienta no aparece; con alguien del equipo aparece, y el cliente puede pedir confirmación antes de usarla (\`destructiveHint\` es una pista, no una garantía).
-- **Decir sí o sí:** es la misma idea del módulo 4 (lo que no te corresponde ni siquiera aparece), ahora con usuarios reales. Falla cerrado: sin usuario no hay rol, así que en modo desarrollo `ajustar_stock` tampoco aparece. La API REST sigue con `x-staff-key`; el OAuth es del servidor MCP.
+**Objetivo:** que `ajustar_stock` exista en MCP, pero solo la vean y la usen los usuarios de GitHub del equipo.
+
+## Antes de grabar
+- Código como quedó al final de 7.4, `docker compose up -d`.
+- El `TOKEN` de 7.3 (de tu cuenta de GitHub) y el MCP Inspector.
+- Abiertos: `src/mcp/mcp-acceso.guard.ts`, `src/productos/productos.mcp.ts`, `src/config/env.ts` y `.env`.
+
+## En pantalla
+1. `src/config/env.ts`: `EQUIPO_GITHUB: z.string().default('')`. En `.env` y `.env.example`: `EQUIPO_GITHUB=` (usuarios separados por coma). Por ahora vacío.
+2. `src/mcp/mcp-acceso.guard.ts`: `export const ROL_EQUIPO = 'equipo'`, inyectar `ConfigService` y, después del `canActivate` del JWT, tomar `request.user`, comparar su `username` (en minúsculas) con la lista de `EQUIPO_GITHUB` y asignar `usuario.roles = esEquipo ? [ROL_EQUIPO] : []`.
+3. `src/productos/productos.mcp.ts`: la herramienta nueva.
+   ```ts
+   @Tool({
+     name: 'ajustar_stock',
+     description: DEFINICIONES.ajustar_stock.descripcion,
+     parameters: DEFINICIONES.ajustar_stock.schema,
+     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+   })
+   @ToolRoles([ROL_EQUIPO])
+   ```
+   El `try/catch` convierte `NotFoundException` y `BadRequestException` en `isError: true` con el mensaje, para que el modelo lo lea y corrija. Actualizar el comentario de arriba de la clase.
+4. Inspector con el `TOKEN` → List Tools: no aparece `ajustar_stock` (tu usuario no está en la lista).
+5. `.env`: `EQUIPO_GITHUB=<tu-usuario>`. Reiniciar. Inspector, mismo `TOKEN` → List Tools: ahora aparece `ajustar_stock`, con `destructiveHint: true`. Llamarla con `sku: POL-NEG-M`, `cantidad: 5`, `motivo: llegó mercadería` → la respuesta trae el producto con 5 unidades más.
+6. Modo desarrollo: comentar `GITHUB_CLIENT_ID` en `.env` y reiniciar (si arrancaste con `source .env`, en una terminal nueva o después de `unset GITHUB_CLIENT_ID`), Inspector sin token → `ajustar_stock` no aparece. Volver a descomentar.
+
+## Decir sí o sí
+- Es la misma idea del módulo 4 (lo que no te corresponde ni siquiera aparece), ahora con usuarios reales.
+- `@ToolRoles` hace dos cosas: oculta la herramienta en `tools/list` a quien no tiene el rol y rechaza la llamada si igual la intenta («requires roles: equipo»).
+- Falla cerrado: sin usuario no hay rol. Por eso en modo desarrollo, sin OAuth, `ajustar_stock` tampoco aparece.
+- El guard sobrescribe `roles`: solo cuenta nuestra lista, nada que venga en el perfil.
+- El rol se calcula en cada request: sacar a alguien de `EQUIPO_GITHUB` y reiniciar le quita la herramienta sin esperar a que venza su token.
+- `destructiveHint` es una pista para que el cliente pida confirmación, no una garantía. La barrera de verdad es `@ToolRoles`.
+- Ojo: el nombre de usuario de GitHub se puede cambiar, y el nombre que alguien suelta lo puede tomar otra persona. Para algo más delicado que el stock de una tienda, conviene comparar por el id numérico de GitHub.
+- La API REST y el chat siguen con `x-staff-key`. El OAuth es del servidor MCP.
+
+## Cierre
+- `npx tsc --noEmit` sin errores, y el Inspector muestra `ajustar_stock` solo con tu usuario en `EQUIPO_GITHUB`. Las herramientas son una de las tres capacidades de MCP. En la próxima lección vemos las otras dos: resources y prompts.

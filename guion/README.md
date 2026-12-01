@@ -28,9 +28,52 @@ Todo el curso construye un solo proyecto: el asistente de la tienda en el repo p
 
 ## Arquitectura de referencia
 
-> **Diagrama:** arquitectura de referencia del curso. _(Pendiente: versión en Mermaid.)_
+```mermaid
+flowchart LR
+  app["App web, curl o el equipo de la tienda"]
+  cliente["Cliente del asistente"]
+  claude["Claude, Claude Code<br/>u otro cliente MCP"]
 
-REST, el asistente y MCP son tres puertas a los mismos services, y solo `LlmService` conoce al proveedor de IA. Es el diagrama de la lección 1.3 y el mapa al que se vuelve en cada módulo.
+  subgraph puertas["Tres puertas"]
+    rest["REST<br/>*.controller.ts"]
+    asistente["Asistente<br/>/asistente/* y /postventa/chat"]
+    mcp["MCP · /mcp<br/>*.mcp.ts, OAuth con GitHub"]
+  end
+
+  subgraph negocio["Lógica de negocio"]
+    productos["ProductosService"]
+    documentos["DocumentosService"]
+    postventa["PostventaService"]
+  end
+
+  subgraph llm["src/llm: la única capa que conoce al proveedor"]
+    llmservice["LlmService<br/>generateText y streamText"]
+    embeddings["EmbeddingsService<br/>embed y embedMany"]
+  end
+
+  proveedor["Proveedor de IA<br/>Anthropic, OpenAI, Google o mock<br/>según AI_PROVIDER"]
+  db[("Postgres + pgvector")]
+  redis[("Redis + BullMQ")]
+
+  app --> rest
+  cliente --> asistente
+  claude --> mcp
+
+  rest --> negocio
+  asistente -->|"herramientas<br/>*.herramientas.ts"| negocio
+  mcp --> negocio
+
+  asistente --> llmservice
+  llmservice --> proveedor
+  embeddings --> proveedor
+  negocio -->|"buscar por significado"| embeddings
+
+  negocio --> db
+  negocio -->|"colas"| redis
+  llmservice -.->|"trazas"| db
+```
+
+REST, el asistente y MCP son tres puertas a los mismos services: ninguna duplica la lógica de negocio. Solo la capa `src/llm/` conoce al proveedor de IA: `LlmModule` crea el modelo según `AI_PROVIDER`, `LlmService` es el único que le pide texto y `EmbeddingsService` el único que le pide vectores. En la puerta MCP el modelo vive en el cliente (Claude), así que esa puerta no pasa por `LlmService`. Es el diagrama de la lección 1.3 y el mapa al que se vuelve en cada módulo.
 
 ## Decisiones tomadas
 

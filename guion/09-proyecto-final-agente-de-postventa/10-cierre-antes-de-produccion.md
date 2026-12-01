@@ -2,5 +2,35 @@
 
 > Módulo 9 · Proyecto final: agente de postventa · 6 min · código: rama `modulo-09`
 
-- **En pantalla:** la lista de verificación y `npm test` con los 114 tests en verde: variables de entorno y precios configurados, OAuth con `OAUTH_STORE=postgres`, presupuesto diario y límite por IP, evals sobre el umbral con el modelo elegido, cuánto tiempo se guardan las trazas, y un proveedor de correo real detrás de la bandeja de salida.
-- **Decir sí o sí:** el mismo patrón sirve para cualquier dominio: herramientas pequeñas, reglas en el código, una persona donde hay riesgo, y medir siempre. Ese es el cierre del curso.
+**Objetivo:** cerrar el proyecto con la suite completa en verde, una lista de verificación para producción y el patrón que se lleva a otros dominios.
+
+## Antes de grabar
+- Estado de partida: el código como quedó al final de la 9.9 (igual a la rama `modulo-09`), con `docker compose up -d`.
+- Abiertos: el `README.md` del repo (sección «Proyecto final: agente de postventa») y el diagrama del README de este módulo.
+
+## En pantalla
+1. La sección «Proyecto final: agente de postventa» del `README.md`: los tres endpoints, las herramientas MCP y el `curl` de ejemplo. Si la vas escribiendo en el video, que quede igual a la de `modulo-09`.
+2. La suite completa:
+   ```bash
+   npm test
+   ```
+   Resultado: 114 tests en verde (96 de los módulos anteriores y 18 de `test/postventa.spec.ts`).
+3. La lista de verificación, punto por punto:
+   - Variables de entorno completas y precios del modelo configurados (`PRECIO_ENTRADA_USD_MILLON`, `PRECIO_SALIDA_USD_MILLON`).
+   - OAuth con `OAUTH_STORE=postgres` y `EQUIPO_GITHUB` con las personas correctas.
+   - `PRESUPUESTO_TOKENS_DIARIO` y `LIMITE_ASISTENTE_POR_MINUTO` (también aplica a `/postventa/chat`).
+   - Evals sobre el umbral con el modelo elegido (`npm run evals -- --umbral=0.8`).
+   - Decidir cuánto tiempo se guardan las trazas y las conversaciones: hoy no se borran solas.
+   - Un proveedor de correo real detrás de la bandeja de salida, guardando si cada correo se envió.
+   - Que un aviso no se pierda si Redis falla justo después de aprobar (hoy se encola después de guardar).
+   - No sembrar los pedidos de demo en producción: sus números y correos salen en este curso.
+4. Volver al diagrama del módulo para cerrar.
+
+## Decir sí o sí
+- El mismo patrón sirve para cualquier dominio: herramientas pequeñas, verificación y reglas en el código, una persona donde hay riesgo, avisos con plantillas y medir siempre.
+- El modelo conversa; el código y una persona deciden.
+- Ese es el cierre del curso.
+
+## Cierre
+- `npm test` con 114 tests en verde: el código queda igual a la rama `modulo-09`.
+- «Con esto tienes un backend con IA que puedes defender frente a tu equipo: qué hace el modelo, qué decide el código y cómo lo mides».

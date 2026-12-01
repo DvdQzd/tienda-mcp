@@ -1,6 +1,46 @@
 # 9.8 El equipo resuelve desde Claude
 
-> Módulo 9 · Proyecto final: agente de postventa · 10 min · código: rama `modulo-09`
+> Módulo 9 · Proyecto final: agente de postventa · 12 min · código: rama `modulo-09`
 
-- **En pantalla:** `postventa.mcp.ts` con `@ToolRoles` y `McpContext.getUser()`. Demo en Claude: «¿qué solicitudes hay pendientes?» y «aprueba la de Ana con la nota…», y después la columna `resuelta_por` con el usuario de GitHub. Mostrar también el endpoint REST con la clave del equipo.
-- **Decir sí o sí:** queda registrado quién resolvió según el token, no según lo que diga el modelo. El `UPDATE … WHERE estado = 'pendiente'` impide que dos personas resuelvan la misma solicitud: la segunda recibe un error claro.
+**Objetivo:** que el equipo liste y resuelva solicitudes por REST o desde Claude por MCP, una sola vez y dejando registrado quién resolvió.
+
+## Antes de grabar
+- Estado de partida: el código como quedó al final de la 9.7, con `docker compose up -d`.
+- `.env` con `STAFF_API_KEY` (mínimo 16 caracteres), y la misma clave exportada en la terminal: `export STAFF_API_KEY=...`.
+- Para la parte de Claude: el servidor accesible para Claude (desplegado o con túnel, como en la 7.8), con `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `JWT_SECRET` y tu usuario de GitHub en `EQUIPO_GITHUB`, y Claude conectado a `{PUBLIC_URL}/mcp`. Sin OAuth, las herramientas con rol quedan bloqueadas: en ese caso graba solo la parte REST.
+- Una solicitud pendiente: la de Ana de la 9.6.
+
+## En pantalla
+1. En `postventa.service.ts`: sumar `@InjectDataSource() db` al constructor y escribir `listar(estado)`: las solicitudes con el resumen del pedido y, esta vez sí, el correo (es para el equipo).
+2. Escribir `resolver(id, { aprobar, nota, por })`: si `id` no es un UUID, 404; después un solo `UPDATE ... WHERE id = $1 AND estado = 'pendiente' RETURNING id`. Si no actualizó nada: 409 si existe, 404 si no. Al final, `avisar(id, 'aprobada' | 'rechazada')`.
+3. Comentar el `const [filas] = await this.db.query(...)`: con Postgres, TypeORM devuelve `[filas, cantidad]` para un `UPDATE`, por eso se desarma así.
+4. En `postventa.controller.ts`: `GET /postventa/solicitudes?estado=pendiente` y `POST /postventa/solicitudes/:id/resolver`, los dos con `x-staff-key` revisado por `AccesoService` (`exigirEquipo`). El que resuelve queda como `'equipo (clave compartida)'`.
+5. Crear `src/postventa/postventa.mcp.ts`: `solicitudes_postventa` (`readOnlyHint: true`) y `resolver_solicitud` (`destructiveHint: true`), ambas con `@ToolRoles([ROL_EQUIPO])`. En `resolver`, `por` sale de `ctx.getUser()?.username`, no de un argumento. 404 y 409 vuelven como `isError: true`, no como excepción. Registrar `PostventaMcp` en `controllers` del módulo.
+6. Demo REST:
+   ```bash
+   curl localhost:3000/postventa/solicitudes -H "x-staff-key: $STAFF_API_KEY"
+   ```
+   Se ve la solicitud de Ana con `pedido.email`. Sin el header: 403.
+7. Demo en Claude: «¿qué solicitudes de postventa hay pendientes?» y después «aprueba la de Ana con la nota: te enviamos la etiqueta hoy». Claude pide permiso para `resolver_solicitud`: aprobarlo una vez.
+8. Intentar resolver la misma solicitud por REST:
+   ```bash
+   curl -X POST localhost:3000/postventa/solicitudes/<id>/resolver -H "x-staff-key: $STAFF_API_KEY" \
+     -H 'content-type: application/json' -d '{"aprobar":false,"nota":"Prueba"}'
+   ```
+   Respuesta 409: «La solicitud ya fue resuelta».
+9. Comprobar en la base:
+   ```bash
+   docker compose exec db psql -U postgres -d tienda -c "SELECT estado, resuelta_por, nota FROM solicitudes_postventa;" -c "SELECT asunto FROM notificaciones ORDER BY id;"
+   ```
+   `aprobada`, tu usuario de GitHub en `resuelta_por`, y dos correos: «Recibimos…» y «Aprobamos…».
+10. Agregar el bloque `describe('El equipo resuelve las solicitudes')` (REST y MCP) y correr `npx vitest run test/postventa.spec.ts`: 18 tests en verde.
+
+## Decir sí o sí
+- Queda registrado quién resolvió según el token, no según lo que diga el modelo. Por REST, con una clave compartida, solo se sabe que fue «el equipo»: por eso la puerta recomendada es MCP con OAuth.
+- El `UPDATE … WHERE estado = 'pendiente'` impide que dos personas resuelvan la misma solicitud, aunque una use Claude y la otra REST: la segunda recibe un error claro (409).
+- Las herramientas del equipo no existen para quien no tiene el rol: ni siquiera aparecen en la lista.
+- El `motivo` lo escribió el cliente y llega al Claude del equipo: es texto de un desconocido, no una instrucción. Por eso la herramienta que aprueba pide confirmación y no conviene dejarla aprobada para siempre.
+
+## Cierre
+- `npx tsc --noEmit` sin errores, 18 tests en verde en `test/postventa.spec.ts` y la solicitud aprobada con `resuelta_por` y dos correos en la bandeja.
+- «Funciona de punta a punta. Ahora hay que medirlo e intentar romperlo».
