@@ -24,7 +24,7 @@
    - Toma el contexto **en el momento de la llamada**, arranca el cronómetro y devuelve `terminar()` y `fallar()`.
    - Un flag `registrada` evita guardar dos veces en streaming (`onEnd` y `onError`).
    - Usarlo en los cuatro métodos: `generar`, `transmitir`, `conversar` (con `pasos` y `herramientas`) y `extraer` (una traza por extracción, sumando los intentos; `formato_invalido` si no se logra).
-7. **Tareas**: en `src/tareas/procesador-tareas.ts`, `process()` envuelve el trabajo en `contexto.ejecutar({ requestId: \`tarea:${job.id}\`, origen: 'tarea' }, ...)`.
+7. **Tareas**: en `src/tareas/procesador-tareas.ts`, `process()` envuelve el trabajo en ``contexto.ejecutar({ requestId: `tarea:${job.id}`, origen: 'tarea' }, ...)``.
 8. **`ObservabilidadController`**, solo `GET /observabilidad/llamadas` (filtros `limite`, `resultado`, `requestId`), con `x-staff-key`: las trazas muestran texto de los clientes.
 9. Demo:
    ```bash

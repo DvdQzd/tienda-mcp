@@ -12,7 +12,7 @@
 ## En pantalla
 1. En `src/colas/colas.module.ts`: `export const COLA_NOTIFICACIONES = 'notificaciones'` y sumarla a `BullModule.registerQueue`.
 2. En `postventa.service.ts`: los tipos `EventoSolicitud`, `DatosNotificacion` y `NuevaSolicitud`, y en el constructor el repositorio de `SolicitudPostventa` y `@InjectQueue(COLA_NOTIFICACIONES)`.
-3. Escribir `avisar(solicitudId, evento)`: encola `'enviar'` con `jobId: \`${solicitudId}-${evento}\``, 3 intentos y backoff exponencial. «Quién procesa esta cola lo vemos en la 9.7; por ahora los avisos esperan en Redis».
+3. Escribir `avisar(solicitudId, evento)`: encola `'enviar'` con ``jobId: `${solicitudId}-${evento}` ``, 3 intentos y backoff exponencial. «Quién procesa esta cola lo vemos en la 9.7; por ahora los avisos esperan en Redis».
 4. Escribir `solicitar()` paso a paso:
    - `buscarPedido`; si no hay, `NotFoundException(PEDIDO_NO_ENCONTRADO)`.
    - `evaluarSolicitud` con `hoyEnChile()`; si no corresponde, `{ creada: false, ...evaluacion }`, sin escribir nada.
