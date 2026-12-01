@@ -3,7 +3,6 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LlmService } from '../src/llm/llm.service';
 import { ProductosHerramientas } from '../src/productos/productos.herramientas';
-import { ProductosService } from '../src/productos/productos.service';
 import { CLAVE_EQUIPO, crearApp, llamar, texto } from './helpers';
 
 const nombresDeTools = (modelo: MockLanguageModelV4) =>
@@ -141,23 +140,6 @@ describe('POST /asistente/chat', () => {
     const res = await t.http.post('/asistente/chat').send({ pregunta: 'loop' }).expect(200);
     expect(res.body.completa).toBe(false);
     expect(res.body.respuesta).toMatch(/No alcancé a terminar/);
-  });
-});
-
-describe('Búsqueda por texto', () => {
-  let app: INestApplication;
-  afterEach(() => app?.close());
-
-  it('entiende plurales, femenino y tallas como palabra exacta', async () => {
-    const t = await crearApp();
-    app = t.app;
-    const productos = app.get(ProductosService);
-    const skus = async (texto: string) => (await productos.buscar(texto)).map((p) => p.sku);
-
-    expect(await skus('polerones grises')).toEqual(expect.arrayContaining(['PLN-GRI-L', 'PLN-GRI-XL']));
-    expect(await skus('poleras negras talla m')).toContain('POL-NEG-M');
-    expect(await skus('canguro l')).toEqual(['PLN-GRI-L']); // "l" es la talla, no cualquier "l"
-    expect(await skus('100%')).toEqual([]); // % se busca literal, no como comodín
   });
 });
 

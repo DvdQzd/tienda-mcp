@@ -117,8 +117,8 @@ Para conectarlo a Claude: agrega `{PUBLIC_URL}/mcp` como conector personalizado;
 
 ```bash
 curl -X POST localhost:3000/asistente/tareas -H 'content-type: application/json' -d '{"pregunta":"Revisa el stock bajo y arma un resumen para reponer"}'
-# → { "id": "1", "estado": "waiting" }
-curl localhost:3000/asistente/tareas/1
+# → { "id": "3f6c1a2e-…", "estado": "waiting" }
+curl localhost:3000/asistente/tareas/3f6c1a2e-…   # el id que devolvió el POST
 ```
 
 ## Observabilidad, evals y seguridad
