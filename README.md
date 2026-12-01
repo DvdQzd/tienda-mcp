@@ -92,10 +92,12 @@ La API REST y el chat siguen usando `x-staff-key` para el equipo; el OAuth es de
 
 ```bash
 docker build -t tienda-mcp .
-docker run -p 3000:3000 --env-file .env tienda-mcp
+docker run -p 3000:3000 --env-file .env --add-host=host.docker.internal:host-gateway tienda-mcp
 ```
 
-La imagen corre `node dist/main.js` con dependencias de producción y aplica las migraciones al arrancar. Necesita un Postgres con `vector` y `unaccent` y un Redis accesibles desde `DATABASE_URL` y `REDIS_URL`. `GET /salud` responde `503` si alguno no está disponible. Detrás del proxy de la plataforma, `PUBLIC_URL` tiene que ser la URL pública con `https`.
+Dentro del contenedor, `localhost` es el propio contenedor: para usar el Postgres y el Redis de `docker compose`, cambia `localhost` por `host.docker.internal` en `DATABASE_URL` y `REDIS_URL`. Usa una OAuth App de GitHub por entorno (local y producción), cada una con su callback `{PUBLIC_URL}/callback`, y `SEMBRAR_DATOS_DEMO=false` en una tienda real.
+
+La imagen corre `node dist/main.js` con dependencias de producción y aplica las migraciones al arrancar. Necesita un Postgres con `vector` y `unaccent` y un Redis accesibles desde `DATABASE_URL` y `REDIS_URL`. `GET /salud` responde `503` si alguno no está disponible. Detrás del proxy de la plataforma, `PUBLIC_URL` tiene que ser la URL pública con `https`. El login muestra una pantalla de consentimiento con el cliente que pide acceso.
 
 Para conectarlo a Claude: agrega `{PUBLIC_URL}/mcp` como conector personalizado; Claude abre el login de GitHub la primera vez. Con Claude Code: `claude mcp add --transport http tienda {PUBLIC_URL}/mcp`.
 
