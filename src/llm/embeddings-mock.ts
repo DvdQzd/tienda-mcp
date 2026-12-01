@@ -27,7 +27,7 @@ export function vectorizar(texto: string): number[] {
   const palabras = texto
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/\p{M}/gu, '')
     .split(/[^a-z0-9ñ]+/)
     .filter((p) => p.length > 2 && !PALABRAS_VACIAS.has(p));
   for (const palabra of palabras) {
