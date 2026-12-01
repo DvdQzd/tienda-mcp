@@ -1,5 +1,9 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
+import { z } from 'zod';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ProductosService } from './productos.service';
+
+const umbralSchema = z.object({ umbral: z.coerce.number().int().min(0).optional() });
 
 // La API REST de siempre. No la tocamos para agregar MCP.
 @Controller('productos')
@@ -11,9 +15,10 @@ export class ProductosController {
     return this.productos.buscar(q);
   }
 
+  // Las mismas reglas que la herramienta MCP: entero, 0 o más (un "abc" responde 400, no []).
   @Get('stock-bajo')
-  stockBajo(@Query('umbral') umbral?: string) {
-    return this.productos.stockBajo(umbral ? Number(umbral) : undefined);
+  stockBajo(@Query(new ZodValidationPipe(umbralSchema)) { umbral }: z.infer<typeof umbralSchema>) {
+    return this.productos.stockBajo(umbral);
   }
 
   @Get(':sku')
