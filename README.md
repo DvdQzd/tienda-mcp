@@ -133,6 +133,27 @@ npm run evals -- --solo=rt- --umbral=1  # solo red team; termina con código 1 s
 
 Con el modelo `mock` pasan menos de la mitad de los casos: sirve para ver el formato, no para medir calidad.
 
+## Proyecto final: agente de postventa
+
+Un segundo agente, solo para pedidos ya hechos: dónde está un pedido, cambios y devoluciones. Usa los pedidos de demo (`TM-1001` a `TM-1004`, con correos `@example.com`), que se siembran al arrancar con fechas relativas al día de hoy.
+
+| Endpoint | Qué hace |
+| --- | --- |
+| `POST /postventa/chat` | El agente de postventa, con memoria (`conversacionId`) y límite por IP. Herramientas: `consultar_pedido`, `solicitar_postventa` y `buscar_politicas` |
+| `GET /postventa/solicitudes?estado=pendiente` | Solicitudes con su pedido (con `x-staff-key`) |
+| `POST /postventa/solicitudes/:id/resolver` | `{ "aprobar": true, "nota": "…" }` (con `x-staff-key`); una solicitud se resuelve una sola vez |
+
+- **Verificación en el código:** un pedido solo se muestra con el número y el correo de la compra. Si no coinciden, la respuesta es la misma que si el pedido no existiera.
+- **La política la decide el código:** `src/postventa/reglas.ts` aplica los plazos (30 días para cambios, 10 para devoluciones), las ofertas y las fallas. El modelo explica; la herramienta decide si se crea la solicitud.
+- **El equipo aprueba:** las solicitudes quedan pendientes (una por pedido) y se resuelven por REST o desde Claude con las herramientas MCP `solicitudes_postventa` y `resolver_solicitud` (solo rol `equipo`; queda registrado el usuario de GitHub que resolvió).
+- **Avisos en segundo plano:** crear o resolver una solicitud encola un correo en la cola `notificaciones`. El worker lo deja en la tabla `notificaciones` (bandeja de salida) con una referencia única: un reintento nunca lo duplica.
+
+```bash
+curl -X POST localhost:3000/postventa/chat -H 'content-type: application/json' \
+  -d '{"pregunta":"Quiero devolver la polera POL-NEG-M del pedido TM-1001. Mi correo es ana@example.com"}'
+curl localhost:3000/postventa/solicitudes -H "x-staff-key: $STAFF_API_KEY"
+```
+
 ## Productos vectorizados (búsqueda por significado)
 
 Cada producto guarda el embedding de su texto descriptivo (nombre, categoría, color y descripción; nunca precio, stock ni talla), junto con el hash de ese texto y el modelo que lo generó.
@@ -216,17 +237,28 @@ src/
 │   ├── database.module.ts       # TypeORM con la URL del .env
 │   ├── opciones.ts              # entidades y migraciones (app y CLI)
 │   ├── data-source.ts           # para la CLI de TypeORM
-│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas
+│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas, postventa
 ├── scripts/
 │   ├── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
 │   └── evals.ts                 # npm run evals
+├── postventa/                   # proyecto final (módulo 9)
+│   ├── pedido.entity.ts         # pedidos e items
+│   ├── solicitud.entity.ts      # solicitudes de cambio o devolución
+│   ├── reglas.ts                # la política de cambios y devoluciones, como código
+│   ├── postventa.service.ts     # verificar pedido, solicitar, listar y resolver
+│   ├── postventa.herramientas.ts # consultar_pedido y solicitar_postventa
+│   ├── postventa-chat.service.ts # el agente: instrucciones, herramientas y memoria
+│   ├── postventa.controller.ts  # /postventa/chat y /postventa/solicitudes
+│   ├── postventa.mcp.ts         # herramientas MCP para el equipo
+│   ├── procesador-notificaciones.ts # worker de la cola notificaciones
+│   └── pedidos.seed.ts          # pedidos de demo
 ├── observabilidad/
 │   ├── contexto.ts              # request id y origen por request (AsyncLocalStorage)
 │   ├── redactar.ts              # tapa datos personales antes de guardar texto
 │   ├── trazas.service.ts        # una fila por llamada al modelo; resumen y búsqueda
 │   └── observabilidad.controller.ts # /observabilidad/resumen y /llamadas
 ├── evals/
-│   ├── casos.ts                 # los casos (políticas, filtros, agente, red team)
+│   ├── casos.ts                 # los casos (políticas, filtros, agentes, red team)
 │   ├── revisar.ts               # comprobaciones con nombre para cada tipo de caso
 │   ├── juez.ts                  # LLM como juez para criterios que no se revisan con reglas
 │   └── ejecutar.ts              # corre los casos y arma el reporte
@@ -243,7 +275,7 @@ src/
 │   └── mcp-acceso.guard.ts      # valida el token y asigna el rol "equipo"
 ├── salud/                       # GET /salud para la plataforma de deploy
 ├── colas/
-│   └── colas.module.ts          # BullMQ: colas vectorizacion y tareas-agente
+│   └── colas.module.ts          # BullMQ: colas vectorizacion, tareas-agente y notificaciones
 ├── conversaciones/              # memoria del asistente (conversaciones y mensajes en Postgres)
 ├── tareas/                      # tareas en segundo plano: API, service y worker
 ├── common/

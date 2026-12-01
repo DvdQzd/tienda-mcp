@@ -11,6 +11,7 @@ import { DocumentosModule } from './documentos/documentos.module';
 import { LlmModule } from './llm/llm.module';
 import { McpModule } from './mcp/mcp.module';
 import { ObservabilidadModule } from './observabilidad/observabilidad.module';
+import { PostventaModule } from './postventa/postventa.module';
 import { ProductosModule } from './productos/productos.module';
 import { SaludModule } from './salud/salud.module';
 import { TareasModule } from './tareas/tareas.module';
@@ -40,6 +41,7 @@ import { TareasModule } from './tareas/tareas.module';
     DocumentosModule,
     AsistenteModule,
     TareasModule,
+    PostventaModule,
     SaludModule,
   ],
 })

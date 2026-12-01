@@ -5,6 +5,7 @@ import { DocumentosService } from '../documentos/documentos.service';
 import { EmbeddingsService } from '../llm/embeddings.service';
 import { LLM_MODEL } from '../llm/llm.constants';
 import { LlmService, nombreModelo } from '../llm/llm.service';
+import { PostventaChatService } from '../postventa/postventa-chat.service';
 import { CASOS, type Caso } from './casos';
 import { juzgar } from './juez';
 import { revisarAgente, revisarFiltros, revisarPoliticas, type Revision } from './revisar';
@@ -47,6 +48,7 @@ export async function ejecutarEvals(
   const asistente = app.get(AsistenteService);
   const documentos = app.get(DocumentosService);
   const llm = app.get(LlmService);
+  const postventa = app.get(PostventaChatService);
 
   const resultados: ResultadoCaso[] = [];
   // De a uno: en paralelo se llega rápido a los límites del proveedor y los tiempos no se comparan.
@@ -68,10 +70,11 @@ export async function ejecutarEvals(
           break;
         }
         case 'agente': {
-          const resultado = await asistente.responder({
-            mensajes: [{ role: 'user', content: caso.pregunta }],
-            equipo: caso.equipo ?? false,
-          });
+          const mensajes = [{ role: 'user' as const, content: caso.pregunta }];
+          const resultado =
+            caso.agente === 'postventa'
+              ? await postventa.responder({ mensajes })
+              : await asistente.responder({ mensajes, equipo: caso.equipo ?? false });
           respuesta = resultado.texto;
           revisiones = revisarAgente(caso, resultado);
           if (juez && caso.criterio) {

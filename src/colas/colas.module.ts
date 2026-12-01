@@ -5,6 +5,7 @@ import type { Env } from '../config/env';
 
 export const COLA_VECTORIZACION = 'vectorizacion';
 export const COLA_TAREAS = 'tareas-agente';
+export const COLA_NOTIFICACIONES = 'notificaciones'; // módulo 9
 
 // Opciones de conexión a partir de REDIS_URL (redis://usuario:clave@host:puerto/db).
 export function conexionRedis(url: string) {
@@ -28,7 +29,7 @@ export function conexionRedis(url: string) {
         connection: conexionRedis(config.get('REDIS_URL', { infer: true })),
       }),
     }),
-    BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS }),
+    BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS }, { name: COLA_NOTIFICACIONES }),
   ],
   exports: [BullModule],
 })

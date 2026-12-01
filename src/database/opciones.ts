@@ -7,6 +7,9 @@ import { Documentos1764540000001 } from './migrations/1764540000001-documentos';
 import { EmbeddingsProductos1764540000002 } from './migrations/1764540000002-embeddings-productos';
 import { ConversacionesYUso1764540000003 } from './migrations/1764540000003-conversaciones-y-uso';
 import { Trazas1764540000004 } from './migrations/1764540000004-trazas';
+import { Postventa1764540000005 } from './migrations/1764540000005-postventa';
+import { ItemPedido, Pedido } from '../postventa/pedido.entity';
+import { SolicitudPostventa } from '../postventa/solicitud.entity';
 import { Conversacion } from '../conversaciones/conversacion.entity';
 import { Mensaje } from '../conversaciones/mensaje.entity';
 
@@ -16,13 +19,14 @@ export function opcionesBaseDeDatos(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
-    entities: [Producto, Documento, Fragmento, Conversacion, Mensaje],
+    entities: [Producto, Documento, Fragmento, Conversacion, Mensaje, Pedido, ItemPedido, SolicitudPostventa],
     migrations: [
       Productos1764540000000,
       Documentos1764540000001,
       EmbeddingsProductos1764540000002,
       ConversacionesYUso1764540000003,
       Trazas1764540000004,
+      Postventa1764540000005,
     ],
     migrationsRun: true, // aplica las migraciones pendientes al arrancar
     synchronize: false, // el esquema lo definen las migraciones, nunca las entidades

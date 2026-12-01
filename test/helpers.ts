@@ -13,6 +13,7 @@ import { EMBEDDING_MODEL, LLM_MODEL } from '../src/llm/llm.constants';
 import { crearModeloMock } from '../src/llm/modelo-mock';
 import { ProductosVectorizacion } from '../src/productos/productos-vectorizacion.service';
 import { ProductosSeed } from '../src/productos/productos.seed';
+import { PedidosSeed } from '../src/postventa/pedidos.seed';
 
 export const CLAVE_EQUIPO = 'clave-del-equipo-para-tests';
 
@@ -43,9 +44,10 @@ export async function crearApp(
   await app
     .get(DataSource)
     .query(
-      'TRUNCATE productos, documentos, fragmentos, conversaciones, mensajes, uso_diario, trazas_llm RESTART IDENTITY CASCADE',
+      'TRUNCATE productos, documentos, fragmentos, conversaciones, mensajes, uso_diario, trazas_llm, pedidos, items_pedido, solicitudes_postventa, notificaciones RESTART IDENTITY CASCADE',
     );
   await app.get(ProductosSeed).sembrar();
+  await app.get(PedidosSeed).sembrar();
   await app.get(DocumentosService).indexarCarpeta();
   if (opciones.vectorizarProductos) await app.get(ProductosVectorizacion).backfill();
 
