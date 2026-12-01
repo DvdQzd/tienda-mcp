@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, UseFilters, UseGuards } from '@nestjs/common';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -12,6 +13,7 @@ const tareaSchema = z.object({ pregunta: z.string().trim().min(1).max(4000) });
 // proveedor"): la API responde al tiro con un id y el trabajo sigue en un worker.
 @Controller('asistente/tareas')
 @UseFilters(LlmErrorFilter)
+@UseGuards(ThrottlerGuard) // crear tareas cuesta tokens: mismo límite que el chat
 export class TareasController {
   constructor(
     private readonly tareas: TareasService,
@@ -31,6 +33,7 @@ export class TareasController {
   }
 
   @Get(':id')
+  @SkipThrottle() // consultar el estado no cuesta nada y el cliente lo hace seguido
   estado(@Param('id') id: string) {
     return this.tareas.estado(id);
   }

@@ -26,9 +26,11 @@ export class TareasService {
   }
 
   async estado(id: string) {
-    const job = await this.cola.getJob(id);
+    // Primero el estado y después el job: el estado solo avanza, así que el job leído
+    // después ya trae el resultado (o el error) que corresponde a ese estado.
+    const estado = await this.cola.getJobState(id); // waiting | active | completed | failed | unknown
+    const job = estado === 'unknown' ? undefined : await this.cola.getJob(id);
     if (!job) throw new NotFoundException(`No existe la tarea ${id} (o ya expiró)`);
-    const estado = await job.getState(); // waiting | active | completed | failed | ...
     const progreso = (job.progress as { pasos?: PasoHerramienta[] } | number) || {};
     return {
       id,

@@ -8,6 +8,10 @@ const API_KEY_POR_PROVEEDOR = {
   google: 'GOOGLE_GENERATIVE_AI_API_KEY',
 } as const;
 
+// "VARIABLE=" vacía en el .env cuenta como no definida.
+const opcional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
 export const DATABASE_URL_DEV = 'postgres://postgres:postgres@localhost:5432/tienda';
 
 export const envSchema = z
@@ -19,10 +23,7 @@ export const envSchema = z
     // Redis para las colas (módulo 6).
     REDIS_URL: z.string().url().default('redis://localhost:6379'),
     // Tope de tokens (entrada + salida) por día. Vacío = sin tope.
-    PRESUPUESTO_TOKENS_DIARIO: z.preprocess(
-      (v) => (v === '' ? undefined : v), // "PRESUPUESTO_TOKENS_DIARIO=" vacío en el .env
-      z.coerce.number().int().positive().optional(),
-    ),
+    PRESUPUESTO_TOKENS_DIARIO: opcional(z.coerce.number().int().positive()),
     // mock = modelo de prueba local: el proyecto funciona sin API key.
     AI_PROVIDER: z.enum(['mock', 'anthropic', 'openai', 'google']).default('mock'),
     // El id del modelo según tu proveedor, por ejemplo claude-haiku-5-5.
@@ -49,6 +50,12 @@ export const envSchema = z
     OAUTH_STORE: z.enum(['memoria', 'postgres']).default('memoria'),
     // Clave del equipo de la tienda: habilita las herramientas que escriben.
     // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
+    // Precio de AI_MODEL en dólares por millón de tokens (módulo 8), copiado de la página de
+    // precios de tu proveedor. Sin precio, las trazas guardan tokens pero no costo.
+    PRECIO_ENTRADA_USD_MILLON: opcional(z.coerce.number().nonnegative()),
+    PRECIO_SALIDA_USD_MILLON: opcional(z.coerce.number().nonnegative()),
+    // Preguntas al asistente por minuto y por IP (módulo 8): frena abusos que te cuestan plata.
+    LIMITE_ASISTENTE_POR_MINUTO: z.coerce.number().int().positive().default(20),
     STAFF_API_KEY: z
       .string()
       .optional()

@@ -87,7 +87,19 @@ describe('POST /asistente/chat', () => {
     expect(nombresDeTools(modelo)).not.toContain('ajustar_stock');
   });
 
-  it('el equipo puede ajustar stock conversando', async () => {
+  // Desde el módulo 8, ajustar_stock queda pendiente hasta que alguien del equipo lo aprueba.
+  const pedirYAprobar = async (http: Awaited<ReturnType<typeof crearApp>>['http'], pregunta: string) => {
+    const pedido = await http.post('/asistente/chat').set('x-staff-key', CLAVE_EQUIPO).send({ pregunta }).expect(200);
+    expect(pedido.body.estado).toBe('esperando_aprobacion');
+    const [pendiente] = pedido.body.pendientes;
+    return http
+      .post('/asistente/chat')
+      .set('x-staff-key', CLAVE_EQUIPO)
+      .send({ conversacionId: pedido.body.conversacionId, aprobacion: { aprobacionId: pendiente.aprobacionId, aprobar: true } })
+      .expect(200);
+  };
+
+  it('el equipo puede ajustar stock conversando (con aprobación)', async () => {
     const t = await crearApp({
       modelo: new MockLanguageModelV4({
         doGenerate: [
@@ -97,12 +109,9 @@ describe('POST /asistente/chat', () => {
       }),
     });
     app = t.app;
-    const res = await t.http
-      .post('/asistente/chat')
-      .set('x-staff-key', CLAVE_EQUIPO)
-      .send({ pregunta: 'llegaron 10 poleras negras M' })
-      .expect(200);
+    const res = await pedirYAprobar(t.http, 'llegaron 10 poleras negras M');
 
+    expect(res.body.estado).toBe('completa');
     expect(res.body.pasos).toEqual([expect.objectContaining({ herramienta: 'ajustar_stock', ok: true })]);
     expect((await t.http.get('/productos/POL-NEG-M').expect(200)).body.stock).toBe(13);
   });
@@ -117,11 +126,7 @@ describe('POST /asistente/chat', () => {
       }),
     });
     app = t.app;
-    const res = await t.http
-      .post('/asistente/chat')
-      .set('x-staff-key', CLAVE_EQUIPO)
-      .send({ pregunta: 'resta 100' })
-      .expect(200);
+    const res = await pedirYAprobar(t.http, 'resta 100');
 
     expect(res.body.pasos[0]).toMatchObject({ herramienta: 'ajustar_stock', ok: false });
     expect((await t.http.get('/productos/POL-NEG-M')).body.stock).toBe(3);

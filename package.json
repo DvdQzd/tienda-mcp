@@ -14,7 +14,8 @@
     "migration:run": "typeorm migration:run -d dist/database/data-source.js",
     "migration:revert": "typeorm migration:revert -d dist/database/data-source.js",
     "db:up": "docker compose up -d",
-    "vectorizar": "node dist/scripts/vectorizar-productos.js"
+    "vectorizar": "node dist/scripts/vectorizar-productos.js",
+    "evals": "node dist/scripts/evals.js"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.112",
@@ -33,6 +34,7 @@
     "@nestjs/microservices": "^12.6.3",
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/throttler": "^6.8.0",
     "@nestjs/typeorm": "^12.0.3",
     "@rekog/mcp-nest": "^2.1.0",
     "@rekog/mcp-nest-auth": "^2.1.0",

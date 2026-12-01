@@ -15,3 +15,6 @@ process.env.JWT_SECRET = 'jwt-secret-de-prueba-con-mas-de-32-caracteres';
 process.env.EQUIPO_GITHUB = 'persona-del-equipo';
 process.env.OAUTH_STORE = 'memoria';
 process.env.PUBLIC_URL = 'http://localhost:3000';
+// Precio ficticio (módulo 8): 1 USD por millón de tokens de entrada y 5 de salida.
+process.env.PRECIO_ENTRADA_USD_MILLON = '1';
+process.env.PRECIO_SALIDA_USD_MILLON = '5';

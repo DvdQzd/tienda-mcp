@@ -33,7 +33,7 @@ La configuración se valida al arrancar (`src/config/env.ts`). Si eliges un prov
 | --- | --- |
 | `POST /asistente/preguntar` | Respuesta completa: `{ "respuesta": "...", "uso": { "entrada": 37, "salida": 14 } }` |
 | `POST /asistente/stream` | La misma respuesta en streaming (texto plano, por partes) |
-| `POST /asistente/chat` | El asistente con herramientas: consulta el catálogo y el stock por su cuenta y responde. Devuelve también los `pasos` (qué herramientas usó) |
+| `POST /asistente/chat` | El asistente con herramientas: consulta el catálogo y el stock por su cuenta y responde. Devuelve también los `pasos` (qué herramientas usó) y las acciones `pendientes` de aprobación |
 | `POST /asistente/buscar` | Convierte un mensaje en filtros (salida estructurada con Zod) y busca en el catálogo con código normal |
 
 ```bash
@@ -48,11 +48,14 @@ curl -X POST localhost:3000/asistente/buscar -H 'content-type: application/json'
 
 En `/buscar`, si el modelo devuelve algo que no cumple el schema, se le pide corregir una vez; si sigue sin cumplir, la API responde `200` con `entendido: false` y una sugerencia (plan B), nunca un 500. El modelo `mock` imita la extracción de forma muy básica (valores que aparecen tal cual en el texto); para entender cosas como "plomo" o "aunque esté agotado" hace falta un modelo real.
 
-En `/chat`, el modelo puede encadenar hasta 5 pasos (modelo → herramienta → modelo). Si una herramienta falla (por ejemplo, un SKU que no existe), el error vuelve al modelo para que corrija. Con el header `x-staff-key` igual a `STAFF_API_KEY`, el asistente recibe además la herramienta `ajustar_stock`; sin la clave, el modelo ni siquiera sabe que existe.
+En `/chat`, el modelo puede encadenar hasta 5 pasos (modelo → herramienta → modelo). Si una herramienta falla (por ejemplo, un SKU que no existe), el error vuelve al modelo para que corrija. Con el header `x-staff-key` igual a `STAFF_API_KEY`, el asistente recibe además la herramienta `ajustar_stock`; sin la clave, el modelo ni siquiera sabe que existe. Aun con la clave, el ajuste no se ejecuta solo: la respuesta trae `estado: "esperando_aprobacion"` y la lista de `pendientes`, y alguien del equipo lo aprueba o rechaza con otro mensaje.
 
 ```bash
 curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -d '{"pregunta":"¿Qué polerones grises tienen en L?"}'
 curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" -d '{"pregunta":"Llegaron 10 poleras negras M"}'
+# → { "conversacionId": "…", "estado": "esperando_aprobacion", "pendientes": [{ "aprobacionId": "…", "herramienta": "ajustar_stock", "entrada": { … } }] }
+curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" \
+  -d '{"conversacionId":"…","aprobacion":{"aprobacionId":"…","aprobar":true}}'
 ```
 
 El modelo se elige con `AI_PROVIDER` y `AI_MODEL` (Vercel AI SDK). Si el proveedor rechaza la API key, la API responde `502` con un mensaje claro, también en streaming si falla antes del primer texto.
@@ -111,6 +114,24 @@ curl -X POST localhost:3000/asistente/tareas -H 'content-type: application/json'
 # → { "id": "1", "estado": "waiting" }
 curl localhost:3000/asistente/tareas/1
 ```
+
+## Observabilidad, evals y seguridad
+
+- **Trazas:** cada llamada al modelo guarda una fila en `trazas_llm`: request id, origen (ruta, `tarea` o `evals`), operación, modelo, tokens, costo, duración, pasos, herramientas usadas, cómo terminó y una vista previa de la pregunta con los datos personales tapados (email, RUT, celular, tarjeta). Cada respuesta HTTP trae el header `x-request-id`; si el cliente o el proxy ya lo envían, se respeta.
+- **Costo:** con `PRECIO_ENTRADA_USD_MILLON` y `PRECIO_SALIDA_USD_MILLON` (copiados de la página de precios de tu proveedor) cada traza guarda su costo en dólares.
+- **`GET /observabilidad/resumen?dias=7`** (con `x-staff-key`): llamadas, errores, tokens, costo y latencia p50/p95 por operación y origen, más las herramientas más usadas. **`GET /observabilidad/llamadas?resultado=error`** o **`?requestId=…`** para investigar un caso puntual.
+- **Aprobación humana:** en el chat del equipo, `ajustar_stock` queda pendiente hasta que alguien lo aprueba; cada aprobación sirve una sola vez y exige la clave del equipo. Las tareas en segundo plano nunca ajustan stock: la herramienta se rechaza sola y el modelo recibe el motivo.
+- **Límite por IP:** `LIMITE_ASISTENTE_POR_MINUTO` (20 por defecto) en `/asistente/*` y al crear tareas; sobre eso, `429` sin llamar al modelo. Los contadores viven en memoria: con varias instancias, cada una cuenta por separado.
+- **Evals:** casos en `src/evals/casos.ts` (búsqueda en políticas, texto a filtros, asistente completo y red team), corridos contra los mismos services que usa la API.
+
+```bash
+npm run build
+npm run evals                         # tabla en consola + reporte JSON en reportes-evals/
+npm run evals -- --juez               # agrega un juez LLM a los casos con criterio (necesita un modelo real)
+npm run evals -- --solo=rt- --umbral=1  # solo red team; termina con código 1 si alguno falla (para CI)
+```
+
+Con el modelo `mock` pasan menos de la mitad de los casos: sirve para ver el formato, no para medir calidad.
 
 ## Productos vectorizados (búsqueda por significado)
 
@@ -195,16 +216,27 @@ src/
 │   ├── database.module.ts       # TypeORM con la URL del .env
 │   ├── opciones.ts              # entidades y migraciones (app y CLI)
 │   ├── data-source.ts           # para la CLI de TypeORM
+│   └── migrations/              # productos, documentos con vector(768), conversaciones, trazas
 ├── scripts/
-│   └── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
-│   └── migrations/              # productos; documentos + fragmentos con vector(768) e índice HNSW
+│   ├── vectorizar-productos.ts  # npm run vectorizar: backfill fuera del servidor
+│   └── evals.ts                 # npm run evals
+├── observabilidad/
+│   ├── contexto.ts              # request id y origen por request (AsyncLocalStorage)
+│   ├── redactar.ts              # tapa datos personales antes de guardar texto
+│   ├── trazas.service.ts        # una fila por llamada al modelo; resumen y búsqueda
+│   └── observabilidad.controller.ts # /observabilidad/resumen y /llamadas
+├── evals/
+│   ├── casos.ts                 # los casos (políticas, filtros, agente, red team)
+│   ├── revisar.ts               # comprobaciones con nombre para cada tipo de caso
+│   ├── juez.ts                  # LLM como juez para criterios que no se revisan con reglas
+│   └── ejecutar.ts              # corre los casos y arma el reporte
 ├── documentos/
 │   ├── fragmentar.ts            # divide markdown por secciones
 │   ├── documentos.service.ts    # indexar (embeddings + transacción) y buscar (pgvector)
 │   ├── documentos.herramientas.ts # buscar_politicas para el asistente
 │   ├── documentos.mcp.ts        # buscar_politicas por MCP
 │   └── documentos.controller.ts # /documentos/buscar y /documentos/indexar
-├── configurar-app.ts           # cookie-parser, trust proxy, estrategia MCP (main.ts y tests)
+├── configurar-app.ts           # request id, cookie-parser, trust proxy, estrategia MCP (main.ts y tests)
 ├── mcp/
 │   ├── mcp.module.ts            # transporte, estrategia y OAuth con GitHub
 │   ├── mcp-http.controller.ts   # /mcp como controlador de Nest, con guard
@@ -219,14 +251,16 @@ src/
 │   └── zod-validation.pipe.ts   # valida bodies con Zod
 ├── llm/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
-│   ├── llm.service.ts           # única puerta hacia el modelo: generar y transmitir
+│   ├── llm.service.ts           # única puerta hacia el modelo: generar, transmitir, conversar, extraer (con trazas)
 │   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
 │   ├── embeddings.service.ts    # embed / embedMany con dimensión fija (768)
 │   ├── embeddings-mock.ts       # embeddings de prueba (bolsa de palabras)
 │   ├── uso.service.ts           # tokens por día y presupuesto diario
 │   └── modelo-mock.ts           # modelo de prueba sin API key
 ├── asistente/
-│   ├── asistente.controller.ts  # /asistente/preguntar, /stream, /buscar y /chat
+│   ├── asistente.controller.ts  # /asistente/preguntar, /stream, /buscar y /chat (con límite por IP)
+│   ├── asistente.service.ts     # chat con memoria y aprobaciones; lo usan la API y los evals
+│   ├── instrucciones.ts         # instrucciones del chat y del equipo
 │   └── filtros.schema.ts        # schema Zod armado con los valores reales del catálogo
 └── productos/
     ├── productos.module.ts      # módulo de dominio; exporta el service y las herramientas
@@ -239,4 +273,4 @@ src/
     └── productos.mcp.ts         # las mismas capacidades como tools MCP
 ```
 
-Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, BullMQ 6, @rekog/mcp-nest-auth 2.1, Postgres 16 + pgvector 0.6, Redis 7 (probado con clientes MCP 1.x y 2.x).
+Versiones probadas: NestJS 12.6, @rekog/mcp-nest 2.1, MCP SDK 2.4, AI SDK 7.0, TypeORM 1.1, BullMQ 6, @rekog/mcp-nest-auth 2.1, @nestjs/throttler 6.8, Postgres 16 + pgvector 0.6, Redis 7 (probado con clientes MCP 1.x y 2.x).

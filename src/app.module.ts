@@ -1,14 +1,16 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AsistenteModule } from './asistente/asistente.module';
 import { ColasModule } from './colas/colas.module';
 import { CommonModule } from './common/common.module';
-import { validarEnv } from './config/env';
+import { validarEnv, type Env } from './config/env';
 import { DatabaseModule } from './database/database.module';
 import { DocumentosModule } from './documentos/documentos.module';
 import { LlmModule } from './llm/llm.module';
 import { McpModule } from './mcp/mcp.module';
+import { ObservabilidadModule } from './observabilidad/observabilidad.module';
 import { ProductosModule } from './productos/productos.module';
 import { SaludModule } from './salud/salud.module';
 import { TareasModule } from './tareas/tareas.module';
@@ -20,9 +22,19 @@ import { TareasModule } from './tareas/tareas.module';
     // Después de ConfigModule: lee el entorno ya cargado (OAuth, URL pública).
     McpModule.registrar(),
     EventEmitterModule.forRoot(),
+    // Límite de requests por IP (módulo 8). Se aplica con @UseGuards(ThrottlerGuard) donde
+    // cada request cuesta plata (el asistente). Guarda los contadores en memoria: con
+    // varias instancias, cada una cuenta por separado (para eso existe un storage en Redis).
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        throttlers: [{ ttl: 60_000, limit: config.get('LIMITE_ASISTENTE_POR_MINUTO', { infer: true }) }],
+      }),
+    }),
     DatabaseModule,
     ColasModule,
     CommonModule,
+    ObservabilidadModule,
     LlmModule,
     ProductosModule,
     DocumentosModule,

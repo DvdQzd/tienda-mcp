@@ -4,6 +4,7 @@ import { INSTRUCCIONES_CHAT, INSTRUCCIONES_EQUIPO } from '../asistente/instrucci
 import { COLA_TAREAS } from '../colas/colas.module';
 import { DocumentosHerramientas } from '../documentos/documentos.herramientas';
 import { LlmService } from '../llm/llm.service';
+import { contexto } from '../observabilidad/contexto';
 import { ProductosHerramientas } from '../productos/productos.herramientas';
 import type { DatosTarea, ResultadoTarea } from './tareas.service';
 
@@ -19,7 +20,13 @@ export class ProcesadorTareas extends WorkerHost {
     super();
   }
 
-  async process(job: Job<DatosTarea, ResultadoTarea>): Promise<ResultadoTarea> {
+  // El worker no nace de un request HTTP: el contexto lo armamos aquí, con el id del job,
+  // para que las trazas de esta tarea se puedan buscar por "tarea:<id>".
+  process(job: Job<DatosTarea, ResultadoTarea>): Promise<ResultadoTarea> {
+    return contexto.ejecutar({ requestId: `tarea:${job.id}`, origen: 'tarea' }, () => this.procesar(job));
+  }
+
+  private async procesar(job: Job<DatosTarea, ResultadoTarea>): Promise<ResultadoTarea> {
     const { pregunta, equipo } = job.data;
     const { mensajesNuevos: _, ...resultado } = await this.llm.conversar({
       instrucciones: equipo ? INSTRUCCIONES_EQUIPO : INSTRUCCIONES_CHAT,
@@ -32,6 +39,16 @@ export class ProcesadorTareas extends WorkerHost {
       timeoutMs: 120_000,
       // Cada paso queda visible en GET /asistente/tareas/:id mientras la tarea corre.
       alTerminarPaso: (pasos) => job.updateProgress({ pasos }),
+      // Nadie está mirando una tarea en segundo plano: no puede cambiar datos por su cuenta.
+      // Con 'denied' la herramienta no se ejecuta y el modelo recibe el motivo para contarlo.
+      aprobaciones: {
+        ajustar_stock: {
+          type: 'denied',
+          reason:
+            'Las tareas en segundo plano no ajustan stock. Indica el ajuste que propones ' +
+            '(SKU, cantidad y motivo) para que alguien del equipo lo haga desde el chat.',
+        },
+      },
     });
     return resultado;
   }
