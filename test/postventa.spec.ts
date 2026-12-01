@@ -1,9 +1,12 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import type { INestApplication } from '@nestjs/common';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { JwtTokenService } from '@rekog/mcp-nest-auth';
 import { MockLanguageModelV4 } from 'ai/test';
 import { DataSource } from 'typeorm';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { Queue } from 'bullmq';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COLA_NOTIFICACIONES } from '../src/colas/colas.module';
 import { PedidosSeed } from '../src/postventa/pedidos.seed';
 import { PostventaService } from '../src/postventa/postventa.service';
 import { ProcesadorNotificaciones } from '../src/postventa/procesador-notificaciones';
@@ -105,6 +108,46 @@ describe('Pedidos y solicitudes', () => {
     await procesador.enviar({ solicitudId, evento: 'creada' });
     await procesador.enviar({ solicitudId, evento: 'creada' });
     await expect.poll(async () => (await app.get(DataSource).query('SELECT * FROM notificaciones')).length).toBe(1);
+  });
+
+  it('si Redis falla al encolar, la solicitud se crea igual y el aviso sale con el relevo', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const postventa = app.get(PostventaService);
+    const db = app.get(DataSource);
+    vi.spyOn(app.get<Queue>(getQueueToken(COLA_NOTIFICACIONES)), 'add').mockRejectedValueOnce(new Error('Redis caído'));
+
+    const resultado = await postventa.solicitar({
+      numero: 'TM-1001', email: 'ana@example.com', tipo: 'devolucion', skus: ['POL-NEG-M'], motivo: 'no me gustó', falla: false,
+    });
+    expect(resultado).toMatchObject({ creada: true });
+    expect(await db.query('SELECT evento FROM avisos_pendientes')).toEqual([{ evento: 'creada' }]);
+    expect(await db.query('SELECT * FROM notificaciones')).toEqual([]);
+
+    expect(await postventa.reencolarPendientes()).toBe(1);
+    await expect.poll(async () => (await db.query('SELECT * FROM notificaciones')).length, { timeout: 5_000 }).toBe(1);
+    expect(await db.query('SELECT * FROM avisos_pendientes')).toEqual([]);
+    expect(await postventa.reencolarPendientes()).toBe(0); // nada más que hacer
+  });
+
+  it('si Redis falla al resolver, la solicitud queda resuelta (sin 500) y el aviso también sale', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const postventa = app.get(PostventaService);
+    const db = app.get(DataSource);
+    const { solicitudId } = (await postventa.solicitar({
+      numero: 'TM-1001', email: 'ana@example.com', tipo: 'cambio', skus: ['PLN-GRI-L'], motivo: 'quiero talla XL', falla: false,
+    })) as { solicitudId: string };
+    await expect.poll(async () => (await db.query('SELECT * FROM avisos_pendientes')).length, { timeout: 5_000 }).toBe(0);
+
+    vi.spyOn(app.get<Queue>(getQueueToken(COLA_NOTIFICACIONES)), 'add').mockRejectedValueOnce(new Error('Redis caído'));
+    expect(await postventa.resolver(solicitudId, { aprobar: true, por: 'equipo' })).toMatchObject({ estado: 'aprobada' });
+    expect(await db.query('SELECT evento FROM avisos_pendientes')).toEqual([{ evento: 'aprobada' }]);
+
+    await postventa.reencolarPendientes();
+    await expect
+      .poll(async () => (await db.query(`SELECT asunto FROM notificaciones WHERE referencia LIKE '%-aprobada'`)).length, { timeout: 5_000 })
+      .toBe(1);
   });
 });
 
