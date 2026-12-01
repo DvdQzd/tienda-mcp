@@ -56,15 +56,20 @@ export class ProcesadorNotificaciones extends WorkerHost {
         WHERE s.id = $1`,
       [solicitudId],
     );
-    if (!solicitud) return { enviada: false }; // se borró: nada que avisar
+    if (!solicitud) return { enviada: false }; // se borró (y su aviso pendiente, en cascada)
     const { asunto, cuerpo } = PLANTILLAS[evento](solicitud);
+    const referencia = `${solicitudId}-${evento}`;
+    // El correo queda en la bandeja y el aviso deja de estar pendiente en la misma transacción.
     // referencia única: si el job se reintenta después de insertar, no se duplica el correo.
-    const filas = await this.db.query(
-      `INSERT INTO notificaciones (email, asunto, cuerpo, referencia) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (referencia) DO NOTHING RETURNING id`,
-      [solicitud.email, asunto, cuerpo, `${solicitudId}-${evento}`],
-    );
-    return { enviada: filas.length > 0 };
+    return this.db.transaction(async (m) => {
+      const filas = await m.query(
+        `INSERT INTO notificaciones (email, asunto, cuerpo, referencia) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (referencia) DO NOTHING RETURNING id`,
+        [solicitud.email, asunto, cuerpo, referencia],
+      );
+      await m.query(`DELETE FROM avisos_pendientes WHERE referencia = $1`, [referencia]);
+      return { enviada: filas.length > 0 };
+    });
   }
 
   @OnWorkerEvent('failed')

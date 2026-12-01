@@ -9,6 +9,7 @@ import { ConversacionesYUso1764540000003 } from './migrations/1764540000003-conv
 import { Trazas1764540000004 } from './migrations/1764540000004-trazas';
 import { Postventa1764540000005 } from './migrations/1764540000005-postventa';
 import { AjustesStock1764540000006 } from './migrations/1764540000006-ajustes-stock';
+import { AvisosPendientes1764540000007 } from './migrations/1764540000007-avisos-pendientes';
 import { ItemPedido, Pedido } from '../postventa/pedido.entity';
 import { SolicitudPostventa } from '../postventa/solicitud.entity';
 import { Conversacion } from '../conversaciones/conversacion.entity';
@@ -29,6 +30,7 @@ export function opcionesBaseDeDatos(url: string): DataSourceOptions {
       Trazas1764540000004,
       Postventa1764540000005,
       AjustesStock1764540000006,
+      AvisosPendientes1764540000007,
     ],
     migrationsRun: true, // aplica las migraciones pendientes al arrancar
     synchronize: false, // el esquema lo definen las migraciones, nunca las entidades
