@@ -62,14 +62,23 @@ export class ProductosService {
   }
 
   // Cada palabra del texto tiene que aparecer en algún campo ("polerón gris" → polerón Y gris).
+  // Búsqueda simple y predecible: plurales a singular ("polerones grises" → poleron gris),
+  // masculino o femenino ("negra" también busca "negro") y las tallas como palabra exacta.
   async buscar(texto?: string): Promise<Producto[]> {
     const palabras = normalizar(texto ?? '').split(/\s+/).filter(Boolean);
     const consulta = this.repo.createQueryBuilder('p').orderBy('p.sku');
+    const campos = `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color)`;
     palabras.forEach((palabra, i) => {
+      if (palabra === 'talla') return; // "talla m": lo que importa es la "m"
+      if (TALLAS.has(palabra)) {
+        consulta.andWhere(`p.talla = :t${i}`, { [`t${i}`]: palabra.toUpperCase() });
+        return;
+      }
+      const variantes = variantesDeBusqueda(palabra);
       // unaccent quita las tildes en la base: "basica" encuentra "básica".
       consulta.andWhere(
-        `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color || ' talla ' || p.talla) ILIKE :p${i}`,
-        { [`p${i}`]: `%${palabra}%` },
+        `(${variantes.map((_, j) => `${campos} ILIKE :p${i}_${j}`).join(' OR ')})`,
+        Object.fromEntries(variantes.map((v, j) => [`p${i}_${j}`, `%${escaparLike(v)}%`])),
       );
     });
     return consulta.getMany();
@@ -148,5 +157,22 @@ function desdeFila(fila: Record<string, unknown>): Partial<Producto> {
 
 // Minúsculas y sin tildes, para que "poleron" encuentre "Polerón".
 function normalizar(texto: string): string {
-  return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); // quita tildes
+}
+
+const TALLAS = new Set(['s', 'm', 'l', 'xl']);
+
+// "polerones" → poleron, "grises" → gris, "poleras" → polera; y "negra" también busca "negro".
+function variantesDeBusqueda(palabra: string): string[] {
+  let base = palabra;
+  if (base.length > 5 && base.endsWith('es')) base = base.slice(0, -2);
+  else if (base.length > 3 && base.endsWith('s')) base = base.slice(0, -1);
+  const variantes = new Set([base]);
+  if (base.length >= 4 && /[ao]$/.test(base)) variantes.add(base.slice(0, -1) + (base.endsWith('a') ? 'o' : 'a'));
+  return [...variantes];
+}
+
+// % y _ son comodines en LIKE: escritos por el usuario, se buscan literalmente.
+function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

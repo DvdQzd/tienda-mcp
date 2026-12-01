@@ -33,6 +33,17 @@ describe('ProductosService (Postgres)', () => {
     expect(conStock.every((p) => p.stock > 0)).toBe(true);
   });
 
+  it('buscar entiende plurales, femenino y tallas como palabra exacta', async () => {
+    ({ app } = await crearApp());
+    const productos = app.get(ProductosService);
+    const skus = async (texto: string) => (await productos.buscar(texto)).map((p) => p.sku);
+
+    expect(await skus('polerones grises')).toEqual(['PLN-GRI-L', 'PLN-GRI-XL']);
+    expect(await skus('poleras negras talla m')).toContain('POL-NEG-M');
+    expect(await skus('canguro l')).toEqual(['PLN-GRI-L']); // "l" es la talla, no cualquier "l"
+    expect(await skus('100%')).toEqual([]); // % se busca literal, no como comodín
+  });
+
   it('buscar ignora tildes y exige todas las palabras', async () => {
     ({ app } = await crearApp());
     const productos = app.get(ProductosService);

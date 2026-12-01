@@ -78,7 +78,9 @@ export type Env = z.infer<typeof envSchema>;
 
 // ConfigModule llama a esta función con process.env (y lo que venga del .env).
 export function validarEnv(config: Record<string, unknown>): Env {
-  const resultado = envSchema.safeParse(config);
+  // "VARIABLE=" vacía en el .env = no definida: así se usa el valor por defecto.
+  const sinVacias = Object.fromEntries(Object.entries(config).filter(([, v]) => v !== ''));
+  const resultado = envSchema.safeParse(sinVacias);
   if (!resultado.success) {
     const detalle = resultado.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
