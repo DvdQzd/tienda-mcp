@@ -1,0 +1,12 @@
+# Módulo 3 · Salida estructurada
+
+Al terminar, el modelo convierte un mensaje como «busco un polerón gris talla L por menos de 35 lucas» en filtros tipados, el código busca con ellos, y la app sigue respondiendo bien aunque el modelo no cumpla el formato. Código final: rama `modulo-03`, con 21 tests pasando. Duración total: unos 50 minutos.
+
+| Lección | Duración | Objetivo |
+| --- | --- | --- |
+| [3.1 El texto libre no le sirve a tu código](01-el-texto-libre-no-le-sirve-a-tu-codigo.md) | 6 min | Entender por qué hace falta que el modelo responda un objeto |
+| [3.2 Output.object con Zod](02-output-object-con-zod.md) | 10 min | Pedir salida estructurada y recibirla tipada |
+| [3.3 Un schema hecho con tus datos](03-un-schema-hecho-con-tus-datos.md) | 8 min | Armar los enums con el catálogo real para que el modelo no invente |
+| [3.4 El modelo decide, el código ejecuta](04-el-modelo-decide-el-codigo-ejecuta.md) | 8 min | `/asistente/buscar`: filtros del modelo, búsqueda determinista |
+| [3.5 Cuando el modelo no cumple](05-cuando-el-modelo-no-cumple.md) | 12 min | Pedir corrección una vez y tener un plan B que no sea un 500 |
+| [3.6 Tests de salida estructurada](06-tests-de-salida-estructurada.md) | 8 min | Simular respuestas buenas, malas y corregidas |

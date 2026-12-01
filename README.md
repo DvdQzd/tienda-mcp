@@ -6,6 +6,10 @@ Este repo acompaña el curso NestJS + IA y agentes. Cada módulo termina en su p
 
 La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y las herramientas MCP. No se duplica lógica.
 
+## Guion del curso
+
+El guion de los videos está en [`guion/`](guion/README.md): una carpeta por módulo y un archivo por lección.
+
 ## Requisitos
 
 - Node.js 20 o superior
