@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
+- Node.js 22.12 o superior
 
 ## Correr
 
@@ -81,7 +81,7 @@ cloudflared tunnel --url http://localhost:3000
 
 Agrega `https://<subdominio>.trycloudflare.com/mcp` como conector personalizado en la configuración de conectores de Claude. Los conectores personalizados requieren un plan pago.
 
-> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (guards + OAuth) es el siguiente paso.
+> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (OAuth con GitHub) llega en el módulo 7.
 
 ## Estructura
 
