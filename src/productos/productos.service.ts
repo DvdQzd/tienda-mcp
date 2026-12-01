@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, MoreThan, Repository, type FindOptionsWhere } from 'typeorm';
+import { LessThanOrEqual, MoreThan, QueryFailedError, Repository, type FindOptionsWhere } from 'typeorm';
 import { Producto, type Categoria, type Talla } from './producto.entity';
 import { EVENTO_TEXTO_CAMBIADO, textoParaEmbedding } from './productos-vectorizacion.service';
 
@@ -39,8 +39,15 @@ export class ProductosService {
   // Un producto nuevo nace sin embedding: el evento dispara su vectorización.
   async crear(datos: DatosProducto): Promise<Producto> {
     const sku = datos.sku.toUpperCase();
-    if (await this.repo.existsBy({ sku })) throw new ConflictException(`Ya existe el SKU ${sku}`);
-    await this.repo.insert({ ...datos, sku });
+    try {
+      await this.repo.insert({ ...datos, sku });
+    } catch (error) {
+      // La llave primaria decide, también si llegan dos POST con el mismo SKU a la vez.
+      if (error instanceof QueryFailedError && (error.driverError as { code?: string }).code === '23505') {
+        throw new ConflictException(`Ya existe el SKU ${sku}`);
+      }
+      throw error;
+    }
     this.eventos.emit(EVENTO_TEXTO_CAMBIADO, { sku });
     return this.porSku(sku);
   }
@@ -50,6 +57,7 @@ export class ProductosService {
   // Si solo cambia el precio, el embedding sigue sirviendo: no se paga de nuevo.
   async actualizar(sku: string, cambios: CambiosProducto): Promise<Producto> {
     const actual = await this.porSku(sku);
+    if (Object.keys(cambios).length === 0) return actual; // nada que cambiar
     const nuevo = { ...actual, ...cambios };
     const cambioElTexto = textoParaEmbedding(actual) !== textoParaEmbedding(nuevo);
 

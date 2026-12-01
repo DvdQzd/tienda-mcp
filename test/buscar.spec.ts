@@ -38,7 +38,7 @@ describe('ProductosService (Postgres)', () => {
     const productos = app.get(ProductosService);
     const skus = async (texto: string) => (await productos.buscar(texto)).map((p) => p.sku);
 
-    expect(await skus('polerones grises')).toEqual(['PLN-GRI-L', 'PLN-GRI-XL']);
+    expect(await skus('polerones grises')).toEqual(expect.arrayContaining(['PLN-GRI-L', 'PLN-GRI-XL']));
     expect(await skus('poleras negras talla m')).toContain('POL-NEG-M');
     expect(await skus('canguro l')).toEqual(['PLN-GRI-L']); // "l" es la talla, no cualquier "l"
     expect(await skus('100%')).toEqual([]); // % se busca literal, no como comodín

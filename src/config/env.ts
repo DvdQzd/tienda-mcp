@@ -30,6 +30,11 @@ export const envSchema = z
     ANTHROPIC_API_KEY: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
+    // Sembrar el catálogo de demo al arrancar. false en una tienda real.
+    SEMBRAR_DATOS_DEMO: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
     // Clave del equipo de la tienda: habilita las herramientas que escriben.
     // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
     STAFF_API_KEY: z
