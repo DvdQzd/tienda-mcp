@@ -24,9 +24,18 @@
    }
 
    // ON CONFLICT DO NOTHING: si vienes del módulo 5a, agrega solo el catálogo ampliado.
+   // updateEntity(false): sin esto, TypeORM pide RETURNING de las columnas con default y copia
+   // el resultado en PRODUCTOS_INICIALES por posición. Las filas que ya existían no vuelven,
+   // así que las descripciones quedarían corridas en memoria para la próxima siembra.
    async sembrar() {
      const antes = await this.repo.count();
-     await this.repo.createQueryBuilder().insert().values(PRODUCTOS_INICIALES).orIgnore().execute();
+     await this.repo
+       .createQueryBuilder()
+       .insert()
+       .values(PRODUCTOS_INICIALES)
+       .orIgnore()
+       .updateEntity(false)
+       .execute();
      const nuevos = (await this.repo.count()) - antes;
      if (nuevos > 0) this.logger.log(`Catálogo de demo: ${nuevos} productos nuevos`);
    }
@@ -42,7 +51,7 @@
 ## Decir sí o sí
 - En un sistema real no puedes apagar la tienda, borrar la base y volver a cargarla con vectores. Todo este módulo trata de agregar embeddings a algo que está funcionando y sigue cambiando.
 - La persona no busca "polera térmica manga larga": busca "algo para el frío". La búsqueda por palabras no entiende eso; la búsqueda por significado sí.
-- El seed ahora usa `orIgnore()` (`ON CONFLICT DO NOTHING`): agrega los productos que faltan y no toca los que ya están.
+- El seed ahora usa `orIgnore()` (`ON CONFLICT DO NOTHING`): agrega los productos que faltan y no toca los que ya están. Va con `updateEntity(false)`: si no, TypeORM copia lo que devuelve el `INSERT` en los objetos que le pasaste, emparejando por posición, y las filas saltadas corren todo. Pasa justo en este caso, cuando ya había productos del 5a, y se nota en la siembra siguiente del mismo proceso (en los tests, la del próximo `crearApp`).
 - Los tests de `buscar.spec.ts` asumen el catálogo de 7 productos; los ajustamos en la 5b.9.
 
 ## Cierre
