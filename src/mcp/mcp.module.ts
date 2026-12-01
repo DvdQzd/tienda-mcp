@@ -20,7 +20,11 @@ export class McpModule {
     // Los defaults de Zod (env.ts) todavía no se aplicaron: se repiten aquí.
     const env = process.env;
     const urlPublica = (env.PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, '');
-    const authActiva = Boolean(env.GITHUB_CLIENT_ID);
+    // Sin las tres credenciales completas no se monta OAuth: así el error que ve quien
+    // arranca es el de env.ts (en español, diciendo qué falta) y no el de la librería.
+    const authActiva = Boolean(
+      env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && (env.JWT_SECRET?.length ?? 0) >= 32,
+    );
     const local = ['localhost', '127.0.0.1'].includes(new URL(urlPublica).hostname);
 
     const auth = authActiva

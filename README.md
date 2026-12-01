@@ -176,7 +176,7 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
 | `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo` |
 
-Todas están marcadas como de solo lectura (`readOnlyHint: true`).
+Las de lectura están marcadas con `readOnlyHint: true`; `ajustar_stock`, con `destructiveHint: true` para que el cliente pida confirmación.
 
 ## Probarlo
 
@@ -254,7 +254,7 @@ src/
 ├── llm/
 │   ├── llm.module.ts            # elige el proveedor según AI_PROVIDER (global)
 │   ├── llm.service.ts           # única puerta hacia el modelo: generar, transmitir, conversar, extraer (con trazas)
-│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 claros
+│   ├── llm-error.filter.ts      # errores del proveedor → 502 / 429 / 504 claros
 │   ├── embeddings.service.ts    # embed / embedMany con dimensión fija (768)
 │   ├── embeddings-mock.ts       # embeddings de prueba (bolsa de palabras)
 │   ├── uso.service.ts           # tokens por día y presupuesto diario
