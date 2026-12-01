@@ -155,7 +155,7 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
 | `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo` |
 
-Todas están marcadas como de solo lectura (`readOnlyHint: true`).
+Las de lectura están marcadas con `readOnlyHint: true`; `ajustar_stock`, con `destructiveHint: true` para que el cliente pida confirmación.
 
 ## Probarlo
 

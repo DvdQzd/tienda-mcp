@@ -17,7 +17,7 @@ import { TareasModule } from './tareas/tareas.module';
   imports: [
     // Lee .env, valida con Zod y deja ConfigService disponible en toda la app.
     ConfigModule.forRoot({ isGlobal: true, validate: validarEnv }),
-    // Después de ConfigModule: lee el entorno ya cargado (OAuth, URL pública).
+    // MCP y OAuth. Carga el .env por su cuenta (ver mcp.module.ts): ConfigModule lo carga de forma asíncrona.
     McpModule.registrar(),
     EventEmitterModule.forRoot(),
     DatabaseModule,
