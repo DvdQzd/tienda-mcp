@@ -2,13 +2,13 @@
 
 API NestJS de una tienda (poleras y polerones) expuesta **al mismo tiempo** como API REST y como servidor MCP, usando [`@rekog/mcp-nest`](https://github.com/rekog-labs/MCP-Nest).
 
-Este repo acompaña el curso NestJS + IA y agentes. Cada módulo termina en un tag (`modulo-01`, `modulo-02`, ...). La rama `inicio`, solo con la API REST, es el punto de partida del video gratuito de MCP.
+Este repo acompaña el curso NestJS + IA y agentes. Cada módulo termina en su propia rama (`modulo-01`, `modulo-02`, ...). La rama `inicio`, solo con la API REST, es el punto de partida del video gratuito de MCP.
 
 La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y las herramientas MCP. No se duplica lógica.
 
 ## Requisitos
 
-- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
+- Node.js 22.12 o superior
 
 ## Correr
 
@@ -59,7 +59,7 @@ cloudflared tunnel --url http://localhost:3000
 
 Agrega `https://<subdominio>.trycloudflare.com/mcp` como conector personalizado en la configuración de conectores de Claude. Los conectores personalizados requieren un plan pago.
 
-> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (guards + OAuth) es el siguiente paso.
+> **Ojo:** este demo no tiene autenticación. Cualquiera con la URL del túnel puede llamar las tools. Úsalo solo con datos de prueba y cierra el túnel al terminar. La autenticación (OAuth con GitHub) llega en el módulo 7.
 
 ## Estructura
 
