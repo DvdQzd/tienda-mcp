@@ -20,7 +20,8 @@ export interface Aprobacion {
 export interface MensajeChat {
   conversacionId?: string; // sin id = conversación nueva
   pregunta?: string;
-  aprobacion?: Aprobacion; // en vez de una pregunta: la respuesta a una acción pendiente
+  // En vez de una pregunta: la respuesta a TODAS las acciones pendientes de la conversación.
+  aprobaciones?: Aprobacion[];
   equipo: boolean;
 }
 
@@ -53,33 +54,39 @@ export class AsistenteService {
   }
 
   // El chat con memoria: lee la conversación, agrega el turno nuevo y guarda todo.
-  async chat({ conversacionId, pregunta, aprobacion, equipo }: MensajeChat) {
+  async chat({ conversacionId, pregunta, aprobaciones, equipo }: MensajeChat) {
     // Aprobar es una acción del equipo, aunque se conozca el id de la conversación.
-    if (aprobacion && !equipo) throw new ForbiddenException('Solo el equipo puede aprobar acciones');
+    if (aprobaciones && !equipo) throw new ForbiddenException('Solo el equipo puede aprobar acciones');
 
-    const id = conversacionId ?? (await this.conversaciones.crear());
-    const historial = conversacionId ? await this.conversaciones.historial(id) : [];
+    const historial = conversacionId ? await this.conversaciones.historial(conversacionId) : [];
+    const abiertas = pendientesAbiertas(historial);
 
     let nuevos: ModelMessage[];
-    if (aprobacion) {
-      verificarPendiente(historial, aprobacion.aprobacionId);
+    if (aprobaciones) {
+      verificarAprobaciones(abiertas, aprobaciones);
       nuevos = [
         {
           role: 'tool',
-          content: [
-            {
-              type: 'tool-approval-response',
-              approvalId: aprobacion.aprobacionId,
-              approved: aprobacion.aprobar,
-              reason: aprobacion.motivo,
-            },
-          ],
+          content: aprobaciones.map((a) => ({
+            type: 'tool-approval-response' as const,
+            approvalId: a.aprobacionId,
+            approved: a.aprobar,
+            reason: a.motivo,
+          })),
         },
       ];
     } else {
+      // El modelo espera la respuesta a sus acciones antes de seguir conversando.
+      if (abiertas.length > 0) {
+        throw new ConflictException({
+          message: 'Hay acciones esperando aprobación: apruébalas o recházalas antes de preguntar otra cosa',
+          pendientes: abiertas,
+        });
+      }
       nuevos = [{ role: 'user', content: pregunta ?? '' }];
     }
 
+    const id = conversacionId ?? (await this.conversaciones.crear());
     const resultado = await this.responder({ mensajes: [...historial, ...nuevos], equipo });
     // Se guarda el turno y TODO lo que pasó (llamadas, resultados, aprobaciones pendientes),
     // así el próximo mensaje tiene el contexto completo.
@@ -87,10 +94,7 @@ export class AsistenteService {
 
     return {
       conversacionId: id,
-      respuesta:
-        resultado.estado === 'cortada'
-          ? 'No alcancé a terminar la consulta. ¿Puedes hacer una pregunta más específica?'
-          : resultado.texto,
+      respuesta: resultado.estado === 'cortada' ? mensajeCortada(resultado) : resultado.texto,
       estado: resultado.estado,
       completa: resultado.completa,
       pendientes: resultado.pendientes,
@@ -118,15 +122,39 @@ export class AsistenteService {
   }
 }
 
-// Una aprobación solo vale para una solicitud que existe y que nadie respondió todavía.
-// Sin esto, repetir el mismo POST ajustaría el stock dos veces.
-function verificarPendiente(historial: ModelMessage[], aprobacionId: string) {
+// Solicitudes de aprobación del historial que nadie respondió todavía.
+function pendientesAbiertas(historial: ModelMessage[]): string[] {
   const partes = historial.flatMap((m): { type: string; approvalId?: string }[] =>
     typeof m.content === 'string' ? [] : m.content,
   );
-  const solicitada = partes.some((p) => p.type === 'tool-approval-request' && p.approvalId === aprobacionId);
-  const respondida = partes.some((p) => p.type === 'tool-approval-response' && p.approvalId === aprobacionId);
-  if (!solicitada || respondida) {
-    throw new ConflictException('Esa aprobación no existe o ya fue respondida');
+  const respondidas = new Set(partes.filter((p) => p.type === 'tool-approval-response').map((p) => p.approvalId));
+  return partes
+    .filter((p) => p.type === 'tool-approval-request' && !respondidas.has(p.approvalId))
+    .map((p) => p.approvalId!);
+}
+
+// Cada aprobación tiene que corresponder a una solicitud abierta, y hay que responderlas
+// todas juntas: el modelo no puede seguir con una llamada sin resultado. Una aprobación
+// que ya se respondió no se acepta de nuevo (y ajustar_stock además es idempotente).
+function verificarAprobaciones(abiertas: string[], aprobaciones: Aprobacion[]) {
+  const ids = aprobaciones.map((a) => a.aprobacionId);
+  const desconocidas = ids.filter((id) => !abiertas.includes(id));
+  if (desconocidas.length > 0 || new Set(ids).size !== ids.length) {
+    throw new ConflictException('Alguna aprobación no existe, ya fue respondida o viene repetida');
+  }
+  const faltantes = abiertas.filter((id) => !ids.includes(id));
+  if (faltantes.length > 0) {
+    throw new ConflictException({ message: 'Faltan acciones por responder: hay que responderlas todas juntas', pendientes: faltantes });
   }
 }
+
+// Si se cortó después de cambiar datos, hay que decirlo: si no, la persona repite el pedido.
+function mensajeCortada(resultado: RespuestaConHerramientas): string {
+  const escrituras = resultado.pasos.filter((p) => p.ok && HERRAMIENTAS_QUE_ESCRIBEN.has(p.herramienta));
+  const base = 'No alcancé a terminar la consulta. ¿Puedes hacer una pregunta más específica?';
+  if (escrituras.length === 0) return base;
+  const detalle = escrituras.map((p) => JSON.stringify(p.entrada)).join(', ');
+  return `${base} Ojo: alcancé a ejecutar ${escrituras.map((p) => p.herramienta).join(', ')} (${detalle}); revisa antes de repetir.`;
+}
+
+const HERRAMIENTAS_QUE_ESCRIBEN = new Set(['ajustar_stock']);

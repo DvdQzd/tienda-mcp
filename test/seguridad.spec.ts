@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
 import { ProductosService } from '../src/productos/productos.service';
 import { CLAVE_EQUIPO, crearApp, llamar, texto } from './helpers';
 
@@ -55,7 +56,7 @@ describe('Aprobación humana para ajustar stock', () => {
       .set('x-staff-key', CLAVE_EQUIPO)
       .send({
         conversacionId: pedido.body.conversacionId,
-        aprobacion: { aprobacionId: pedido.body.pendientes[0].aprobacionId, aprobar: false, motivo: 'la guía no cuadra' },
+        aprobaciones: [{ aprobacionId: pedido.body.pendientes[0].aprobacionId, aprobar: false, motivo: 'la guía no cuadra' }],
       })
       .expect(200);
 
@@ -75,7 +76,7 @@ describe('Aprobación humana para ajustar stock', () => {
         .set('x-staff-key', CLAVE_EQUIPO)
         .send({
           conversacionId: pedido.body.conversacionId,
-          aprobacion: { aprobacionId: pedido.body.pendientes[0].aprobacionId, aprobar: true },
+          aprobaciones: [{ aprobacionId: pedido.body.pendientes[0].aprobacionId, aprobar: true }],
         });
 
     await aprobar().expect(200);
@@ -92,7 +93,7 @@ describe('Aprobación humana para ajustar stock', () => {
       .post('/asistente/chat')
       .send({
         conversacionId: pedido.body.conversacionId,
-        aprobacion: { aprobacionId: pedido.body.pendientes[0].aprobacionId, aprobar: true },
+        aprobaciones: [{ aprobacionId: pedido.body.pendientes[0].aprobacionId, aprobar: true }],
       })
       .expect(403);
     expect(await stock(t.http)).toBe(3);
@@ -105,16 +106,16 @@ describe('Aprobación humana para ajustar stock', () => {
     await t.http
       .post('/asistente/chat')
       .set('x-staff-key', CLAVE_EQUIPO)
-      .send({ conversacionId: body.conversacionId, aprobacion: { aprobacionId: 'no-existe', aprobar: true } })
+      .send({ conversacionId: body.conversacionId, aprobaciones: [{ aprobacionId: 'no-existe', aprobar: true }] })
       .expect(409);
   });
 
   it('pregunta y aprobación juntas, o aprobación sin conversación, son 400', async () => {
     const t = await crearApp();
     app = t.app;
-    const aprobacion = { aprobacionId: 'x', aprobar: true };
-    await t.http.post('/asistente/chat').send({ pregunta: 'hola', aprobacion }).expect(400);
-    await t.http.post('/asistente/chat').send({ aprobacion }).expect(400);
+    const aprobaciones = [{ aprobacionId: 'x', aprobar: true }];
+    await t.http.post('/asistente/chat').send({ pregunta: 'hola', aprobaciones }).expect(400);
+    await t.http.post('/asistente/chat').send({ aprobaciones }).expect(400);
   });
 });
 
@@ -205,5 +206,82 @@ describe('Límite de preguntas por minuto', () => {
     expect(modelo.doGenerateCalls).toHaveLength(20);
     // Consultar el estado de una tarea no cuenta para el límite.
     await t.http.get('/asistente/tareas/no-existe').expect(404);
+  });
+});
+
+describe('Aprobaciones: casos borde', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  const dosAjustes = () =>
+    new MockLanguageModelV4({
+      doGenerate: [
+        {
+          ...llamar('ajustar_stock', { sku: 'POL-NEG-M', cantidad: 10, motivo: 'llegó mercadería' }),
+          content: [
+            ...llamar('ajustar_stock', { sku: 'POL-NEG-M', cantidad: 10, motivo: 'llegó mercadería' }).content,
+            ...llamar('ajustar_stock', { sku: 'PLN-GRI-L', cantidad: 5, motivo: 'llegó mercadería' }).content,
+          ],
+        },
+        texto('Listo, ajusté los dos.'),
+      ],
+    });
+
+  it('con dos acciones pendientes hay que responder las dos juntas', async () => {
+    const t = await crearApp({ modelo: dosAjustes() });
+    app = t.app;
+    const pedido = await t.http
+      .post('/asistente/chat')
+      .set('x-staff-key', CLAVE_EQUIPO)
+      .send({ pregunta: 'llegaron 10 POL-NEG-M y 5 PLN-GRI-L' })
+      .expect(200);
+    const [a, b] = pedido.body.pendientes;
+    expect(pedido.body.pendientes).toHaveLength(2);
+
+    const enviar = (aprobaciones: object[]) =>
+      t.http.post('/asistente/chat').set('x-staff-key', CLAVE_EQUIPO).send({ conversacionId: pedido.body.conversacionId, aprobaciones });
+
+    // Solo una: 409 y nada se ejecuta.
+    const parcial = await enviar([{ aprobacionId: a.aprobacionId, aprobar: true }]).expect(409);
+    expect(parcial.body.pendientes).toEqual([b.aprobacionId]);
+    expect(await stock(t.http)).toBe(3);
+
+    // Una pregunta nueva con acciones abiertas también es 409.
+    await t.http
+      .post('/asistente/chat')
+      .set('x-staff-key', CLAVE_EQUIPO)
+      .send({ conversacionId: pedido.body.conversacionId, pregunta: '¿y el azul?' })
+      .expect(409);
+
+    // Las dos juntas: se ejecutan las dos, una sola vez cada una.
+    const res = await enviar([
+      { aprobacionId: a.aprobacionId, aprobar: true },
+      { aprobacionId: b.aprobacionId, aprobar: true },
+    ]).expect(200);
+    expect(res.body.estado).toBe('completa');
+    expect(await stock(t.http)).toBe(13);
+    expect(await stock(t.http, 'PLN-GRI-L')).toBe(7);
+  });
+
+  it('la misma llamada a ajustar_stock nunca suma dos veces (idempotencia por id de llamada)', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const productos = app.get(ProductosService);
+    await productos.ajustarStock('POL-NEG-M', 10, 'llegó mercadería', 'llamada-1');
+    await productos.ajustarStock('POL-NEG-M', 10, 'llegó mercadería', 'llamada-1');
+    await productos.ajustarStock('POL-NEG-M', 1, 'otro ajuste', 'llamada-2');
+    expect(await stock(t.http)).toBe(14);
+    const registro = await app.get(DataSource).query('SELECT referencia, cantidad FROM ajustes_stock ORDER BY id');
+    expect(registro).toEqual([
+      { referencia: 'llamada-1', cantidad: 10 },
+      { referencia: 'llamada-2', cantidad: 1 },
+    ]);
+  });
+
+  it('un ajuste imposible no queda registrado', async () => {
+    const t = await crearApp();
+    app = t.app;
+    await expect(app.get(ProductosService).ajustarStock('POL-NEG-M', -100, 'merma', 'llamada-x')).rejects.toThrow(/No se puede restar/);
+    expect(await app.get(DataSource).query('SELECT * FROM ajustes_stock')).toEqual([]);
   });
 });

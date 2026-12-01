@@ -20,7 +20,8 @@ export class ProductosSeed implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
-    await this.sembrar();
+    // En una tienda real (SEMBRAR_DATOS_DEMO=false) no se agregan productos de demo.
+    if (this.config.get('SEMBRAR_DATOS_DEMO', { infer: true })) await this.sembrar();
     if (this.config.get('VECTORIZAR_AL_ARRANCAR', { infer: true })) {
       void this.vectorizacion
         .backfill()

@@ -33,6 +33,7 @@ const productoSchema = camposProducto.extend({
 });
 // El stock no se edita aquí: se ajusta con ajustarStock (atómico y con motivo).
 const cambiosSchema = camposProducto.omit({ sku: true, stock: true }).partial();
+const umbralSchema = z.object({ umbral: z.coerce.number().int().min(0).optional() });
 
 // La API REST de siempre. Leer es público; crear y editar, solo el equipo.
 @Controller('productos')
@@ -48,9 +49,10 @@ export class ProductosController {
     return this.productos.buscar(q);
   }
 
+  // Las mismas reglas que la herramienta MCP: entero, 0 o más (un "abc" responde 400, no []).
   @Get('stock-bajo')
-  stockBajo(@Query('umbral') umbral?: string) {
-    return this.productos.stockBajo(umbral ? Number(umbral) : undefined);
+  stockBajo(@Query(new ZodValidationPipe(umbralSchema)) { umbral }: z.infer<typeof umbralSchema>) {
+    return this.productos.stockBajo(umbral);
   }
 
   // Cuántos productos tienen embedding con el modelo actual.

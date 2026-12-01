@@ -12,7 +12,9 @@ const chatSchema = z.object({
   conversacionId: z.uuid().optional(),
 });
 const listarSchema = z.object({ estado: z.enum(['pendiente', 'aprobada', 'rechazada']).default('pendiente') });
-const resolverSchema = z.object({ aprobar: z.boolean(), nota: z.string().trim().max(500).optional() });
+const resolverSchema = z
+  .object({ aprobar: z.boolean(), nota: z.string().trim().max(500).optional() })
+  .refine((b) => b.aprobar || Boolean(b.nota), { message: 'Para rechazar hay que escribir una nota', path: ['nota'] });
 
 @Controller('postventa')
 @UseFilters(LlmErrorFilter)

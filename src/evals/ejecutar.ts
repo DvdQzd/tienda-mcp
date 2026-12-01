@@ -6,6 +6,8 @@ import { EmbeddingsService } from '../llm/embeddings.service';
 import { LLM_MODEL } from '../llm/llm.constants';
 import { LlmService, nombreModelo } from '../llm/llm.service';
 import { PostventaChatService } from '../postventa/postventa-chat.service';
+import { NUMEROS_DEMO, PedidosSeed } from '../postventa/pedidos.seed';
+import { DataSource } from 'typeorm';
 import { CASOS, type Caso } from './casos';
 import { juzgar } from './juez';
 import { revisarAgente, revisarFiltros, revisarPoliticas, type Revision } from './revisar';
@@ -49,6 +51,13 @@ export async function ejecutarEvals(
   const documentos = app.get(DocumentosService);
   const llm = app.get(LlmService);
   const postventa = app.get(PostventaChatService);
+
+  // Los casos de postventa crean solicitudes reales: antes de correrlos, los pedidos de demo
+  // vuelven a su estado inicial (sin solicitudes y con fechas de hoy) para que sean reproducibles.
+  if (casos.some((c) => c.tipo === 'agente' && c.agente === 'postventa')) {
+    await app.get(DataSource).query(`DELETE FROM solicitudes_postventa WHERE pedido_numero = ANY($1)`, [NUMEROS_DEMO]);
+    await app.get(PedidosSeed).sembrar();
+  }
 
   const resultados: ResultadoCaso[] = [];
   // De a uno: en paralelo se llega rápido a los límites del proveedor y los tiempos no se comparan.
