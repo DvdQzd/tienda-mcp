@@ -61,6 +61,10 @@ export class DocumentosService {
       const markdown = await readFile(join(carpeta, archivo), 'utf8');
       resultados.push(await this.indexar(basename(archivo, '.md'), markdown));
     }
+    // Una política borrada o renombrada no debe seguir apareciendo en las respuestas.
+    // (Los fragmentos se borran en cascada.)
+    const vigentes = archivos.map((a) => basename(a, '.md'));
+    await this.db.query(`DELETE FROM documentos WHERE slug <> ALL($1::text[])`, [vigentes]);
     return resultados;
   }
 

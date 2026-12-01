@@ -70,3 +70,36 @@ describe('POST /asistente (preguntar y stream)', () => {
     await t.http.post('/asistente/stream').send({ pregunta: 'hola' }).expect(502);
   });
 });
+
+describe('Timeouts del proveedor', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it('si el modelo no responde a tiempo, la API responde 504 (no un 500 genérico)', async () => {
+    const t = await crearApp({
+      modelo: new MockLanguageModelV4({
+        doGenerate: async () => {
+          throw new DOMException('The operation timed out.', 'TimeoutError');
+        },
+      }),
+    });
+    app = t.app;
+    const res = await t.http.post('/asistente/preguntar').send({ pregunta: 'hola' }).expect(504);
+    expect(res.body.message).toMatch(/tardó demasiado/);
+  });
+});
+
+describe('Validación de entradas', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it('búsquedas y umbrales inválidos responden 400', async () => {
+    const t = await crearApp();
+    app = t.app;
+    await t.http.get('/documentos/buscar?q=a').expect(400);
+    await t.http.get('/documentos/buscar?q=uno&q=dos').expect(400);
+    await t.http.get('/productos/stock-bajo?umbral=abc').expect(400);
+    await t.http.get('/productos/stock-bajo?umbral=-1').expect(400);
+    await t.http.get('/productos/stock-bajo?umbral=3').expect(200);
+  });
+});

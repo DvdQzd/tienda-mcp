@@ -154,6 +154,9 @@ export class ProductosVectorizacion {
       .addSelect('p.stock', 'stock')
       .addSelect('p.embedding <=> :vector', 'distancia')
       .where('p.embedding IS NOT NULL')
+      // Solo vectores del modelo actual: compararlos con otro modelo no tiene sentido
+      // (mientras corre el backfill tras un cambio de modelo, esos productos no aparecen).
+      .andWhere('p.embedding_modelo = :modelo', { modelo: this.embeddings.idModelo })
       .orderBy('distancia')
       .addOrderBy('p.sku')
       .limit(40)

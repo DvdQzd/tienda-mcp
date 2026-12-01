@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
 - Docker (para Postgres + pgvector y Redis), o un Postgres 16 propio con las extensiones `vector` y `unaccent` y un Redis 7
 
 ## Correr

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, MoreThan, Repository, type FindOptionsWhere } from 'typeorm';
+import { LessThanOrEqual, MoreThan, QueryFailedError, Repository, type FindOptionsWhere } from 'typeorm';
 import { Producto, type Categoria, type Talla } from './producto.entity';
 import { EVENTO_TEXTO_CAMBIADO, textoParaEmbedding } from './productos-vectorizacion.service';
 
@@ -39,8 +39,15 @@ export class ProductosService {
   // Un producto nuevo nace sin embedding: el evento dispara su vectorización.
   async crear(datos: DatosProducto): Promise<Producto> {
     const sku = datos.sku.toUpperCase();
-    if (await this.repo.existsBy({ sku })) throw new ConflictException(`Ya existe el SKU ${sku}`);
-    await this.repo.insert({ ...datos, sku });
+    try {
+      await this.repo.insert({ ...datos, sku });
+    } catch (error) {
+      // La llave primaria decide, también si llegan dos POST con el mismo SKU a la vez.
+      if (error instanceof QueryFailedError && (error.driverError as { code?: string }).code === '23505') {
+        throw new ConflictException(`Ya existe el SKU ${sku}`);
+      }
+      throw error;
+    }
     this.eventos.emit(EVENTO_TEXTO_CAMBIADO, { sku });
     return this.porSku(sku);
   }
@@ -50,6 +57,7 @@ export class ProductosService {
   // Si solo cambia el precio, el embedding sigue sirviendo: no se paga de nuevo.
   async actualizar(sku: string, cambios: CambiosProducto): Promise<Producto> {
     const actual = await this.porSku(sku);
+    if (Object.keys(cambios).length === 0) return actual; // nada que cambiar
     const nuevo = { ...actual, ...cambios };
     const cambioElTexto = textoParaEmbedding(actual) !== textoParaEmbedding(nuevo);
 
@@ -62,14 +70,23 @@ export class ProductosService {
   }
 
   // Cada palabra del texto tiene que aparecer en algún campo ("polerón gris" → polerón Y gris).
+  // Búsqueda simple y predecible: plurales a singular ("polerones grises" → poleron gris),
+  // masculino o femenino ("negra" también busca "negro") y las tallas como palabra exacta.
   async buscar(texto?: string): Promise<Producto[]> {
     const palabras = normalizar(texto ?? '').split(/\s+/).filter(Boolean);
     const consulta = this.repo.createQueryBuilder('p').orderBy('p.sku');
+    const campos = `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color)`;
     palabras.forEach((palabra, i) => {
+      if (palabra === 'talla') return; // "talla m": lo que importa es la "m"
+      if (TALLAS.has(palabra)) {
+        consulta.andWhere(`p.talla = :t${i}`, { [`t${i}`]: palabra.toUpperCase() });
+        return;
+      }
+      const variantes = variantesDeBusqueda(palabra);
       // unaccent quita las tildes en la base: "basica" encuentra "básica".
       consulta.andWhere(
-        `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color || ' talla ' || p.talla) ILIKE :p${i}`,
-        { [`p${i}`]: `%${palabra}%` },
+        `(${variantes.map((_, j) => `${campos} ILIKE :p${i}_${j}`).join(' OR ')})`,
+        Object.fromEntries(variantes.map((v, j) => [`p${i}_${j}`, `%${escaparLike(v)}%`])),
       );
     });
     return consulta.getMany();
@@ -148,5 +165,22 @@ function desdeFila(fila: Record<string, unknown>): Partial<Producto> {
 
 // Minúsculas y sin tildes, para que "poleron" encuentre "Polerón".
 function normalizar(texto: string): string {
-  return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); // quita tildes
+}
+
+const TALLAS = new Set(['s', 'm', 'l', 'xl']);
+
+// "polerones" → poleron, "grises" → gris, "poleras" → polera; y "negra" también busca "negro".
+function variantesDeBusqueda(palabra: string): string[] {
+  let base = palabra;
+  if (base.length > 5 && base.endsWith('es')) base = base.slice(0, -2);
+  else if (base.length > 3 && base.endsWith('s')) base = base.slice(0, -1);
+  const variantes = new Set([base]);
+  if (base.length >= 4 && /[ao]$/.test(base)) variantes.add(base.slice(0, -1) + (base.endsWith('a') ? 'o' : 'a'));
+  return [...variantes];
+}
+
+// % y _ son comodines en LIKE: escritos por el usuario, se buscan literalmente.
+function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

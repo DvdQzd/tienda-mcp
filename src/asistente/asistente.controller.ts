@@ -4,7 +4,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { LlmErrorFilter } from '../llm/llm-error.filter';
+import { LlmErrorFilter, responderTimeout } from '../llm/llm-error.filter';
 import { ExtraccionFallidaError, LlmService } from '../llm/llm.service';
 import { DocumentosHerramientas } from '../documentos/documentos.herramientas';
 import { ProductosHerramientas } from '../productos/productos.herramientas';
@@ -65,6 +65,12 @@ export class AsistenteController {
     // texto, todavía podemos responder con el status correcto (el filtro se encarga).
     for await (const parte of resultado.stream) {
       if (parte.type === 'error') throw parte.error;
+      // Un timeout llega como 'abort' (no como 'error'). Si no fue el cliente el que cortó
+      // y todavía no mandamos texto, respondemos 504 en vez de un 200 vacío.
+      if (parte.type === 'abort' && !corte.signal.aborted) {
+        if (!res.headersSent) return responderTimeout(res);
+        break;
+      }
       if (parte.type === 'text-delta') {
         if (!res.headersSent) res.status(200).type('text/plain; charset=utf-8');
         res.write(parte.text);
