@@ -25,7 +25,7 @@ export const envSchema = z
     OPENAI_API_KEY: z.string().optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
     // Clave del equipo de la tienda: habilita las herramientas que escriben.
-    // Vacía = nadie puede escribir. En el módulo 7 se reemplaza por auth de verdad.
+    // Vacía = nadie puede escribir. Se queda para la API y el chat; MCP usa OAuth desde el módulo 7.
     STAFF_API_KEY: z
       .string()
       .optional()
