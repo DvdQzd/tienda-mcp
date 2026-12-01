@@ -7,6 +7,7 @@ import { Documentos1764540000001 } from './migrations/1764540000001-documentos';
 import { EmbeddingsProductos1764540000002 } from './migrations/1764540000002-embeddings-productos';
 import { ConversacionesYUso1764540000003 } from './migrations/1764540000003-conversaciones-y-uso';
 import { Trazas1764540000004 } from './migrations/1764540000004-trazas';
+import { AjustesStock1764540000006 } from './migrations/1764540000006-ajustes-stock';
 import { Conversacion } from '../conversaciones/conversacion.entity';
 import { Mensaje } from '../conversaciones/mensaje.entity';
 
@@ -23,6 +24,7 @@ export function opcionesBaseDeDatos(url: string): DataSourceOptions {
       EmbeddingsProductos1764540000002,
       ConversacionesYUso1764540000003,
       Trazas1764540000004,
+      AjustesStock1764540000006,
     ],
     migrationsRun: true, // aplica las migraciones pendientes al arrancar
     synchronize: false, // el esquema lo definen las migraciones, nunca las entidades

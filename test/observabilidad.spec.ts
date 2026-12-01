@@ -17,6 +17,10 @@ describe('Redacción de datos personales', () => {
     expect(limpio).toBe('Soy [email], RUT [rut], cel [telefono], tarjeta [tarjeta]');
   });
 
+  it.each(['+56 9 8765 4321', '+56987654321', '56987654321', '9 8765 4321', '987654321'])('tapa el celular %s', (cel) => {
+    expect(redactar(`llámame al ${cel}`)).toBe('llámame al [telefono]');
+  });
+
   it('no toca SKUs, precios ni tallas', () => {
     const texto = 'POL-NEG-M a $12.990, talla L, quedan 3';
     expect(redactar(texto)).toBe(texto);

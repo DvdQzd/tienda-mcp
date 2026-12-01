@@ -9,7 +9,7 @@ const PATRONES: [RegExp, string][] = [
   // RUT chileno: 12.345.678-9, 12345678-9, 9.876.543-K
   [/\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g, '[rut]'],
   // Celular chileno: +56 9 1234 5678, 56912345678, 9 1234 5678
-  [/(?:\+?56[\s-]?)?\b9[\s-]?\d{4}[\s-]?\d{4}\b/g, '[telefono]'],
+  [/(?<![\w+])(?:\+?56[\s-]?)?9[\s-]?\d{4}[\s-]?\d{4}(?!\d)/g, '[telefono]'],
 ];
 
 export function redactar(texto: string): string {

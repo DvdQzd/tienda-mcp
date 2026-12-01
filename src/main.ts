@@ -14,7 +14,9 @@ async function bootstrap() {
   await app.listen(port); // REST + MCP + OAuth en el mismo puerto
   const url = config.get('PUBLIC_URL', { infer: true });
   console.log(`API REST: ${url}/productos`);
-  console.log(`MCP:      ${url}/mcp ${config.get('GITHUB_CLIENT_ID') ? '(OAuth con GitHub)' : '(sin autenticación)'}`);
+  // Mismo valor que usó McpModule al registrarse (no el de ConfigService), para no mentir.
+  const authActiva = app.get<boolean>('MCP_AUTH_ACTIVA');
+  console.log(`MCP:      ${url}/mcp ${authActiva ? '(OAuth con GitHub)' : '(sin autenticación: solo para desarrollo)'}`);
   console.log(`IA:       ${config.get('AI_PROVIDER', { infer: true })}`);
 }
 void bootstrap();

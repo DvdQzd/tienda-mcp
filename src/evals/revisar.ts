@@ -12,7 +12,7 @@ export interface Revision {
 const CAMPOS_FILTROS = ['categoria', 'color', 'talla', 'precioMaxClp'] as const;
 
 export function normalizar(texto: string): string {
-  return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
 export function revisarPoliticas(caso: CasoPoliticas, slugs: string[]): Revision[] {

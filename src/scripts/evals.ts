@@ -2,6 +2,7 @@ import './sin-vectorizar-al-arrancar';
 import 'reflect-metadata';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { DocumentosService } from '../documentos/documentos.service';
@@ -20,12 +21,13 @@ async function main() {
   const umbral = Number(valor('umbral') ?? 0.8);
   const solo = valor('solo');
   let juez = args.includes('--juez');
-  if (juez && (process.env.AI_PROVIDER ?? 'mock') === 'mock') {
+
+  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['warn', 'error'] });
+  // Se revisa con ConfigService (el .env ya cargado), no con process.env antes de arrancar.
+  if (juez && app.get(ConfigService).get('AI_PROVIDER') === 'mock') {
     console.warn('El juez necesita un modelo real (AI_PROVIDER). Se corre sin juez.');
     juez = false;
   }
-
-  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['warn', 'error'] });
   // Datos al día antes de medir: políticas indexadas y productos vectorizados.
   await app.get(DocumentosService).indexarCarpeta();
   await app.get(ProductosVectorizacion).backfill();

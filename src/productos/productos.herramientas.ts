@@ -52,9 +52,11 @@ export const DEFINICIONES = {
       cantidad: z
         .number()
         .int()
+        .min(-10_000)
+        .max(10_000)
         .refine((n) => n !== 0, 'La cantidad no puede ser 0')
         .describe('Unidades a sumar (positivo) o restar (negativo)'),
-      motivo: z.string().min(3).describe('Por qué se ajusta, para el registro'),
+      motivo: z.string().trim().min(3).max(200).describe('Por qué se ajusta, para el registro'),
     }),
   },
 } as const;
@@ -100,8 +102,10 @@ export class ProductosHerramientas {
       ajustar_stock: tool({
         description: DEFINICIONES.ajustar_stock.descripcion,
         inputSchema: DEFINICIONES.ajustar_stock.schema,
-        execute: async ({ sku, cantidad, motivo }) =>
-          this.productos.ajustarStock(sku, cantidad, motivo),
+        // El id de la llamada es la llave de idempotencia: si la misma llamada se ejecuta
+        // dos veces (una aprobación repetida, un reintento), el stock se ajusta una sola vez.
+        execute: async ({ sku, cantidad, motivo }, { toolCallId }) =>
+          this.productos.ajustarStock(sku, cantidad, motivo, toolCallId),
       }),
     };
   }

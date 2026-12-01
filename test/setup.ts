@@ -18,3 +18,4 @@ process.env.PUBLIC_URL = 'http://localhost:3000';
 // Precio ficticio (módulo 8): 1 USD por millón de tokens de entrada y 5 de salida.
 process.env.PRECIO_ENTRADA_USD_MILLON = '1';
 process.env.PRECIO_SALIDA_USD_MILLON = '5';
+process.env.LIMITE_ASISTENTE_POR_MINUTO = '20'; // el test del límite cuenta con 20, aunque tu .env diga otra cosa

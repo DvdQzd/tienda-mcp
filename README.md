@@ -8,7 +8,7 @@ La idea: el mismo `ProductosService` alimenta el controlador REST de siempre y l
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22.12 o superior (el AI SDK 7 y vitest 5 lo exigen)
 - Docker (para Postgres + pgvector y Redis), o un Postgres 16 propio con las extensiones `vector` y `unaccent` y un Redis 7
 
 ## Correr
@@ -48,14 +48,14 @@ curl -X POST localhost:3000/asistente/buscar -H 'content-type: application/json'
 
 En `/buscar`, si el modelo devuelve algo que no cumple el schema, se le pide corregir una vez; si sigue sin cumplir, la API responde `200` con `entendido: false` y una sugerencia (plan B), nunca un 500. El modelo `mock` imita la extracción de forma muy básica (valores que aparecen tal cual en el texto); para entender cosas como "plomo" o "aunque esté agotado" hace falta un modelo real.
 
-En `/chat`, el modelo puede encadenar hasta 5 pasos (modelo → herramienta → modelo). Si una herramienta falla (por ejemplo, un SKU que no existe), el error vuelve al modelo para que corrija. Con el header `x-staff-key` igual a `STAFF_API_KEY`, el asistente recibe además la herramienta `ajustar_stock`; sin la clave, el modelo ni siquiera sabe que existe. Aun con la clave, el ajuste no se ejecuta solo: la respuesta trae `estado: "esperando_aprobacion"` y la lista de `pendientes`, y alguien del equipo lo aprueba o rechaza con otro mensaje.
+En `/chat`, el modelo puede encadenar hasta 5 pasos (modelo → herramienta → modelo). Si una herramienta falla (por ejemplo, un SKU que no existe), el error vuelve al modelo para que corrija. Con el header `x-staff-key` igual a `STAFF_API_KEY`, el asistente recibe además la herramienta `ajustar_stock`; sin la clave, el modelo ni siquiera sabe que existe. Aun con la clave, el ajuste no se ejecuta solo: la respuesta trae `estado: "esperando_aprobacion"` y la lista de `pendientes`, y alguien del equipo los aprueba o rechaza todos juntos con otro mensaje. Mientras haya acciones pendientes, una pregunta nueva en esa conversación responde `409`. Cada ajuste queda registrado en `ajustes_stock` con el id de la llamada: la misma llamada nunca suma dos veces.
 
 ```bash
 curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -d '{"pregunta":"¿Qué polerones grises tienen en L?"}'
 curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" -d '{"pregunta":"Llegaron 10 poleras negras M"}'
 # → { "conversacionId": "…", "estado": "esperando_aprobacion", "pendientes": [{ "aprobacionId": "…", "herramienta": "ajustar_stock", "entrada": { … } }] }
 curl -X POST localhost:3000/asistente/chat -H 'content-type: application/json' -H "x-staff-key: $STAFF_API_KEY" \
-  -d '{"conversacionId":"…","aprobacion":{"aprobacionId":"…","aprobar":true}}'
+  -d '{"conversacionId":"…","aprobaciones":[{"aprobacionId":"…","aprobar":true}]}'
 ```
 
 El modelo se elige con `AI_PROVIDER` y `AI_MODEL` (Vercel AI SDK). Si el proveedor rechaza la API key, la API responde `502` con un mensaje claro, también en streaming si falla antes del primer texto.
@@ -95,10 +95,12 @@ La API REST y el chat siguen usando `x-staff-key` para el equipo; el OAuth es de
 
 ```bash
 docker build -t tienda-mcp .
-docker run -p 3000:3000 --env-file .env tienda-mcp
+docker run -p 3000:3000 --env-file .env --add-host=host.docker.internal:host-gateway tienda-mcp
 ```
 
-La imagen corre `node dist/main.js` con dependencias de producción y aplica las migraciones al arrancar. Necesita un Postgres con `vector` y `unaccent` y un Redis accesibles desde `DATABASE_URL` y `REDIS_URL`. `GET /salud` responde `503` si alguno no está disponible. Detrás del proxy de la plataforma, `PUBLIC_URL` tiene que ser la URL pública con `https`.
+Dentro del contenedor, `localhost` es el propio contenedor: para usar el Postgres y el Redis de `docker compose`, cambia `localhost` por `host.docker.internal` en `DATABASE_URL` y `REDIS_URL`. Usa una OAuth App de GitHub por entorno (local y producción), cada una con su callback `{PUBLIC_URL}/callback`, y `SEMBRAR_DATOS_DEMO=false` en una tienda real.
+
+La imagen corre `node dist/main.js` con dependencias de producción y aplica las migraciones al arrancar. Necesita un Postgres con `vector` y `unaccent` y un Redis accesibles desde `DATABASE_URL` y `REDIS_URL`. `GET /salud` responde `503` si alguno no está disponible. Detrás del proxy de la plataforma, `PUBLIC_URL` tiene que ser la URL pública con `https`; si la app queda expuesta directo a internet sin proxy, usa `TRUST_PROXY=0`. El login muestra una pantalla de consentimiento con el cliente que pide acceso.
 
 Para conectarlo a Claude: agrega `{PUBLIC_URL}/mcp` como conector personalizado; Claude abre el login de GitHub la primera vez. Con Claude Code: `claude mcp add --transport http tienda {PUBLIC_URL}/mcp`.
 
@@ -111,8 +113,8 @@ Para conectarlo a Claude: agrega `{PUBLIC_URL}/mcp` como conector personalizado;
 
 ```bash
 curl -X POST localhost:3000/asistente/tareas -H 'content-type: application/json' -d '{"pregunta":"Revisa el stock bajo y arma un resumen para reponer"}'
-# → { "id": "1", "estado": "waiting" }
-curl localhost:3000/asistente/tareas/1
+# → { "id": "3f6c1a2e-…", "estado": "waiting" }
+curl localhost:3000/asistente/tareas/3f6c1a2e-…   # el id que devolvió el POST
 ```
 
 ## Observabilidad, evals y seguridad
@@ -121,7 +123,7 @@ curl localhost:3000/asistente/tareas/1
 - **Costo:** con `PRECIO_ENTRADA_USD_MILLON` y `PRECIO_SALIDA_USD_MILLON` (copiados de la página de precios de tu proveedor) cada traza guarda su costo en dólares.
 - **`GET /observabilidad/resumen?dias=7`** (con `x-staff-key`): llamadas, errores, tokens, costo y latencia p50/p95 por operación y origen, más las herramientas más usadas. **`GET /observabilidad/llamadas?resultado=error`** o **`?requestId=…`** para investigar un caso puntual.
 - **Aprobación humana:** en el chat del equipo, `ajustar_stock` queda pendiente hasta que alguien lo aprueba; cada aprobación sirve una sola vez y exige la clave del equipo. Las tareas en segundo plano nunca ajustan stock: la herramienta se rechaza sola y el modelo recibe el motivo.
-- **Límite por IP:** `LIMITE_ASISTENTE_POR_MINUTO` (20 por defecto) en `/asistente/*` y al crear tareas; sobre eso, `429` sin llamar al modelo. Los contadores viven en memoria: con varias instancias, cada una cuenta por separado.
+- **Límite por IP:** `LIMITE_ASISTENTE_POR_MINUTO` (20 por defecto), un solo contador por IP para todo lo que llama al modelo o a los embeddings: `/asistente/*`, crear tareas y `/documentos/buscar`. Sobre eso, `429` sin llamar al modelo. Los contadores viven en memoria: con varias instancias, cada una cuenta por separado.
 - **Evals:** casos en `src/evals/casos.ts` (búsqueda en políticas, texto a filtros, asistente completo y red team), corridos contra los mismos services que usa la API.
 
 ```bash

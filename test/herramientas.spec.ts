@@ -95,7 +95,7 @@ describe('POST /asistente/chat', () => {
     return http
       .post('/asistente/chat')
       .set('x-staff-key', CLAVE_EQUIPO)
-      .send({ conversacionId: pedido.body.conversacionId, aprobacion: { aprobacionId: pendiente.aprobacionId, aprobar: true } })
+      .send({ conversacionId: pedido.body.conversacionId, aprobaciones: [{ aprobacionId: pendiente.aprobacionId, aprobar: true }] })
       .expect(200);
   };
 
@@ -142,3 +142,4 @@ describe('POST /asistente/chat', () => {
     expect(res.body.respuesta).toMatch(/No alcancé a terminar/);
   });
 });
+

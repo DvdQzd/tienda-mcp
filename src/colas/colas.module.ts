@@ -16,6 +16,7 @@ export function conexionRedis(url: string) {
     password: u.password || undefined,
     db: Number(u.pathname.slice(1) || 0),
     maxRetriesPerRequest: null, // BullMQ lo exige para los workers
+    tls: u.protocol === 'rediss:' ? {} : undefined, // rediss:// = Redis administrado con TLS
   };
 }
 

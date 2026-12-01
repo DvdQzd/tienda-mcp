@@ -29,6 +29,9 @@ import { TareasModule } from './tareas/tareas.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
         throttlers: [{ ttl: 60_000, limit: config.get('LIMITE_ASISTENTE_POR_MINUTO', { infer: true }) }],
+        // Un solo contador por IP para todas las rutas con el guard (chat, stream, tareas…).
+        // Sin esto, cada ruta tiene su propio límite y se suman.
+        generateKey: (_contexto, ip) => `ia:${ip}`,
       }),
     }),
     DatabaseModule,
