@@ -92,5 +92,8 @@ export function validarEnv(config: Record<string, unknown>): Env {
       .join('\n');
     throw new Error(`Configuración inválida:\n${detalle}`);
   }
-  return resultado.data;
+  // Todas las claves del schema, aunque queden undefined. ConfigService.get() solo busca en
+  // process.env las que faltan, y ahí una "VARIABLE=" vacía seguiría valiendo "".
+  const todas = Object.fromEntries(Object.keys(envSchema.shape).map((clave) => [clave, undefined]));
+  return { ...todas, ...resultado.data } as Env;
 }
