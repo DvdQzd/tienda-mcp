@@ -25,5 +25,10 @@ describe('validarEnv', () => {
     expect(() =>
       validarEnv({ AI_PROVIDER: 'google', AI_MODEL: '', GOOGLE_GENERATIVE_AI_API_KEY: '' }),
     ).toThrow(/AI_MODEL/);
+    // La clave queda en el resultado, con undefined: si faltara, ConfigService.get() iría a
+    // buscarla a process.env y se encontraría con el "" del .env.
+    const env = validarEnv({ AI_MODEL: '' });
+    expect(Object.hasOwn(env, 'AI_MODEL')).toBe(true);
+    expect(env.AI_MODEL).toBeUndefined();
   });
 });
