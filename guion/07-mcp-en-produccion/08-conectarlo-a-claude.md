@@ -6,7 +6,7 @@
 
 ## Antes de grabar
 - Código de `modulo-07` desplegado en la plataforma que prefieras (el código menciona Railway, Render y Fly), con un Postgres que tenga `vector` y `unaccent` y un Redis. Health check de la plataforma apuntando a `/salud`.
-- **Una segunda OAuth App de GitHub para producción**, con callback `https://<tu-dominio>/callback` (GitHub acepta una callback URL por app).
+- **Una segunda OAuth App de GitHub para producción**, con callback `https://<tu-dominio>/callback` (así el secreto de producción no se comparte con el de tu máquina).
 - Variables en la plataforma: `PUBLIC_URL=https://<tu-dominio>` (sin `/` al final), `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET` de la app de producción, un `JWT_SECRET` nuevo, `EQUIPO_GITHUB`, `OAUTH_STORE=postgres`, `DATABASE_URL`, `REDIS_URL` y el proveedor de IA que uses.
 - Plan B sin plataforma: la imagen o `npm run start:dev` local con `cloudflared tunnel --url http://localhost:3000`, `PUBLIC_URL` = la URL del túnel y la callback de la OAuth App apuntando a ella. La URL cambia en cada ejecución: hay que actualizar las dos cosas cada vez.
 - Dos cuentas de GitHub: una que esté en `EQUIPO_GITHUB` y una que no. Claude (web o escritorio) con plan pago, sin el conector de 7.1.
