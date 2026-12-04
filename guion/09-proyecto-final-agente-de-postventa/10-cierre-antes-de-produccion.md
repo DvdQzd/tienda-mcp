@@ -41,7 +41,7 @@ Cada punto de la lista evita un problema concreto. Conviene saber cuál.
 
 - **`PRECIO_ENTRADA_USD_MILLON` y `PRECIO_SALIDA_USD_MILLON`.** Sin precio, `trazas_llm` guarda tokens pero no costo, y no sabes cuánto te cuesta cada conversación de postventa. Cópialos de la página de precios del proveedor para el `AI_MODEL` que uses.
 - **`TRUST_PROXY`.** El límite por IP lee la IP del cliente. Detrás de un proxy (la plataforma de deploy), la IP real viene en el header `X-Forwarded-For`. Con `1`, Express confía en un proxy. Si la app queda expuesta directo a internet con `1`, cualquiera puede inventar ese header, cambiar de IP en cada request y saltarse el límite. Ahí va `0`.
-- **`OAUTH_STORE=postgres`.** Con `memoria`, los clientes OAuth registrados y los perfiles se pierden al reiniciar. Cada deploy obligaría al equipo a conectar Claude de nuevo. Y con dos instancias, cada una tendría su propia memoria.
+- **`OAUTH_STORE=postgres`.** Con `memoria`, los clientes OAuth registrados y los perfiles se pierden al reiniciar. Después de cada deploy, lo más probable es que el equipo tenga que volver a conectar Claude. Y con dos instancias, cada una tendría su propia memoria.
 - **`EQUIPO_GITHUB`.** Es la lista de quién puede aprobar devoluciones. Revísala cuando alguien entra o sale del equipo; el cambio aplica al reiniciar la app.
 - **`PRESUPUESTO_TOKENS_DIARIO` y `LIMITE_ASISTENTE_POR_MINUTO`.** El chat de postventa es público: sin tope, un bot puede gastar tu cuenta del proveedor en una noche.
 - **Evals sobre el umbral.** `npm run evals -- --umbral=0.8` termina con código 1 bajo el 80%. Corrélo antes de cambiar de modelo o de prompt, no solo una vez.
