@@ -84,7 +84,7 @@ El mock v1 sumaba 1 en una posición por cada aparición de una raíz. El v2 cam
 El mismo texto produce otro vector. Es, en todo sentido, otro modelo. Por eso cambia el `modelId`. Si cambias el algoritmo y te olvidas del id, `pendientes()` no ve nada raro y conviven vectores v1 y v2 sin aviso.
 
 ### El script: Nest sin HTTP
-`NestFactory.createApplicationContext(AppModule)` construye el mismo contenedor de dependencias que la app, pero sin servidor HTTP. Ejecuta los hooks de ciclo de vida: migraciones, `onApplicationBootstrap` de los seeds, registro de listeners. `app.get(ProductosVectorizacion)` busca la instancia en cualquier módulo.
+`NestFactory.createApplicationContext(AppModule)` construye el mismo contenedor de dependencias que la app, pero sin servidor HTTP. Inicializa todo igual que la app: TypeORM conecta y corre las migraciones pendientes, y se ejecutan los hooks de ciclo de vida (los `onApplicationBootstrap` de los seeds y el registro de listeners). `app.get(ProductosVectorizacion)` busca la instancia en cualquier módulo.
 
 `await app.close()` al final no es decoración. Cierra el pool de conexiones de Postgres. Sin eso, los sockets abiertos mantienen vivo el event loop y el script no termina.
 
