@@ -169,7 +169,7 @@ Con `reintentos = 1`, el `for` hace como máximo dos vueltas. En la segunda llam
 
 Es la misma técnica que usarías con una persona: "esto me mandaste, esto está mal, corrígelo". El mensaje del asistente solo se agrega si `error.text` tiene contenido. Una respuesta vacía produce `error.text === ''`, y algunos proveedores rechazan un mensaje de asistente vacío.
 
-¿Por qué el mock falla igual en la segunda vuelta? `ultimaPregunta()` lee el último mensaje del usuario, que ahora es el pedido de corrección. Ese texto contiene el JSON anterior, con `"precioMaxClp":0`. La regex del mock toma ese `0` como primer número y arma la misma respuesta. Un modelo real lee el error y corrige; normalmente omitiría el precio o preguntaría por él.
+¿Por qué el mock falla igual en la segunda vuelta? `ultimaPregunta()` lee el último mensaje del usuario, que ahora es el pedido de corrección. Ese texto contiene el JSON anterior, con `"precioMaxClp":0`. La regex del mock toma ese `0` como primer número y arma la misma respuesta. Un modelo real lee el error y corrige; en este caso lo esperable es que omita el precio.
 
 ### Tres mecanismos distintos
 Hay tres cosas que se parecen y no son lo mismo:
@@ -198,4 +198,4 @@ Un 422 también sería defendible. Se eligió 200 para que el frontend trate el 
 
 ### Para leer más
 - https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data
-- https://zod.dev/json-schema
+- https://ai-sdk.dev/docs/reference/ai-sdk-errors/ai-no-object-generated-error
