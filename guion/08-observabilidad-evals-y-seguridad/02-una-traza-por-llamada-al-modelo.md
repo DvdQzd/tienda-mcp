@@ -91,7 +91,7 @@ Se registra con `app.use()` en `configurarApp` y antes de `cookieParser()` porqu
 
 ### `iniciarTraza`: cronómetro y registro único
 - `performance.now()` es un reloj monotónico: no salta si el sistema ajusta la hora, a diferencia de `Date.now()`.
-- `terminar()` y `fallar()` llaman a `guardar()`, que tiene un flag `registrada`. En `streamText` pueden llegar dos callbacks para la misma llamada (por ejemplo `onError` y después `onAbort`); el flag deja solo la primera.
+- `terminar()` y `fallar()` llaman a `guardar()`, que tiene un flag `registrada`. En `streamText` se registran tres callbacks (`onEnd`, `onError` y `onAbort`) y el código no supone que llegue uno solo; el flag deja solo el primero que llegue (el comentario del código lo dice para `onEnd` y `onError`).
 - Si `LlmService` se crea sin `TrazasService` (por eso `@Optional()`), `guardar()` no hace nada. Así se puede probar `LlmService` sin base de datos.
 
 Dos detalles que conviene saber:
