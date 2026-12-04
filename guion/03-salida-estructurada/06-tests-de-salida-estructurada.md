@@ -91,7 +91,7 @@ En `buscar.spec.ts` sí hay instrucciones, así que el prompt empieza con un men
 ### Por qué el `APICallError` sale tal cual
 El test crea el error con `isRetryable: false`. El ciclo de reintentos del AI SDK funciona así: si el error no es reintentable y fue el primer intento, relanza el error original. Si hubo reintentos antes, lo envuelve en un `RetryError`. Aquí es el primer intento, así que llega un `APICallError`.
 
-Después, `extraer()` ve que no es `NoObjectGeneratedError` y lo relanza sin pedir corrección. Eso es lo que verifica `rejects.toBeInstanceOf(APICallError)`. Si el status fuera 429, `isRetryable` sería `true` por defecto y el AI SDK reintentaría con espera, lo que haría el test lento.
+Después, `extraer()` ve que no es `NoObjectGeneratedError` y lo relanza sin pedir corrección. Eso es lo que verifica `rejects.toBeInstanceOf(APICallError)`. Si el test no fijara `isRetryable` y el status fuera 429, valdría `true` por defecto y el AI SDK reintentaría con espera, lo que haría el test lento.
 
 ### Unitario e integración
 Los dos archivos prueban a distinta altura:

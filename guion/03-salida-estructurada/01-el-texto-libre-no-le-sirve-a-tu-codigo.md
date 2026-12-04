@@ -77,7 +77,7 @@ El JSON del paso 3 es el contrato entre el modelo y el código:
 En la lección 3.3 se suma `soloConStock`, que tiene valor por defecto `true`.
 
 ### ¿Y tool calling?
-Tool calling (que el modelo pida ejecutar una función, módulo 4) también produce JSON que cumple un schema. De hecho, uno de los modos de Anthropic en el AI SDK fuerza una herramienta llamada `json` para conseguir salida estructurada (se ve en 3.2). La diferencia es de intención. Con tool calling el modelo pide una acción y tú decides si la ejecutas. Con salida estructurada solo quieres datos de vuelta. Para "entiende este mensaje y dame filtros", salida estructurada es lo directo.
+Tool calling (que el modelo pida ejecutar una función, módulo 4) también produce JSON que cumple un schema. De hecho, uno de los modos de Anthropic en el AI SDK usa una herramienta llamada `json` para conseguir salida estructurada (se ve en 3.2). La diferencia es de intención. Con tool calling el modelo pide una acción y tú decides si la ejecutas. Con salida estructurada solo quieres datos de vuelta. Para "entiende este mensaje y dame filtros", salida estructurada es lo directo.
 
 ### Errores típicos
 - **El modelo responde JSON dentro de un bloque Markdown.** Pasa cuando lo pides solo en el prompt. `JSON.parse` falla con `Unexpected token`. Con `Output.object` el AI SDK lanza `NoObjectGeneratedError` (lección 3.5).
