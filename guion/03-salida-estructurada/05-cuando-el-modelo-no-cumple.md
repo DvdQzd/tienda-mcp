@@ -116,3 +116,86 @@
 ## Cierre
 - Comprobación: `npx tsc --noEmit` sin errores; el `curl` de «polerón de 0 lucas» responde 200 con `entendido: false`.
 - Siguiente: en 3.6 dejamos todo esto cubierto con tests que simulan respuestas buenas, malas y corregidas, sin gastar tokens.
+
+## A fondo
+
+### Anatomía de `NoObjectGeneratedError`
+`generateText` lanza `NoObjectGeneratedError` cuando no puede convertir la respuesta en un objeto válido. En `ai` 7.0.186 trae estas propiedades:
+
+- `message`: «No object generated: could not parse the response.» (no era JSON) o «No object generated: response did not match schema.» (JSON que no cumple).
+- `cause`: el error original. Es un `JSONParseError` o un `TypeValidationError`.
+- `text`: el texto que respondió el modelo.
+- `response`, `usage` y `finishReason`: metadatos de la llamada. `usage` sirve para ver cuánto costó la respuesta que se descartó.
+
+`extraer()` arma el `motivo` con `error.cause.message`, porque es más útil que el `message` genérico. Para «polerón de 0 lucas» con el mock, el motivo real es este (Zod lo formatea con saltos de línea):
+
+```text
+Type validation failed: Value: {"categoria":"poleron","precioMaxClp":0,"soloConStock":true}.
+Error message: [
+  {
+    "origin": "number",
+    "code": "too_small",
+    "minimum": 0,
+    "inclusive": false,
+    "path": [
+      "precioMaxClp"
+    ],
+    "message": "Too small: expected number to be >0"
+  }
+]
+```
+
+Y para una respuesta que no es JSON, como `???`:
+
+```text
+JSON parsing failed: Text: ???.
+Error message: SyntaxError: Unexpected token '?', "???" is not valid JSON
+```
+
+Los dos traen lo que el modelo necesita para corregir: qué respondió, qué campo falló y por qué. Por eso se le devuelve tal cual, solo recortado.
+
+### `isInstance()` y no `instanceof`
+Los errores del AI SDK se reconocen con `NoObjectGeneratedError.isInstance(error)`. Por dentro, cada error lleva una marca con `Symbol.for('vercel.ai.error.AI_NoObjectGeneratedError')`. `Symbol.for` usa un registro global, así que la marca funciona aunque haya dos copias del paquete `ai` en `node_modules`. Con dos copias, `instanceof` fallaría, porque serían dos clases distintas.
+
+`ExtraccionFallidaError` es nuestra y existe en un solo archivo, así que `instanceof` basta. `override name` sirve para que el log y el stack muestren `ExtraccionFallidaError` en vez de `Error`.
+
+### El loop, llamada por llamada
+Con `reintentos = 1`, el `for` hace como máximo dos vueltas. En la segunda llamada, el modelo recibe esta conversación:
+
+1. `system`: `INSTRUCCIONES_FILTROS`.
+2. `user`: «polerón de 0 lucas».
+3. `assistant`: su respuesta anterior, `{"categoria":"poleron","precioMaxClp":0,"soloConStock":true}`.
+4. `user`: «Esa respuesta no cumple el formato pedido (Type validation failed: ...). Responde de nuevo solo con el objeto correcto.»
+
+Es la misma técnica que usarías con una persona: "esto me mandaste, esto está mal, corrígelo". El mensaje del asistente solo se agrega si `error.text` tiene contenido. Una respuesta vacía produce `error.text === ''`, y algunos proveedores rechazan un mensaje de asistente vacío.
+
+¿Por qué el mock falla igual en la segunda vuelta? `ultimaPregunta()` lee el último mensaje del usuario, que ahora es el pedido de corrección. Ese texto contiene el JSON anterior, con `"precioMaxClp":0`. La regex del mock toma ese `0` como primer número y arma la misma respuesta. Un modelo real lee el error y corrige; normalmente omitiría el precio o preguntaría por él.
+
+### Tres mecanismos distintos
+Hay tres cosas que se parecen y no son lo mismo:
+
+- **`maxRetries: 2`**: el AI SDK repite la misma llamada HTTP si falla con un `APICallError` marcado como reintentable. Por defecto son los status 408, 409, 429 y 5xx. Espera entre intentos (2 segundos, después 4) y respeta el header `retry-after` si es razonable. Si agota los intentos, lanza `RetryError`.
+- **`timeout: 30_000`**: corta la llamada si tarda demasiado. Termina en 504 por el filtro del módulo 2.
+- **La corrección**: una llamada nueva, con más mensajes. Se paga completa y además tiene más tokens de entrada que la primera.
+
+En el peor caso, un `/buscar` hace 2 llamadas a `generateText`, cada una con hasta 3 intentos HTTP. Por eso `reintentos` vale 1 y no 5: cada corrección suma latencia y costo, y si el modelo no corrigió a la primera, rara vez lo hace a la tercera.
+
+### Por qué recortar el motivo a 500 caracteres
+El mensaje de Zod incluye el valor completo que respondió el modelo. Si el modelo responde un texto largo, el motivo crece igual. Ese texto va a dos lugares: al log, donde ensucia, y de vuelta al modelo, donde se paga como tokens de entrada. 500 caracteres alcanzan para el campo que falló y la regla que rompió.
+
+### Por qué el plan B responde 200
+Un 500 dice "el servidor está roto", y no es el caso. Un 502 dice "el proveedor falló", y tampoco: respondió, solo que mal. Desde el punto de vista del cliente, la API funcionó y no entendió la búsqueda. `entendido: false` le deja al frontend decidir qué mostrar, y `sugerencia` le da algo útil a la persona.
+
+Un 422 también sería defendible. Se eligió 200 para que el frontend trate el caso como una respuesta normal, sin pasar por su manejo de errores.
+
+### Lo que el loop no cubre
+- **Errores del proveedor** (`APICallError`, `RetryError`): se relanzan a propósito y los traduce el `LlmErrorFilter`.
+- **`NoOutputGeneratedError`**: si el proveedor termina sin texto y con un `finishReason` distinto de `stop` (por ejemplo, un filtro de contenido), leer `resultado.output` lanza este error. No es `NoObjectGeneratedError`, así que no se corrige y termina en 502.
+- **Respuesta cortada por largo** (`finishReason: 'length'`): el JSON queda incompleto y falla como `JSONParseError`. Pedir corrección rara vez ayuda; el arreglo es subir el límite de tokens o achicar el schema.
+
+### La alternativa: reparar sin preguntar
+`generateObject` tiene una opción `repairText`: una función que recibe el texto y el error y devuelve un texto arreglado, sin llamar de nuevo al modelo. En AI SDK 7, `generateObject` está marcado como obsoleto («Use `generateText` with an `output` setting instead.»), y `generateText` no tiene `repairText`. El loop de `extraer()` cumple ese rol pidiéndole la corrección al modelo. Reparar con código sirve para errores mecánicos, como quitar los backticks de Markdown. Para un error de contenido, como un precio de 0, hace falta que el modelo vuelva a pensar.
+
+### Para leer más
+- https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data
+- https://zod.dev/json-schema
