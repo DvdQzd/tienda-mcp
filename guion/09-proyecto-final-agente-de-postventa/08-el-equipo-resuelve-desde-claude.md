@@ -118,7 +118,7 @@ En MCP hay dos tipos de error. Los de protocolo (herramienta desconocida, reques
 `resolver` atrapa `NotFoundException`, `ConflictException` y `BadRequestException` y devuelve `{ content: [{ type: 'text', text: error.message }], isError: true }`. Así Claude lee «La solicitud ya fue resuelta» y se lo explica a la persona. `@rekog/mcp-nest` también convierte una excepción no atrapada en `isError: true`, pero la registra con `logger.error`. Atraparlas aquí separa los errores esperados de los bugs en el log.
 
 ### Errores típicos
-- Claude no ve `solicitudes_postventa`: tu usuario no está en `EQUIPO_GITHUB`, o OAuth no está configurado. Revisa que el token sea de un login nuevo después de cambiar la variable.
+- Claude no ve `solicitudes_postventa`: tu usuario no está en `EQUIPO_GITHUB`, o OAuth no está configurado. El rol se calcula en cada request desde `EQUIPO_GITHUB`: después de cambiar la variable basta con reiniciar la app.
 - 500 al resolver con un id raro: alguien quitó la validación de UUID.
 - Dos correos de resolución para la misma solicitud: el `UPDATE` perdió el `AND estado = 'pendiente'`.
 - 403 en REST: falta el header `x-staff-key` o la clave del `.env` no coincide (mínimo 16 caracteres).
