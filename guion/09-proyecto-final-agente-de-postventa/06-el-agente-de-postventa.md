@@ -74,7 +74,7 @@ Eso tiene una consecuencia de seguridad: el `conversacionId` funciona como un se
 
 - `ZodValidationPipe(chatSchema)`: `pregunta` de 1 a 2000 caracteres y `conversacionId` opcional con `z.uuid()`. Un body inválido responde 400 sin gastar tokens.
 - `@UseGuards(ThrottlerGuard)`: el mismo contador por IP que el asistente (`generateKey` devuelve `ia:${ip}`), así que 20 preguntas por minuto en total entre todos los endpoints con IA. La 21 responde 429.
-- `@UseFilters(LlmErrorFilter)`: traduce los errores del proveedor. API key mala, 502; el proveedor limita, 429; timeout, la respuesta de timeout del filtro.
+- `@UseFilters(LlmErrorFilter)`: traduce los errores del proveedor. API key mala, 502; el proveedor limita, 429; timeout del proveedor, 504.
 - `@HttpCode(200)`: un `POST` en Nest responde 201 por defecto, y aquí no se crea un recurso.
 
 Como `LlmService` usa el contexto del request, las trazas de este endpoint quedan con origen `POST /postventa/chat`. Eso es lo que verás en la 9.9.
