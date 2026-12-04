@@ -33,3 +33,65 @@
 ## Cierre
 - `npm test` con 130 tests en verde: el código queda igual a la rama `modulo-09`.
 - «Con esto tienes un backend con IA que puedes defender frente a tu equipo: qué hace el modelo, qué decide el código y cómo lo mides».
+
+## A fondo
+
+### La lista de verificación, explicada
+Cada punto de la lista evita un problema concreto. Conviene saber cuál.
+
+- **`PRECIO_ENTRADA_USD_MILLON` y `PRECIO_SALIDA_USD_MILLON`.** Sin precio, `trazas_llm` guarda tokens pero no costo, y no sabes cuánto te cuesta cada conversación de postventa. Cópialos de la página de precios del proveedor para el `AI_MODEL` que uses.
+- **`TRUST_PROXY`.** El límite por IP lee la IP del cliente. Detrás de un proxy (la plataforma de deploy), la IP real viene en el header `X-Forwarded-For`. Con `1`, Express confía en un proxy. Si la app queda expuesta directo a internet con `1`, cualquiera puede inventar ese header, cambiar de IP en cada request y saltarse el límite. Ahí va `0`.
+- **`OAUTH_STORE=postgres`.** Con `memoria`, los clientes OAuth registrados y los perfiles se pierden al reiniciar. Cada deploy obligaría al equipo a conectar Claude de nuevo. Y con dos instancias, cada una tendría su propia memoria.
+- **`EQUIPO_GITHUB`.** Es la lista de quién puede aprobar devoluciones. Revísala cuando alguien entra o sale del equipo; el cambio aplica al reiniciar la app.
+- **`PRESUPUESTO_TOKENS_DIARIO` y `LIMITE_ASISTENTE_POR_MINUTO`.** El chat de postventa es público: sin tope, un bot puede gastar tu cuenta del proveedor en una noche.
+- **Evals sobre el umbral.** `npm run evals -- --umbral=0.8` termina con código 1 bajo el 80%. Corrélo antes de cambiar de modelo o de prompt, no solo una vez.
+- **Retención de trazas y conversaciones.** `mensajes` guarda lo que escriben los clientes, incluidos correos y números de pedido. Hoy no se borra nada. Decide un plazo y un proceso que borre lo antiguo.
+- **Proveedor de correo real.** Ver más abajo.
+- **`SEMBRAR_DATOS_DEMO=false`.** Los pedidos `TM-1001` a `TM-1004` y sus correos están publicados en este curso. En producción, cualquiera podría consultarlos.
+
+### Lo que ya aguanta varias instancias, y lo que no
+Si mañana corres dos copias de la app detrás de un balanceador, estas reglas siguen funcionando porque viven en Postgres o en Redis, no en memoria:
+
+- Una sola solicitud pendiente por pedido: el índice único parcial.
+- Una sola resolución por solicitud: el `UPDATE ... WHERE estado = 'pendiente'`.
+- Un solo job por aviso: el `jobId` fijo.
+- Un solo correo por aviso: `referencia` única en `notificaciones`.
+- El relevo: corre en cada instancia, y las tres reglas anteriores lo hacen inofensivo.
+
+Lo que **no** se comparte: el contador del `ThrottlerGuard`. El `ThrottlerModule` no tiene un `storage` configurado, así que usa memoria. Con dos instancias, cada IP tiene 20 preguntas por minuto **en cada una**. Para un límite global hay que configurar un almacenamiento compartido (por ejemplo, en Redis). No lo verifiqué con un paquete concreto para esta versión del throttler.
+
+### El último tramo: un correo real
+Hoy el worker «envía» insertando en `notificaciones`. Con un proveedor real, el problema de la 9.7 aparece otra vez, ahora entre tu base y la API del proveedor: no hay transacción que una el envío con el `INSERT`.
+
+- Si envías y después guardas, y el proceso muere entre medio, el reintento envía de nuevo: correo duplicado.
+- Si guardas y después envías, y el envío falla, el correo queda marcado como enviado sin haber salido.
+
+Las dos salidas que menciona el comentario de `procesador-notificaciones.ts`:
+
+1. **Un estado por correo.** `notificaciones` gana una columna `estado` (`pendiente` o `enviada`). El worker inserta `pendiente`, llama al proveedor y marca `enviada`. Un reintento que encuentra `enviada` no hace nada; uno que encuentra `pendiente` reintenta el envío. Queda una ventana mínima de duplicado si el proceso muere justo después de enviar.
+2. **La llave de idempotencia del proveedor.** Muchos proveedores aceptan una llave por envío y descartan el segundo con la misma llave. `referencia` (`<solicitudId>-<evento>`) ya es esa llave. Revisa la documentación de tu proveedor: el nombre y la duración de la llave cambian.
+
+### Apagado ordenado
+`main.ts` llama a `configurarApp(app)`, que activa `app.enableShutdownHooks()`. Cuando la plataforma manda `SIGTERM` en un deploy:
+
+1. `onModuleDestroy`: `PostventaService` detiene el relevo y `@nestjs/bullmq` cierra los workers, esperando los jobs en curso.
+2. `onApplicationShutdown`: se cierran las colas y las conexiones.
+
+Si un deploy corta un job a la mitad, el outbox y la idempotencia cubren el resto: el job se reintenta o el relevo lo vuelve a encolar.
+
+### El patrón, para cualquier dominio
+El mismo diseño sirve para reservas, soporte técnico, cobranza o reclamos:
+
+1. **Herramientas pequeñas y por trabajo.** Cada una hace una cosa, con un schema estricto. El agente solo tiene las que necesita.
+2. **Verificación antes de entregar datos.** Lo que el modelo ve, el usuario puede verlo.
+3. **Reglas en funciones puras.** Con la fecha (y cualquier otra dependencia) como parámetro, para probar los bordes.
+4. **Una persona donde hay riesgo.** El agente propone; una persona aprueba, autenticada y registrada.
+5. **Concurrencia en la base.** Índices únicos y `UPDATE` condicionados en vez de `if` en el código.
+6. **Efectos secundarios con outbox.** Lo que sale a otro sistema se anota en la misma transacción y se entrega al menos una vez a un consumidor idempotente.
+7. **Medir siempre.** Trazas por origen, presupuesto y evals que se repiten sobre datos conocidos.
+
+### Para leer más
+- https://docs.nestjs.com/fundamentals/lifecycle-events
+- https://docs.bullmq.io/guide/going-to-production
+- https://docs.nestjs.com/security/rate-limiting
+- https://www.anthropic.com/engineering/building-effective-agents
