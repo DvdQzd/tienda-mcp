@@ -86,7 +86,7 @@ texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 - Un error (API key, red, timeout) se captura y se convierte en la revisión `sin errores` fallida. Una caída del proveedor en el caso 4 no te deja sin reporte.
 - `scripts/evals.ts` importa primero `./sin-vectorizar-al-arrancar`, que pone `VECTORIZAR_AL_ARRANCAR=false`: así la app no lanza su backfill en segundo plano mientras el script hace el suyo.
 - Todo corre dentro de ``contexto.ejecutar({ requestId: `evals:${Date.now()}`, origen: 'evals' }, ...)``. Todas las trazas de una corrida comparten ese request id: puedes pedir `/observabilidad/llamadas?requestId=evals:...` y ver cuánto costó la corrida completa.
-- Bajo el umbral se usa `process.exitCode = 1` y no `process.exit(1)`: el proceso termina solo cuando se vacían los buffers, así la tabla y la ruta del reporte alcanzan a imprimirse.
+- Bajo el umbral se usa `process.exitCode = 1` y no `process.exit(1)`: `exit()` termina de inmediato y puede cortar salida pendiente (por ejemplo cuando stdout es un pipe en CI). Con `exitCode`, el proceso termina solo cuando no queda trabajo, y la tabla y la ruta del reporte alcanzan a imprimirse.
 - Los argumentos se leen con el formato `--nombre=valor`. `--umbral 1` (con espacio) no se reconoce y se usa 0,8.
 
 ### Errores típicos
