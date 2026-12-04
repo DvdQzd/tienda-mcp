@@ -80,7 +80,7 @@ Las tres llamadas a `actualizar()` emiten tres eventos casi juntos. Según el mo
 - Los tests se cuelgan y terminan por timeout del hook o del test: Redis no está arriba. Como la conexión usa `maxRetriesPerRequest: null`, el `flushdb()` espera para siempre en vez de fallar con `ECONNREFUSED`. `docker compose up -d` y vuelve a correr.
 - `relation "conversaciones" does not exist`: la base `tienda_test` no tiene la migración nueva. La app la aplica al arrancar (`migrationsRun: true`); revisa que esté registrada en `opciones.ts`.
 - El test del reintento pasa a veces y a veces no: revisa que nada más esté consumiendo la db 1, por ejemplo otra corrida de tests en paralelo. Comparten las colas.
-- `expected 'waiting' to be one of completed, failed`: el worker de tareas no está registrado o la app de test no lo levantó.
+- `esperarTarea` falla por timeout y el último error muestra la tarea en `waiting`: el worker de tareas no está registrado o la app de test no lo levantó.
 
 ### Para leer más
 - https://vitest.dev/api/vi#vi-waitfor
