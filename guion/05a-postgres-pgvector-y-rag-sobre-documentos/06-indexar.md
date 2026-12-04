@@ -145,7 +145,7 @@ Al final borra lo que ya no está con `slug <> ALL($1::text[])`. El driver `pg` 
 - `expected 768 dimensions, not 1536`: el proveedor devolvió otra dimensión.
 - Un error de pgvector al crear el índice que dice que la columna tiene más de 2000 dimensiones: HNSW sobre `vector` acepta hasta 2000. Baja la dimensión (o usa `halfvec`, que acepta hasta 4000).
 - 40 fragmentos en vez de 20 después de re-indexar: el `delete` quedó fuera de la transacción o filtrando mal.
-- 403 en `POST /documentos/indexar` con la clave correcta: `STAFF_API_KEY` en `.env` no coincide, o tiene menos de 16 caracteres y la app no arrancó con ella.
+- 403 en `POST /documentos/indexar` con la clave que crees correcta: el header no coincide con `STAFF_API_KEY`, o no hay `STAFF_API_KEY` definida (sin clave, `esEquipo` siempre responde `false`). Si cambiaste el `.env`, reinicia la app.
 
 ### Para leer más
 - https://github.com/pgvector/pgvector
