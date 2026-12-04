@@ -40,3 +40,71 @@
 ## Cierre
 - `npm run build` compila. En la demo, `GET /productos/vectorizacion` muestra `pendientes: 0` un momento después del `PATCH`. La falla y el reintento se ven en el test de la 6.9.
 - "Vectorizar es fácil de reintentar. Un agente que conversa con herramientas, no tanto. Vamos a las tareas largas."
+
+## A fondo
+
+### El ciclo de vida de un job de vectorización
+Sigamos un `PATCH /productos/LIN-BEI-M` que cambia la descripción.
+
+1. `ProductosService.actualizar()` guarda en Postgres y emite `producto.texto-cambiado` con `this.eventos.emit(...)`. No espera a los listeners: el `PATCH` responde igual de rápido.
+2. `alCambiarTexto` llama a `cola.add('sincronizar', { sku: 'LIN-BEI-M' }, opciones)`. El script Lua revisa la deduplicación: intenta `SET bull:vectorizacion:de:producto:LIN-BEI-M <id> NX`. Si la llave no existía, guarda el hash del job y empuja el id a `bull:vectorizacion:wait`.
+3. Un worker libre (hay hasta 4 por proceso, por `concurrency: 4`) mueve el id de `wait` a `active` y crea el lock `bull:vectorizacion:<id>:lock` con 30 s de vida. El worker lo renueva cada 15 s mientras trabaja.
+4. Se llama a `process(job)`, que hace `vectorizacion.sincronizar('LIN-BEI-M')`. Esa función lee el producto actual, solo si está pendiente, llama al proveedor y guarda.
+5. Si `process` termina bien, el script `moveToFinished` borra la llave de deduplicación. Como hay `removeOnComplete: true`, borra también el hash del job. Si quedó una edición guardada para después (ver abajo), crea el job siguiente.
+6. Si `process` lanza un error, BullMQ suma un intento (`atm`). Si quedan intentos, calcula el backoff y deja el job en `:delayed`. Cuando se cumple el plazo, vuelve a `wait` y se repite desde el paso 3.
+7. Al quinto fallo, el job pasa a `:failed`. Con `removeOnFail: { age: 7 * 24 * 3600 }`, ahí queda una semana. La llave de deduplicación se borra, así que la próxima edición crea un job nuevo.
+
+### El backoff exponencial, con números
+La fórmula de BullMQ es `2 ^ (intentosHechos - 1) * delay`. Con `delay: 2_000`:
+- Falla el intento 1: espera 2 s.
+- Falla el 2: espera 4 s.
+- Falla el 3: espera 8 s.
+- Falla el 4: espera 16 s.
+- Falla el 5: no hay más intentos.
+
+En total son unos 30 s de espera entre intentos, más lo que tarde cada llamada. Además, `embedMany` ya reintenta 2 veces por su cuenta (`maxRetries: 2`) los errores que el AI SDK considera reintentables: 408, 409, 429 y 5xx. Un error que no sea de la API, como un `Error` cualquiera, no lo reintenta el AI SDK, pero sí BullMQ.
+
+El backoff existe para no golpear a un proveedor que ya está con problemas. Si reintentaras de inmediato, cinco intentos se gastarían en un segundo, justo cuando el proveedor más necesita respirar.
+
+### Deduplicación con `keepLastIfActive`, paso a paso
+Tres ediciones seguidas de `LIN-BEI-M`:
+- Edición 1: no hay llave `de:producto:LIN-BEI-M`. Se crea el job A y la llave apunta a A.
+- Edición 2, con A todavía en `wait`: el `SET … NX` falla. A no está activo, así que la edición se descarta. No importa: cuando A corra, va a leer el texto actual.
+- A pasa a `active`. Llega la edición 3: el `SET … NX` falla, pero A está activo. Con `keepLastIfActive`, BullMQ guarda los datos del job nuevo en el hash `bull:vectorizacion:dn:producto:LIN-BEI-M`. Si llegan más ediciones, ese hash se sobrescribe.
+- A termina: se borra la llave `de:` y, como existe `dn:`, se crea el job B con esos datos. B lee el texto final.
+
+El resultado es lo que dice la documentación: como máximo dos jobs por producto, uno activo y uno esperando. Si A está en `:delayed` esperando un reintento, no cuenta como activo: una edición nueva se absorbe y el reintento lee el texto actual igual.
+
+### Por qué el job lleva solo el SKU
+Si el job llevara el texto, un job viejo podría guardar un vector de un texto que ya no existe. Con solo el SKU, el worker siempre lee el estado actual de la fila. Además, el hash del job en Redis queda chico.
+
+### La escritura optimista en SQL
+El `tx.update(Producto, { sku, nombre, descripcion, categoria, color }, { ... })` genera algo así:
+
+```sql
+UPDATE productos
+SET embedding = $1, embedding_hash = $2, embedding_modelo = $3
+WHERE sku = $4 AND nombre = $5 AND descripcion = $6 AND categoria = $7 AND color = $8
+```
+
+Si alguien cambió la descripción mientras el proveedor calculaba, la condición no calza, el `UPDATE` afecta 0 filas y el vector se descarta en silencio. El producto sigue pendiente y el job siguiente lo arregla.
+
+Alternativas:
+- `SELECT … FOR UPDATE` antes de llamar al proveedor: bloquea la fila durante segundos, con una transacción abierta esperando una API externa. Mala idea.
+- Una columna `version` que suba en cada edición: funciona igual de bien, pero agrega una columna y obliga a mantenerla. Comparar los textos aprovecha que justo esos campos son los que se vectorizan.
+
+### El hueco entre Postgres y Redis
+Guardar el producto y encolar el job son dos escrituras en dos sistemas distintos. Si el proceso muere después del `save` y antes de que el `add` llegue a Redis, el job se pierde. Lo mismo si Redis está caído y el proceso se reinicia antes de que vuelva.
+
+La red de seguridad es el backfill del 5b: toma todo lo que esté pendiente. La solución formal se llama "outbox": guardar el pedido en una tabla de Postgres dentro de la misma transacción y que otro proceso lo pase a la cola. Para vectorizar no vale la pena, porque el backfill ya cubre el caso.
+
+### Errores típicos
+- En el log, `Vectorizar LIN-BEI-M falló (intento 1/5): …`. El evento `failed` del worker se emite en cada intento fallido, no solo en el último. Si ves `5/5`, el job quedó en `:failed`.
+- Para ver los fallidos: `docker compose exec redis redis-cli ZRANGE bull:vectorizacion:failed 0 -1` y luego `HGET bull:vectorizacion:<id> failedReason`.
+- `pendientes` no baja a 0 después del `PATCH`: revisa que `ProcesadorVectorizacion` esté en los `providers` de `ProductosModule`. Sin él, los jobs se acumulan en `wait` y nadie los toma.
+- `npm run vectorizar` falla con `ECONNREFUSED`: levanta la app entera, y la app se conecta a Redis al arrancar.
+
+### Para leer más
+- https://docs.bullmq.io/guide/jobs/deduplication
+- https://docs.bullmq.io/guide/retrying-failing-jobs
+- https://docs.bullmq.io/guide/queues/auto-removal-of-jobs
