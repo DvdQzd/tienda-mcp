@@ -100,7 +100,7 @@ Por eso crear el modelo no toca la red, y la app levanta con `sk-falsa`. La key 
 Los otros dos, según su código instalado:
 
 - `createOpenAI(...)(modelo)` usa la Responses API de OpenAI: `POST https://api.openai.com/v1/responses`.
-- `createGoogleGenerativeAI(...)(modelo)` llama a `:generateContent` (o `:streamGenerateContent?alt=sse` en streaming) con el header `x-goog-api-key`.
+- `createGoogleGenerativeAI(...)(modelo)` llama a `:generateContent` (o `:streamGenerateContent?alt=sse` en streaming) con el header `x-goog-api-key`. En la versión instalada (4.0.129), `createGoogleGenerativeAI` es un alias de `createGoogle`, que es el nombre que usa ahora la documentación.
 
 El mock no tiene red: `crearModeloMock()` devuelve el objeto de la 2.1.
 
