@@ -68,7 +68,7 @@ Las cinco políticas dan 5, 4, 4, 3 y 4 fragmentos: 20 en total. El más largo m
 ### Por qué el encabezado
 La sección "Productos en oferta" empieza con "Los productos comprados en oferta...": se entiende sola. Pero "Medidas de los polerones" es solo una tabla de tallas y números. Los números casi no aportan significado a un embedding, y sin el encabezado el fragmento no diría ni que es de polerones. A esta técnica se le suele llamar encabezado contextual: repites en cada pedazo el contexto que da su ubicación en el documento.
 
-El encabezado también entra en el embedding, y eso tiene efectos. Con el mock, todos los fragmentos de "Cambios y devoluciones" comparten las raíces `cambi` y `devol`. Por eso, en la 5a.7, "Cómo pedir un cambio" aparece tercero para una pregunta sobre ofertas: comparte "cambi" con la pregunta gracias al título. Con un modelo real el efecto es parecido pero más suave.
+El encabezado también entra en el embedding, y eso tiene efectos. Con el mock, todos los fragmentos de "Cambios y devoluciones" suman las raíces `cambi` y `devol` por el título. Cualquier pregunta que diga "cambiar" se acerca un poco a los cinco, aunque hablen de otra cosa. En la 5a.7 se nota: para una pregunta sobre ofertas, los tres primeros resultados son de ese documento. Es casi siempre lo que quieres (acerca al documento correcto), pero también explica por qué el segundo y el tercero no responden la pregunta.
 
 Además, el encabezado es la fuente que el modelo cita. `buscar` devuelve aparte el `titulo` del documento, y el texto ya trae la sección.
 
