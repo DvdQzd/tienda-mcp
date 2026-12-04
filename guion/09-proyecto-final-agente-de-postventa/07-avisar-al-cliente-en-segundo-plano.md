@@ -71,7 +71,7 @@ La idea es convertir dos escrituras en dos sistemas en dos escrituras en **el mi
 El outbox garantiza que el aviso se entrega **al menos una vez** (at least once) si la transacción se confirmó. No garantiza «exactamente una vez». Hay ventanas donde el mismo aviso se procesa dos veces:
 
 - `avisar` encola, y un segundo después el relevo ve la fila (todavía no procesada) y vuelve a encolar.
-- El worker confirma su transacción y el proceso muere antes de avisarle a BullMQ que terminó. A los 30 segundos (`stalledInterval` por defecto), BullMQ declara el job estancado (stalled) y lo vuelve a la cola.
+- El worker confirma su transacción y el proceso muere antes de avisarle a BullMQ que terminó. Cuando su bloqueo vence (unos 30 segundos con `lockDuration` y `stalledInterval` por defecto), BullMQ declara el job estancado (stalled) y lo vuelve a la cola una vez (`maxStalledCount: 1`).
 - Un `add` que esperaba a Redis se ejecuta cuando Redis vuelve, aunque `avisar` ya se rindió y el relevo también encoló.
 
 Por eso el consumidor tiene que ser **idempotente**: procesar el mismo aviso dos veces debe dejar el mismo resultado que procesarlo una. Es la regla general de cualquier sistema con colas.
