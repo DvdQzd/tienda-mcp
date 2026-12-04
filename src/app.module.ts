@@ -33,6 +33,9 @@ import { TareasModule } from './tareas/tareas.module';
         // Un solo contador por IP para todas las rutas con el guard (chat, stream, tareas,
         // postventa…). Sin esto, cada ruta tiene su propio límite y se suman.
         generateKey: (_contexto, ip) => `ia:${ip}`,
+        // Por defecto el 429 dice "ThrottlerException: Too Many Requests" en inglés; el resto
+        // de la API responde en español. La ventana es de 60 s (ttl de arriba).
+        errorMessage: 'Demasiadas peticiones desde tu IP. Espera un minuto y vuelve a intentarlo.',
       }),
     }),
     DatabaseModule,
