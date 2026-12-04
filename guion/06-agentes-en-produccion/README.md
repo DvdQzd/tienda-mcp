@@ -46,3 +46,24 @@ El cliente no espera al modelo: recibe un id al tiro y consulta el estado, que e
 | [6.7 La memoria cuesta](07-la-memoria-cuesta.md) | 8 min | Compactar el historial para no pagar dos veces |
 | [6.8 Presupuesto diario](08-presupuesto-diario.md) | 10 min | Contar tokens y frenar antes de llamar al modelo |
 | [6.9 Tests con colas](09-tests-con-colas.md) | 8 min | Probar workers, reintentos y tareas sin esperar de más |
+
+## Conceptos del módulo
+
+**Prerrequisitos:** el módulo 5b (vectorización por eventos y backfill), el loop de herramientas con `generateText` del módulo 4, y saber qué es un provider y un módulo global en Nest. No hace falta saber Redis.
+
+- Estado fuera del proceso (6.1): todo lo que debe sobrevivir a un reinicio vive en Postgres (memoria y gasto) o en Redis (jobs), nunca solo en la memoria de Node.
+- Redis y BullMQ (6.2): Redis guarda cada job en un hash y sus estados en listas y sorted sets (`bull:<cola>:wait`, `:active`, `:completed`…). BullMQ cambia de estado con scripts Lua atómicos.
+- Queue, Worker y `@nestjs/bullmq` (6.2, 6.3, 6.4): `registerQueue` crea los productores que se inyectan con `@InjectQueue`. `@Processor` más `WorkerHost` crea un worker por proceso, con su `concurrency`.
+- Conexión a Redis (6.2): `maxRetriesPerRequest: null` para que los workers esperen a Redis en vez de fallar, `rediss://` para TLS y la db en la ruta de la URL.
+- Reintentos con backoff (6.3): `attempts: 5` y `backoff` exponencial de 2 s esperan 2, 4, 8 y 16 s entre intentos.
+- Deduplicación (6.3): `deduplication` con `keepLastIfActive` deja como mucho un job activo y uno esperando por producto.
+- Escritura optimista (6.3): el `UPDATE` exige que el texto siga igual; si cambió, el vector viejo se descarta.
+- Tareas en segundo plano (6.4): `202 Accepted` con un id, progreso con `job.updateProgress` y consulta con `getJob` y `getState`.
+- `jobId` aleatorio (6.4): un uuid en vez del contador 1, 2, 3 evita que alguien lea tareas ajenas.
+- At least once e idempotencia (6.5): BullMQ puede correr un job más de una vez; solo se reintenta lo que da igual repetir.
+- Jobs stalled (6.5): si el worker muere, el lock expira y BullMQ reencola el job; `maxStalledCount: 0` lo deja `failed`.
+- Memoria de conversación (6.6): la conversación completa, con llamadas y resultados de herramientas, se guarda en `mensajes` (`jsonb`) y se reenvía en cada pregunta.
+- Ventana de memoria (6.6): los últimos 20 mensajes, empezando siempre en un mensaje del usuario.
+- Compactación (6.7): los resultados de herramientas de turnos anteriores se reemplazan por una nota al leer; en la base queda todo.
+- Presupuesto diario (6.8): `verificar()` antes de cada llamada y `registrar()` después con un UPSERT atómico en `uso_diario`; al tope responde 429. Es un tope blando.
+- Tests de integración con colas (6.9): Redis real en la db 1, `flushdb()` entre tests y `vi.waitFor` en vez de esperas fijas.
