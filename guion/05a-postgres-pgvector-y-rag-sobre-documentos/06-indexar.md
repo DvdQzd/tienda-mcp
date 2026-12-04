@@ -62,3 +62,92 @@
 ## Cierre
 - `npm run build` sin errores y la consulta del paso 9 da 20 fragmentos, también después de re-indexar.
 - "Los vectores ya están en la base. En la próxima lección les hacemos preguntas."
+
+## A fondo
+
+### La migración, línea por línea
+- `CREATE EXTENSION IF NOT EXISTS vector` activa pgvector en la base `tienda`. Trae el tipo `vector`, los operadores de distancia y los métodos de índice `hnsw` e `ivfflat`. Si falta, el `CREATE TABLE` falla con `type "vector" does not exist`.
+- `documentos.slug` es `UNIQUE`: es el nombre del archivo y la clave que usa el `upsert`. El `id` `serial` es un entero con secuencia, útil para las claves foráneas.
+- `fragmentos.documento_id ... REFERENCES documentos(id) ON DELETE CASCADE`: al borrar un documento, Postgres borra sus fragmentos. Lo usa `indexarCarpeta` para sacar políticas eliminadas. El `onDelete: 'CASCADE'` del decorador `@ManyToOne` no crea nada (no hay `synchronize`); el que manda es el de la migración.
+- `embedding vector(768) NOT NULL`: el `(768)` fija la dimensión. Insertar otro largo falla con `expected 768 dimensions, not ...`.
+- El índice: `USING hnsw (embedding vector_cosine_ops)`. `vector_cosine_ops` es la clase de operadores: le dice al índice qué distancia usar. Solo sirve para consultas que ordenan por `<=>`.
+
+TypeORM no puede declarar este índice: el tipo de `@Index` en la versión 1.1.3 solo acepta `btree`, `hash`, `gist`, `spgist`, `gin` y `brin`, y no tiene forma de indicar la clase de operadores.
+
+### Cómo funciona HNSW, en intuición
+Buscar el vecino más cercano de forma exacta obliga a comparar la pregunta con todas las filas. Con 20 fragmentos da igual. Con dos millones, cada búsqueda lee dos millones de vectores de 3 KB.
+
+HNSW (Hierarchical Navigable Small World) arma un grafo: cada vector es un nodo unido a algunos de sus vecinos cercanos. Y lo arma en capas, como un mapa de carreteras:
+- **Capa de arriba:** pocos nodos, unidos por conexiones largas. Como las autopistas entre ciudades.
+- **Capas intermedias:** más nodos y conexiones más cortas. Las rutas regionales.
+- **Capa base:** todos los nodos, con conexiones a sus vecinos más cercanos. Las calles del barrio.
+
+Para buscar, parte de un nodo de entrada en la capa de arriba. Salta al vecino más cercano a la pregunta mientras eso lo acerque. Cuando ya no mejora, baja una capa y repite. En la capa base hace una búsqueda más amplia, guardando una lista de los mejores candidatos, y devuelve los más cercanos. Revisa unos cientos de nodos en vez de millones.
+
+Al insertar, cada nodo recibe al azar una capa máxima (la mayoría se queda solo en la base, pocos llegan arriba). Luego se busca su lugar en el grafo y se conecta con sus vecinos más cercanos en cada capa.
+
+Es aproximado porque el recorrido es "codicioso": siempre va hacia lo que parece mejor en ese momento. A veces el vecino real queda en una zona a la que el camino no llegó. La proporción de vecinos reales que sí encuentra se llama recall.
+
+### Los parámetros
+Se fijan al crear el índice; aquí usamos los valores por defecto de pgvector:
+
+```sql
+CREATE INDEX fragmentos_embedding_idx
+  ON fragmentos USING hnsw (embedding vector_cosine_ops)
+  WITH (m = 16, ef_construction = 64);
+```
+
+- `m` (16): cuántas conexiones tiene cada nodo por capa. Más conexiones dan mejor recall, pero el índice ocupa más y se construye más lento.
+- `ef_construction` (64): el tamaño de la lista de candidatos al buscar dónde conectar un nodo nuevo. Más alto da un grafo mejor y un build más lento.
+- `hnsw.ef_search` (40): el equivalente al consultar. Se cambia por sesión, no en el índice. Lo vemos en la 5a.7.
+
+La alternativa de pgvector es IVFFlat: agrupa los vectores en listas y busca solo en las listas más cercanas. Se construye más rápido y ocupa menos, pero necesita datos antes de crear el índice y, según la documentación de pgvector, tiene peor relación velocidad-recall que HNSW. HNSW se puede crear con la tabla vacía, que es lo que hace esta migración.
+
+Cada `INSERT` en `fragmentos` también actualiza el grafo. Para 20 filas no se nota; para cargas de millones, pgvector recomienda crear el índice después de cargar los datos.
+
+### Qué hace `indexar` contra la base
+`embeddings.vectorizar(fragmentos)` va primero y fuera de la transacción. Con el mock son microsegundos; con un proveedor real pueden ser segundos. Si falla, la base ni se enteró.
+
+Luego, dentro de `this.db.transaction`, TypeORM toma una conexión del pool y manda más o menos esto:
+
+```sql
+BEGIN;
+INSERT INTO "documentos"("slug", "titulo", "actualizado_en") VALUES ($1, $2, DEFAULT)
+  ON CONFLICT ("slug") DO UPDATE
+  SET "slug" = EXCLUDED."slug", "titulo" = EXCLUDED."titulo", "actualizado_en" = DEFAULT;
+SELECT ... FROM "documentos" WHERE "slug" = $1 LIMIT 1;
+DELETE FROM "fragmentos" WHERE "documento_id" = $1;
+INSERT INTO "fragmentos"("documento_id", "orden", "texto", "embedding")
+  VALUES ($1, $2, $3, $4), ($5, $6, $7, $8), ...;
+COMMIT;
+```
+
+Detalles:
+- El `upsert` agrega `actualizado_en = DEFAULT` porque la columna es `@UpdateDateColumn`. Así la fecha cambia en cada re-indexación.
+- `findOneByOrFail` trae el `id`, que hace falta para los fragmentos. Si no existe, lanza un error y la transacción hace `ROLLBACK`.
+- Para la columna `vector`, TypeORM convierte el `number[]` al texto `[0.1,0.2,...]` que entiende pgvector, y al leer lo convierte de vuelta.
+- Si cualquier sentencia falla, el callback lanza, TypeORM hace `ROLLBACK` y quedan los fragmentos anteriores.
+
+El `upsert` también ordena las re-indexaciones simultáneas. `INSERT ... ON CONFLICT DO UPDATE` bloquea la fila del documento hasta el commit, así que un segundo `indexar` del mismo slug espera en esa sentencia. Cuando sigue, su `DELETE` ya ve los fragmentos que dejó el primero y los reemplaza. No terminas con 40 fragmentos.
+
+### `indexarCarpeta` y el seed
+Recorre los archivos en orden alfabético, uno por uno. Son 5 llamadas a `embedMany`, una por documento, cada una con 3 a 5 textos.
+
+Al final borra lo que ya no está con `slug <> ALL($1::text[])`. El driver `pg` convierte el arreglo de JavaScript en un arreglo de Postgres. `<> ALL` es verdadero cuando el slug es distinto de todos los vigentes. Con un arreglo vacío también es verdadero, así que una carpeta vacía borra todos los documentos, que es lo coherente.
+
+`DocumentosSeed` indexa en `onApplicationBootstrap` solo si no hay documentos. Con un proveedor real, eso significa que el primer arranque llama a la API. Si la key es inválida, el error sale en el arranque y la app no levanta: es mejor enterarse ahí que en la primera pregunta.
+
+### Por qué `CommonModule` global
+`AccesoService` ahora lo usan `AsistenteController` y `DocumentosController`, en módulos distintos. Si lo declaras en `providers` de los dos, Nest crea dos instancias. Funciona porque no guarda estado, pero es fácil olvidar uno. `@Global()` con `exports` lo deja disponible en toda la app con una sola instancia, igual que `LlmModule`.
+
+### Errores típicos
+- `type "vector" does not exist`: la migración corrió sobre una imagen de Postgres sin pgvector. Revisa que el compose use `pgvector/pgvector:pg16`.
+- `expected 768 dimensions, not 1536`: el proveedor devolvió otra dimensión.
+- Un error de pgvector al crear el índice que dice que la columna tiene más de 2000 dimensiones: HNSW sobre `vector` acepta hasta 2000. Baja la dimensión (o usa `halfvec`, que acepta hasta 4000).
+- 40 fragmentos en vez de 20 después de re-indexar: el `delete` quedó fuera de la transacción o filtrando mal.
+- 403 en `POST /documentos/indexar` con la clave correcta: `STAFF_API_KEY` en `.env` no coincide, o tiene menos de 16 caracteres y la app no arrancó con ella.
+
+### Para leer más
+- https://github.com/pgvector/pgvector
+- https://www.postgresql.org/docs/16/sql-insert.html
+- https://arxiv.org/abs/1603.09320
