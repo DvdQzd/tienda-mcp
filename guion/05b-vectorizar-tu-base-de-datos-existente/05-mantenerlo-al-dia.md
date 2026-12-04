@@ -175,7 +175,7 @@ Queda el texto B con el vector de A, y el hash es el de A, así que nada lo marc
 - **Error de inyección que menciona `EventEmitter2`** al arrancar: falta `EventEmitterModule.forRoot()` en `AppModule`.
 - **El evento se emite y no pasa nada**: el nombre no calza (por eso la constante `EVENTO_TEXTO_CAMBIADO`), o la clase del listener no está registrada como provider.
 - **Un test que verifica el vector justo después del `PATCH` falla a veces**: el listener corre después. Usa `vi.waitFor` (5b.9).
-- **Muchos 429 al importar productos en masa**: los eventos no tienen control de concurrencia. Importa con `VECTORIZAR_AL_ARRANCAR` y el backfill, o espera la cola del módulo 6.
+- **Muchos 429 al importar productos en masa**: los eventos no tienen control de concurrencia. Para cargas masivas, inserta sin pasar por `crear()` y después corre el backfill por lotes (`npm run vectorizar`, 5b.6), o espera la cola del módulo 6.
 
 ### Para leer más
 - https://docs.nestjs.com/techniques/events
