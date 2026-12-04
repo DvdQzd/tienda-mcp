@@ -33,3 +33,44 @@
 ## Cierre
 - Sin cambios de código en esta lección.
 - "Para todo esto necesitamos colas. En la siguiente levantamos Redis y BullMQ."
+
+## A fondo
+
+### Dónde vive el estado
+El cambio de fondo del módulo es mover el estado fuera del proceso de Node. Un proceso de la app es efímero: un deploy, un Ctrl+C o el reinicio del modo watch lo matan sin aviso. Todo lo que solo vive en su memoria se pierde.
+
+Hoy, al partir de `modulo-05b`, hay tres cosas que viven solo en el proceso:
+- La conversación: no vive en ninguna parte. Cada `POST /asistente/chat` arma un único mensaje con la pregunta y lo olvida al responder.
+- La vectorización pendiente: el `@OnEvent(EVENTO_TEXTO_CAMBIADO)` corre en el mismo proceso. Si el proveedor de embeddings falla, se deja un warning y nada más. Si el proceso muere entre el `PATCH` y la llamada al proveedor, nadie se entera.
+- El trabajo en curso de un pedido largo: la conexión HTTP del cliente. Si se corta, se pierde la respuesta.
+
+Al terminar el módulo, cada cosa tiene un lugar durable:
+- Postgres guarda la memoria (tablas `conversaciones` y `mensajes`) y el gasto del día (tabla `uso_diario`).
+- Redis guarda los trabajos pendientes, en curso y terminados de las colas `vectorizacion` y `tareas-agente`.
+- El proceso de Node queda sin nada que no se pueda reconstruir.
+
+### Síncrono contra asíncrono
+`POST /asistente/chat` es síncrono: el cliente espera con la conexión abierta mientras el modelo da hasta 5 vueltas de herramientas, con un tope de 60 segundos. Para una pregunta corta está bien. Para "revisa el stock bajo y arma un resumen para reponer" no: son varios pasos, cada uno con su latencia, y los proxies, balanceadores y navegadores cortan conexiones largas.
+
+La alternativa es el patrón de trabajo en segundo plano: la API registra el pedido, responde al tiro con un id (`202 Accepted`) y otro componente, el worker, hace el trabajo. El cliente consulta el estado cuando quiere. Eso es la 6.4.
+
+### Por qué un agente pide más cuidado que otra integración
+Las herramientas son las mismas que para cualquier API externa lenta: colas, reintentos, persistencia y límites. Lo que cambia son dos cosas.
+
+La primera es el costo. Cada llamada al modelo se cobra por tokens de entrada y de salida. La entrada incluye las instrucciones, la definición de las herramientas y todo el historial que mandas. Con memoria, cada pregunta nueva vuelve a pagar las anteriores. Por eso la 6.7 compacta el historial y la 6.8 pone un tope diario.
+
+La segunda es que el agente tiene efectos. Con la clave del equipo, el modelo puede llamar a `ajustar_stock`. Reintentar a ciegas un trabajo que ya cambió datos puede repetir el cambio. La vectorización no tiene ese problema: calcular dos veces el vector de `LIN-BEI-M` deja la fila igual. Esa diferencia, entre trabajo idempotente y no idempotente, decide la configuración de cada cola en la 6.3 y la 6.5.
+
+### Qué garantiza una cola y qué no
+BullMQ guarda cada trabajo (un job) en Redis antes de que alguien lo procese. Si el worker muere, el job sigue ahí y otro worker lo puede retomar. Esa garantía se llama "at least once" (al menos una vez): el trabajo no se pierde, pero puede correr más de una vez.
+
+Una cola no garantiza "exactly once" (exactamente una vez) cuando el trabajo toca un sistema externo. Nadie puede saber si el proceso murió justo antes o justo después de escribir en la base. Por eso la idempotencia es responsabilidad de tu código, no de la cola. La 6.5 lo ve a fondo.
+
+### Errores típicos que este módulo resuelve
+- El cliente recibe un `504` o un timeout del proxy en una pregunta de varios pasos. Causa: la conexión síncrona dura más que el límite del proxy.
+- Un producto editado no aparece en `/productos/recomendar` hasta reiniciar con `VECTORIZAR_AL_ARRANCAR=true`. Causa: la vectorización en memoria falló y nadie la reintentó. En el log se ve el warning del `@OnEvent`.
+- "¿Y en talla L?" recibe una respuesta sin contexto. Causa: el modelo no tiene memoria propia y la app no le manda nada anterior.
+
+### Para leer más
+- https://docs.bullmq.io/guide/going-to-production
+- https://docs.nestjs.com/techniques/queues
