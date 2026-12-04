@@ -101,7 +101,7 @@ Los dos archivos prueban a distinta altura:
 
 `overrideProvider` reemplaza el provider antes de crearlo, así que la fábrica `crearModelo()` no corre. Pero el `ConfigModule` sí valida el entorno al levantar `AppModule`. Por eso un `.env` inválido rompe `buscar.spec.ts` aunque el modelo sea un mock.
 
-El `afterEach(() => app?.close())` cierra la app después de cada test. Sin eso, quedan instancias abiertas y vitest puede no terminar.
+El `afterEach(() => app?.close())` cierra la app después de cada test. Sin eso, cada test deja una app de Nest abierta, con su servidor HTTP y sus recursos.
 
 ### Qué no prueban
 Estos tests verifican el contrato: qué hace tu código con cada tipo de respuesta. No dicen si un modelo real entiende «plomo» o «aunque esté agotada». Eso cambia con el modelo, el prompt y las descripciones del schema, y se mide con evals (módulo 8).
