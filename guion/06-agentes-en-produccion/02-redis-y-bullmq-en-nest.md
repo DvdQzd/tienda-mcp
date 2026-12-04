@@ -37,3 +37,68 @@
 ## Cierre
 - `npm run build` compila y `npm run start:dev` arranca sin `ECONNREFUSED`. Si aparece ese error, falta el `docker compose up -d`.
 - "Las colas ya están. En la siguiente les damos el primer trabajo: la vectorización del 5b."
+
+## A fondo
+
+### Redis y por qué BullMQ lo usa
+Redis es una base de datos en memoria de llave y valor, con estructuras de datos: strings, listas, hashes, sets, sorted sets y streams. Cada comando es atómico. Además, Redis puede ejecutar scripts Lua de forma atómica: mientras corre el script, ningún otro cliente toca los datos.
+
+BullMQ se apoya en eso. Cada cambio de estado de un job (agregarlo, pasarlo a activo, terminarlo, reintentarlo) es un script Lua. Puedes verlos en `node_modules/bullmq/dist/esm/commands/`: `addStandardJob-9.lua`, `moveToActive-11.lua`, `moveToFinished-14.lua`, `moveStalledJobsToWait-9.lua`, etc. Así dos workers nunca toman el mismo job: el paso de `wait` a `active` es un `RPOPLPUSH` dentro de un script.
+
+### Qué guarda BullMQ en Redis
+Todas las llaves de una cola empiezan con `bull:<nombre>:`. Para la cola `tareas-agente`:
+
+- `bull:tareas-agente:<id>`: un hash por job. Campos principales: `name` (`conversar`), `data` (el JSON con `pregunta` y `equipo`), `opts` (las opciones del `add`), `timestamp`, `progress`, `returnvalue`, `failedReason`, `processedOn`, `finishedOn`, `atm` (intentos hechos), `ats` (intentos iniciados) y `stc` (veces que quedó "stalled").
+- `bull:tareas-agente:<id>:lock`: el lock del worker que lo procesa, con expiración (30 s por defecto).
+- `bull:tareas-agente:wait` y `:active`: listas con los ids que esperan y los que se están procesando.
+- `:delayed`: sorted set con los jobs que esperan un reintento, ordenados por cuándo vuelven.
+- `:completed` y `:failed`: sorted sets ordenados por la hora en que terminaron.
+- `:id`: el contador para los ids automáticos (1, 2, 3…).
+- `:events`: un stream con los eventos (`added`, `active`, `progress`, `completed`, `failed`…).
+- `:meta`, `:marker`, `:stalled` y `:stalled-check`: datos internos del worker.
+- En la cola `vectorizacion` aparecen además `:de:<id>` y `:dn:<id>`, las llaves de deduplicación de la 6.3.
+
+Para mirarlo tú mismo con la app de desarrollo:
+
+```bash
+docker compose exec redis redis-cli --scan --pattern 'bull:*'
+docker compose exec redis redis-cli HGETALL bull:tareas-agente:<id>
+```
+
+Los tests usan la db 1 (`redis-cli -n 1`), así que no se mezclan con esto.
+
+### Cómo conecta `@nestjs/bullmq` las piezas
+- `BullModule.forRootAsync` guarda la configuración común: aquí, solo la conexión.
+- `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` crea un `Queue` de BullMQ por cola y lo registra como provider. `@InjectQueue(COLA_TAREAS)` lo inyecta. Un `Queue` solo produce: agrega jobs y los consulta.
+- Una clase con `@Processor(nombre)` que extiende `WorkerHost` hace que, al arrancar, el `BullExplorer` de `@nestjs/bullmq` cree un `Worker` de BullMQ. Las opciones del decorador (`concurrency`, `maxStalledCount`) se mezclan con la conexión de `forRoot`.
+- Al cerrar la app, `BullExplorer.onModuleDestroy` llama a `worker.close()`, que espera los jobs en curso. Después se cierran las colas.
+
+Cada `Queue` abre su propia conexión a Redis. Cada `Worker` abre además una conexión bloqueante: espera trabajo con un comando bloqueante sobre la llave `:marker`, en vez de preguntar cada cierto tiempo.
+
+### `maxRetriesPerRequest: null`
+Es una opción de ioredis. Por defecto, si la conexión se cae, ioredis encola los comandos y los reintenta hasta 20 veces por comando; después los rechaza con un error. Con `null` no hay límite: el comando espera hasta que Redis vuelva.
+
+En los workers, BullMQ exige `null`. Si le pasas opciones con otro valor, lo reemplaza por `null` y avisa en consola ("BullMQ: WARNING! Your redis options maxRetriesPerRequest must be null…"). Si le pasas una instancia de ioredis con otro valor, lanza un error.
+
+Ojo con el otro lado. `conexionRedis` también aplica `null` a los `Queue`, que son productores. Con Redis caído, un `cola.add()` no falla: espera. El `PATCH` de productos no lo nota, porque el evento se emite con `emit` y no se espera. Pero `POST /asistente/tareas` quedaría colgado hasta que Redis vuelva. La guía de conexiones de BullMQ sugiere, para productores, dejar el valor por defecto o usar uno bajo, para que el error llegue rápido. No se cambió en el curso, pero tenlo en cuenta en producción.
+
+### `conexionRedis` y la URL
+`new URL('rediss://default:clave@host:6380/2')` entrega `protocol: 'rediss:'`, `hostname`, `port`, `username`, `password` y `pathname: '/2'`. De ahí sale la db (`2`) y el `tls: {}`. Un objeto `tls` vacío activa TLS con las opciones por defecto de Node, que verifican el certificado.
+
+Una trampa: `URL` deja la clave codificada. Con `redis://default:p%40ss@host`, `u.password` es `p%40ss`, no `p@ss`. El parser propio de ioredis sí la decodifica, pero `conexionRedis` no. Si tu Redis administrado tiene una clave con caracteres especiales y ves `WRONGPASS`, envuélvela en `decodeURIComponent`.
+
+### Por qué Redis y no otra cosa
+- Una tabla de Postgres como cola (`SELECT … FOR UPDATE SKIP LOCKED`) evita un servicio más. A cambio, tú escribes reintentos, backoff, locks y limpieza. BullMQ 6 trae además un backend para Postgres (`pg` es dependencia opcional), pero el curso no lo usa y no lo probé.
+- Un servicio administrado (SQS, Pub/Sub) escala solo, pero agrega dependencia de nube y otra API.
+- Redis con BullMQ es el estándar en el mundo Node y tiene integración oficial con Nest.
+
+### Errores típicos
+- `ECONNREFUSED 127.0.0.1:6379` al arrancar: Redis no está arriba. `docker compose up -d`.
+- Un error de módulo no encontrado para `ioredis`: falta instalarlo. Es dependencia peer opcional de BullMQ 6.
+- `IMPORTANT! Eviction policy is allkeys-lru. It should be "noeviction"`: lo imprime BullMQ al conectarse a un Redis que puede borrar llaves cuando se llena la memoria. Con eso se pueden perder jobs. En un Redis administrado, cambia `maxmemory-policy` a `noeviction`.
+- Jobs que desaparecen al recrear el contenedor: el compose del curso no le define volumen ni activa AOF a Redis. En desarrollo no importa; en producción, revisa la persistencia de tu proveedor.
+
+### Para leer más
+- https://docs.bullmq.io/guide/connections
+- https://docs.bullmq.io/guide/going-to-production
+- https://docs.nestjs.com/techniques/queues
