@@ -49,7 +49,7 @@ La migración `1764540000005-postventa.ts` crea cuatro tablas con SQL escrito a 
 - `solicitudes_postventa`: `id uuid DEFAULT gen_random_uuid()` (función nativa desde Postgres 13; el proyecto usa la imagen `pgvector/pgvector:pg16`), `skus text[]` (un arreglo de Postgres) y `estado` con `DEFAULT 'pendiente'`.
 - `notificaciones`: la bandeja de salida de correos, con `referencia text NOT NULL UNIQUE`. Esa columna es la que evita correos duplicados en la 9.7.
 
-Los montos van en `integer` y en pesos (`total_clp`): el peso chileno no tiene decimales, así que no hay problemas de redondeo con `numeric` ni con `float`.
+Los montos van en `integer` y en pesos (`total_clp`): el peso chileno no tiene decimales, así que no hacen falta `numeric` ni `float`, y no hay errores de redondeo.
 
 ### El índice único parcial
 ```sql
