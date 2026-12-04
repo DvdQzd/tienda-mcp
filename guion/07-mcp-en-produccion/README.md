@@ -50,7 +50,7 @@ Nada de este módulo se probó contra GitHub real ni con un daemon de Docker. An
 
 ## Conceptos del módulo
 
-**Prerrequisitos:** el servidor MCP del módulo 4 (tools, `@McpController`, transporte HTTP), guards y providers de Nest, y nociones de HTTP: status codes, headers, cookies y redirecciones.
+**Prerrequisitos:** el servidor MCP que viene desde el módulo 1 y se completa en el 4 (tools, `@McpController`, transporte HTTP), guards y providers de Nest, y nociones de HTTP: status codes, headers, cookies y redirecciones.
 
 - **Autenticación y autorización (7.1, 7.5):** quién eres (login con GitHub y token) y qué puedes hacer (rol `equipo` y `@ToolRoles`).
 - **OAuth 2.1 en MCP (7.2):** la especificación de MCP define el flujo para transportes HTTP; Claude y los demás clientes ya lo implementan.
