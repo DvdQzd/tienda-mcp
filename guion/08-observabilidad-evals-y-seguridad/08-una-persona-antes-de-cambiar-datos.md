@@ -69,3 +69,69 @@
 ## Cierre
 - `npx tsc --noEmit` sin errores. Si corres `npm test` ahora, fallan los dos tests de `ajustar_stock` en `test/herramientas.spec.ts` (esperan que se ejecute de una): los arreglamos en 8.10.
 - Ya nadie cambia datos sin permiso. Falta que nadie se coma el presupuesto a punta de preguntas: eso es la siguiente lección.
+
+## A fondo
+
+### Qué es `toolApproval` en el AI SDK 7
+`toolApproval` es una opción de `generateText`, `streamText` y `ToolLoopAgent`. Por herramienta, acepta un estado (`ToolApprovalStatus`) o una función que lo calcula con la entrada de la llamada:
+- `'not-applicable'` (o `undefined`): se ejecuta normal.
+- `'approved'`: aprobada automáticamente.
+- `'denied'`: rechazada automáticamente; el modelo recibe un resultado de tipo `execution-denied`.
+- `'user-approval'`: no se ejecuta; queda una solicitud esperando a una persona.
+
+Cada estado también se puede escribir como objeto con `reason`, por ejemplo `{ type: 'denied', reason: '...' }`, que es lo que usan las tareas. Según los tipos del SDK, `toolApproval` tiene prioridad sobre la aprobación que defina la propia herramienta.
+
+Una variante útil que el proyecto no usa: pasar una función en vez de un string, para pedir aprobación solo en ajustes grandes y aprobar sola una corrección de 1 o 2 unidades.
+
+### Request 1: el modelo pide el ajuste
+1. `generateText` hace el paso 1. El modelo devuelve una llamada a `ajustar_stock` con `{ sku: 'POL-NEG-M', cantidad: 10, motivo: ... }`.
+2. El SDK valida la entrada con el schema de la herramienta y resuelve `toolApproval`: `'user-approval'`.
+3. En vez de ejecutar `execute`, agrega a `content` una parte `tool-approval-request` con `approvalId` y `toolCall`, y el loop se detiene: hay una aprobación pendiente que no es automática.
+4. `LlmService.conversar` toma esas partes (`!isAutomatic`) y las devuelve como `pendientes`. `estado` queda en `esperando_aprobacion`.
+5. `responseMessages` trae un mensaje `assistant` con la `tool-call` y la `tool-approval-request`. `AsistenteService.chat` lo guarda en `mensajes`: la solicitud vive en Postgres.
+
+### Request 2: la persona aprueba
+1. El controlador valida el body con `chatSchema` y `AsistenteService.chat` exige `equipo` (si no, `403`).
+2. `pendientesAbiertas()` recorre el historial: junta los `approvalId` de las `tool-approval-request` y resta los que ya tienen `tool-approval-response`.
+3. `verificarAprobaciones()` exige que cada id esté abierto, que no se repita y que vengan todos. Si no, `409`.
+4. Se agrega `{ role: 'tool', content: [{ type: 'tool-approval-response', approvalId, approved, reason }] }` y se llama a `responder()` con todo el historial.
+5. Dentro de `generateText`, **antes del primer paso**, el SDK mira el último mensaje. Si es `tool` y trae respuestas de aprobación, busca la solicitud por `approvalId` y la `tool-call` original.
+6. Para cada aprobada, vuelve a validar la entrada contra el schema y vuelve a resolver `toolApproval` (si ahora diera `'denied'`, se rechaza). Recién entonces ejecuta `execute`. Para cada rechazada, crea un `tool-result` con `{ type: 'execution-denied', reason }`.
+7. Esos resultados van en un mensaje `tool` al inicio de `responseMessages`. Como no son un paso del loop, no pasan por `onStepEnd`: por eso existe `pasosAprobados()`.
+8. Recién ahí corre el paso 1 de esta llamada: el modelo ve el resultado y responde «Listo: quedó con 13».
+
+Si la entrada guardada ya no cumple el schema (por ejemplo, cambiaste el schema entre el pedido y la aprobación), la herramienta no se ejecuta y el modelo recibe un error en vez del resultado.
+
+### Por qué todas las pendientes juntas
+Antes de llamar al proveedor, el SDK convierte el historial a su formato y revisa que cada `tool-call` tenga su `tool-result` antes del siguiente mensaje de usuario. Si falta alguno, lanza `MissingToolResultsError` («Tool result is missing for tool call ...»). Los proveedores exigen lo mismo. Por eso la API responde `409` si llega una pregunta nueva con solicitudes abiertas, o si se aprueba solo una de dos: el error se ve antes de gastar una llamada.
+
+### Por qué revisa la API y además la base
+El SDK no re-ejecuta una aprobación cuyo resultado ya está en el **mismo** último mensaje. Pero en este flujo el resultado queda en un mensaje posterior. Si alguien repitiera el mismo POST de aprobación y la API no lo frenara, el SDK la ejecutaría de nuevo. Primera barrera: `verificarAprobaciones()` y su `409`.
+
+Esa revisión lee y después escribe. Dos requests simultáneos podrían leer el historial al mismo tiempo, ver la solicitud abierta y pasar los dos. Segunda barrera, la que no tiene carrera:
+
+```sql
+INSERT INTO ajustes_stock (referencia, sku, cantidad, motivo) VALUES ($1, $2, $3, $4)
+ON CONFLICT (referencia) DO NOTHING RETURNING id
+```
+
+`referencia` es el `toolCallId` que el AI SDK le pasa a `execute` en su segundo argumento. Si dos transacciones insertan la misma referencia, la segunda espera a que la primera termine. Si la primera hizo commit, la segunda cae en el conflicto, no inserta y `RETURNING` no devuelve filas. `ajustarStock` ve el arreglo vacío y devuelve el producto sin tocarlo. Si la primera se deshizo, la segunda inserta normal.
+
+El `INSERT` y el `UPDATE` van en la misma transacción. Si el `UPDATE` no afecta filas (stock insuficiente), se lanza `BadRequestException`, la transacción se deshace y el registro tampoco queda. Así `ajustes_stock` nunca dice que se aplicó algo que no se aplicó.
+
+### La referencia `NULL` de MCP
+La herramienta de MCP llama a `ajustarStock` sin referencia, así que inserta `NULL`. En Postgres, por defecto, dos `NULL` no se consideran iguales en un `UNIQUE`: nunca hay conflicto. Resultado: los ajustes por MCP quedan registrados, pero no son idempotentes. Para MCP no hace falta, porque cada llamada del cliente MCP es una acción explícita. (Postgres 15 agregó `UNIQUE NULLS NOT DISTINCT`, que aquí rompería justamente eso.)
+
+### El rechazo automático en tareas
+Con `{ type: 'denied', reason }`, el SDK crea una `tool-approval-request` con `isAutomatic: true` y su respuesta negativa en el mismo paso, sin esperar a nadie. El modelo recibe `execution-denied` con el motivo y sigue: por eso la tarea termina `completed` con un texto que propone el ajuste. Ese pendiente no aparece en `pendientes` porque el filtro excluye los automáticos.
+
+### Errores típicos
+- **`409` «Alguna aprobación no existe, ya fue respondida o viene repetida»**: copiaste mal el `aprobacionId`, ya la respondiste, o usaste otro `conversacionId`.
+- **`409` «Faltan acciones por responder...»**: el modelo pidió dos ajustes; el body trae `pendientes` con los ids que faltan.
+- **El modelo nunca pide el ajuste**: con el mock no pasa nunca. Con un modelo real, a veces pregunta el motivo primero; respóndelo en la misma conversación.
+- **`MissingToolResultsError` en el log**: alguien armó un historial a mano (o editó `mensajes`) dejando una `tool-call` sin resultado.
+
+### Para leer más
+- https://ai-sdk.dev/docs/agents/tool-approvals
+- https://www.postgresql.org/docs/current/sql-insert.html
+- https://www.postgresql.org/docs/current/ddl-constraints.html
