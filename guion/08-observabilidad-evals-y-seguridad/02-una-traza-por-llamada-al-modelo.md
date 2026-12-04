@@ -47,3 +47,68 @@
 ## Cierre
 - `npx tsc --noEmit` sin errores y la fila visible en `/observabilidad/llamadas`.
 - Ya sabemos qué hizo cada llamada. En la siguiente, cuánto costó y cuánto tardó.
+
+## A fondo
+
+### Qué guarda una fila de `trazas_llm`
+Una fila es una llamada a un método de `LlmService`, no un request HTTP. Un `POST /asistente/chat` deja una fila de `conversar`; un `POST /asistente/buscar` deja una de `extraer`. Si un mismo request llamara al modelo dos veces, habría dos filas con el mismo `request_id`.
+
+Las columnas, en orden de importancia:
+- `request_id` y `origen`: a qué request (o tarea, o corrida de evals) pertenece.
+- `operacion`: `generar`, `transmitir`, `conversar` o `extraer`.
+- `resultado`: `ok`, `error`, `cortada`, `esperando_aprobacion` (desde 8.8) o `formato_invalido` (solo `extraer`).
+- `tokens_entrada`, `tokens_salida`, `duracion_ms` y, desde 8.3, `costo_usd`.
+- `pasos` y `herramientas`: en `conversar`, cuántos pasos hizo el loop y qué herramientas se ejecutaron. En `extraer`, `pasos` es el número de intentos.
+- `vista_previa`: los primeros 200 caracteres de lo último que escribió la persona.
+
+Los dos índices responden a las dos consultas típicas: `creado DESC` para "lo último" y para el `WHERE creado > ...` del resumen, y `request_id` para "¿qué pasó con este request?".
+
+### `AsyncLocalStorage` por dentro
+`AsyncLocalStorage` (del módulo `node:async_hooks`) guarda un valor asociado a una cadena de trabajo asíncrono. Tiene dos operaciones que usa el proyecto:
+- `almacen.run(datos, fn)`: ejecuta `fn` con `datos` como "store" activo.
+- `almacen.getStore()`: devuelve el store activo, o `undefined` si no hay ninguno.
+
+Lo importante es que Node propaga el store a todo lo que `fn` agenda: promesas, `await`, timers, callbacks. Por eso no hace falta pasar el request id de función en función.
+
+```ts
+almacen.run({ requestId, origen: `${req.method} ${req.path}` }, next);
+```
+
+El middleware llama a `next()` dentro de `run()`. Todo lo que Express y Nest hacen después (guards, pipes, controlador, `AsistenteService`, `LlmService`) corre dentro de ese contexto. Cuando `iniciarTraza` llama a `contexto.actual()`, recibe `{ requestId, origen }` del request que la originó, aunque haya diez requests en paralelo.
+
+El contexto se lee **en el momento de la llamada** y se guarda en la variable `ctx`. Así, aunque `terminar()` corra después desde un callback de streaming (`onEnd`, `onAbort`), la traza ya sabe a qué request pertenece y no depende de que la librería conserve el contexto en sus callbacks.
+
+Fuera de un request no hay store. Un worker de BullMQ recibe jobs desde Redis, no desde Express. Por eso `ProcesadorTareas.process()` abre su propio contexto con ``contexto.ejecutar({ requestId: `tarea:${job.id}`, origen: 'tarea' }, ...)``, y el script de evals hace lo mismo con origen `evals`.
+
+### El middleware y el header `x-request-id`
+- Si llega un `x-request-id` que cumple `/^[\w-]{8,64}$/` (letras, dígitos, `_` y `-`, de 8 a 64 caracteres), se respeta. Si no, se genera uno con `randomUUID()`.
+- La validación evita que un cliente meta saltos de línea en tus logs (log injection) o un header de varios kilobytes en cada fila.
+- `res.setHeader('x-request-id', ...)` lo devuelve siempre, así el cliente o soporte puede citarlo en un reclamo.
+
+`req.path` no incluye la query string, así que `origen` no se llena de variantes por `?dias=7`. Ojo con rutas con parámetros: `GET /asistente/tareas/<uuid>` daría un origen distinto por cada id. Hoy no importa porque esa ruta no llama al modelo, pero si alguna vez lo hiciera, convendría usar la ruta "plantilla" para que el `GROUP BY origen` de 8.3 no se fragmente.
+
+Se registra con `app.use()` en `configurarApp` y antes de `cookieParser()` porque tiene que ser lo primero: cualquier cosa que corra antes quedaría sin contexto.
+
+### `iniciarTraza`: cronómetro y registro único
+- `performance.now()` es un reloj monotónico: no salta si el sistema ajusta la hora, a diferencia de `Date.now()`.
+- `terminar()` y `fallar()` llaman a `guardar()`, que tiene un flag `registrada`. En `streamText` pueden llegar dos callbacks para la misma llamada (por ejemplo `onError` y después `onAbort`); el flag deja solo la primera.
+- Si `LlmService` se crea sin `TrazasService` (por eso `@Optional()`), `guardar()` no hace nada. Así se puede probar `LlmService` sin base de datos.
+
+Dos detalles que conviene saber:
+- `await this.uso?.verificar()` va **antes** de `iniciarTraza`. Si el presupuesto diario se agotó, la llamada se rechaza y no deja traza.
+- Cuando el stream se corta (`onAbort`), la traza queda `cortada` con 0 tokens: el SDK no entrega el uso de un stream abortado a ese callback. El proveedor igual pudo cobrar lo que alcanzó a generar.
+
+`registrar()` se espera con `await` dentro del request. Eso suma el tiempo de un `INSERT` a cada respuesta, a cambio de no perder trazas si el proceso muere justo después. La alternativa es no esperar la promesa (fire and forget) o encolar las trazas; no se hizo para mantener el flujo simple.
+
+### Por qué una tabla y no una herramienta externa
+El AI SDK tiene la opción `telemetry` (y `experimental_telemetry`) en `generateText` y `streamText`, que emite spans de OpenTelemetry. Con eso puedes mandar todo a Langfuse, Datadog o similar. Es lo que harías con mucho volumen. Aquí se eligió una tabla porque se consulta con SQL, se entiende en un video y no agrega servicios ni cuentas.
+
+### Errores típicos
+- **`relation "trazas_llm" does not exist`** en el log: la migración no está en la lista de `src/database/opciones.ts`, así que `migrationsRun` no la aplica.
+- **`No se pudo guardar la traza: ...`** como `warn`: el insert falló (base caída, columna mal escrita). La respuesta al cliente sale igual; revisa el mensaje.
+- **`request_id` en `null`**: la llamada al modelo ocurrió fuera de un contexto, por ejemplo en un script nuevo que no usa `contexto.ejecutar()`.
+- **No ves el header en la respuesta**: el middleware no está registrado, o lo registraste después de algo que ya respondió.
+
+### Para leer más
+- https://nodejs.org/api/async_context.html
+- https://ai-sdk.dev/docs/ai-sdk-core/telemetry
