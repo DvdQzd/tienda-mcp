@@ -202,7 +202,8 @@ describe('Límite de preguntas por minuto', () => {
     for (let i = 0; i < 20; i++) {
       await t.http.post('/asistente/preguntar').send({ pregunta: `hola ${i}` }).expect(200);
     }
-    await t.http.post('/asistente/preguntar').send({ pregunta: 'una más' }).expect(429);
+    const limitado = await t.http.post('/asistente/preguntar').send({ pregunta: 'una más' }).expect(429);
+    expect(limitado.body.message).toBe('Demasiadas peticiones desde tu IP. Espera un minuto y vuelve a intentarlo.');
     expect(modelo.doGenerateCalls).toHaveLength(20);
     // Consultar el estado de una tarea no cuenta para el límite.
     await t.http.get('/asistente/tareas/no-existe').expect(404);
