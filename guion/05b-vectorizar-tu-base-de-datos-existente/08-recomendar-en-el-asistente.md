@@ -89,7 +89,7 @@ Todo lo que devuelve una herramienta entra al contexto del modelo y se paga en t
 - **La herramienta no aparece en el Inspector**: la app no se reinició, o el método no tiene `@Tool`. Revisa que `ProductosMcp` esté en `controllers` de `ProductosModule`.
 - **`Invalid parameters: [necesidad]: ...`** con `isError: true`: el input no cumple el schema.
 - **El modelo llama a `buscar_productos` en vez de `recomendar_productos`**: la decisión es del modelo. Mejora las descripciones antes de pensar en forzarla.
-- **Respuestas pobres con embeddings mock**: el mock solo acerca textos que comparten palabras. Con "para correr" encuentra la dry-fit porque su descripción dice "correr"; con "para hacer deporte" puede no encontrarla.
+- **Respuestas pobres con embeddings mock**: el mock solo acerca textos que comparten palabras. Con "para correr" encuentra la dry-fit porque su descripción dice "correr"; con "para hacer ejercicio" devuelve `[]`, porque ninguna descripción tiene la raíz "ejerc". (Lo comprobé con la misma función del mock, fuera de la base.)
 
 ### Para leer más
 - https://ai-sdk.dev/docs/foundations/tools
