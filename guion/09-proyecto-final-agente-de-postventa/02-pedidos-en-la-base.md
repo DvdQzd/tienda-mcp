@@ -38,3 +38,61 @@
 ## Cierre
 - `npx tsc --noEmit` sin errores y la app arranca con los cuatro pedidos: `docker compose exec db psql -U postgres -d tienda -c "SELECT numero, estado, entregado_en FROM pedidos;"`.
 - «Ya hay pedidos. Ahora, ¿cómo sabe el agente que el pedido es tuyo?».
+
+## A fondo
+
+### Las tablas y por qué tienen esa forma
+La migración `1764540000005-postventa.ts` crea cuatro tablas con SQL escrito a mano (`queryRunner.query`), como todas las migraciones del curso:
+
+- `pedidos`: la llave es `numero text` (`'TM-1001'`), no un `serial`. Es el identificador que el cliente conoce y escribe, así que no hace falta otro. `estado` tiene un `CHECK (estado IN ('pagado', 'despachado', 'entregado'))`: la base rechaza cualquier otro valor aunque el código tenga un bug.
+- `items_pedido`: una fila por producto, con `REFERENCES pedidos(numero) ON DELETE CASCADE`. `precio_clp` y `en_oferta` se copian al momento de la compra. No se leen de `productos`, porque el precio de hoy puede ser otro y la política mira si *se compró* en oferta.
+- `solicitudes_postventa`: `id uuid DEFAULT gen_random_uuid()` (función nativa desde Postgres 13; el proyecto usa la imagen `pgvector/pgvector:pg16`), `skus text[]` (un arreglo de Postgres) y `estado` con `DEFAULT 'pendiente'`.
+- `notificaciones`: la bandeja de salida de correos, con `referencia text NOT NULL UNIQUE`. Esa columna es la que evita correos duplicados en la 9.7.
+
+Los montos van en `integer` y en pesos (`total_clp`): el peso chileno no tiene decimales, así que no hay problemas de redondeo con `numeric` ni con `float`.
+
+### El índice único parcial
+```sql
+CREATE UNIQUE INDEX solicitudes_una_pendiente ON solicitudes_postventa (pedido_numero) WHERE estado = 'pendiente'
+```
+Un índice único normal sobre `pedido_numero` permitiría una sola solicitud por pedido *en toda su vida*. El `WHERE` lo hace parcial: el índice solo contiene las filas que cumplen el predicado. Así, un pedido puede tener muchas solicitudes `aprobada` o `rechazada`, pero como máximo una `pendiente`.
+
+Cómo funciona por debajo:
+
+1. En cada `INSERT` o `UPDATE`, Postgres evalúa `estado = 'pendiente'` para la fila nueva.
+2. Si se cumple, busca en el índice otra fila con el mismo `pedido_numero`. Si existe, aborta con el código `23505` (`unique_violation`) y el mensaje `duplicate key value violates unique constraint "solicitudes_una_pendiente"`. Postgres dice «constraint» aunque técnicamente sea un índice.
+3. Si no se cumple (por ejemplo, el `UPDATE` que la pasa a `aprobada`), la fila sale del índice y libera el lugar para una solicitud nueva.
+
+Lo más importante: si dos transacciones insertan a la vez una pendiente para `TM-1001`, la segunda **espera** a que la primera termine. Si la primera confirma, la segunda falla con `23505`; si la primera se deshace, la segunda pasa. Por eso la regla se cumple con cualquier cantidad de instancias de la app. Un `if` en el código («¿ya hay una pendiente?») tiene una ventana entre leer y escribir donde dos requests pueden pasar a la vez.
+
+### Por qué `entregado_en` es `date` y no `timestamptz`
+La política habla de «días corridos desde que recibes el pedido»: días de calendario, no períodos de 24 horas. Una columna `date` guarda solo año, mes y día, sin hora ni zona horaria. `timestamptz`, en cambio, guarda un instante (Postgres lo convierte a UTC) y habría que decidir en qué zona horaria se corta el día antes de restar.
+
+En el lado de Node hay una trampa. El driver `pg` convierte una columna `date` en un `Date` de JavaScript a medianoche *local*. TypeORM, para columnas `type: 'date'`, lo vuelve a convertir a texto `'YYYY-MM-DD'` antes de entregártelo. Por eso la entidad declara `entregadoEn: string | null`. Pero si lees la columna con `db.query(...)` crudo, no pasa por TypeORM y te llega un `Date`. Por eso el test de la siembra usa `entregado_en::text`.
+
+### Entidades, `cascade` y la siembra
+`@OneToMany(() => ItemPedido, (item) => item.pedido, { cascade: ['insert'] })` hace que `this.pedidos.save(pedido)` inserte también los items que vienen dentro: un `INSERT` en `pedidos` y después los de `items_pedido`, con `pedido_numero` tomado del pedido. Solo `insert`: actualizar o borrar items desde el pedido no está permitido, a propósito.
+
+`sembrar()` hace dos cosas distintas:
+
+- Pedido que no existe (`existsBy`): lo crea con sus items.
+- Pedido que ya existe: `this.pedidos.update(numero, { entregadoEn, estado })`, que genera un `UPDATE pedidos SET entregado_en = $1, estado = $2 WHERE numero = $3`. No toca los items ni las solicitudes.
+
+Las fechas salen de `haceDias(5)`, `haceDias(20)` y `haceDias(45)`, calculadas sobre «hoy en Chile» (la 9.4 explica por qué). Si hoy es `2026-12-04`, `TM-1001` queda entregado el `2026-11-29`. Mañana, al reiniciar, quedará el `2026-11-30`: siempre 5 días antes.
+
+`onApplicationBootstrap()` es un hook del ciclo de vida de Nest: corre una vez, cuando todos los módulos ya se inicializaron (la conexión a la base existe y las migraciones ya corrieron por `migrationsRun: true`), antes de que la app empiece a escuchar.
+
+### El orden de las migraciones
+TypeORM lee la tabla `migrations` y ejecuta todas las clases registradas cuyo nombre no aparece ahí, ordenadas por el timestamp del nombre. No exige que una migración nueva sea posterior a la última ejecutada: esa validación existe en el código de TypeORM, pero está comentada. Por eso `Postventa1764540000005` corre aunque `AjustesStock1764540000006` ya esté aplicada. En una base nueva corren en orden: 0005, 0006, 0007.
+
+### Errores típicos
+- `relation "pedidos" does not exist`: falta registrar `Postventa1764540000005` en `migrations` de `opciones.ts`.
+- `No metadata for "Pedido" was found`: falta la entidad en `entities` o en `TypeOrmModule.forFeature`.
+- La siembra falla con `null value in column "pedido_numero"`: falta `cascade` o la relación inversa `(item) => item.pedido`.
+- La prueba del índice no falla la segunda vez: revisa que la primera fila quedó con `estado = 'pendiente'` (es el `DEFAULT`).
+
+### Para leer más
+- https://www.postgresql.org/docs/16/indexes-partial.html
+- https://www.postgresql.org/docs/16/index-unique-checks.html
+- https://www.postgresql.org/docs/16/datatype-datetime.html
+- https://docs.nestjs.com/fundamentals/lifecycle-events
