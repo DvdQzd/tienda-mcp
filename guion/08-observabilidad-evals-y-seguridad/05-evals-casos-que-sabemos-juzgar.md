@@ -43,3 +43,57 @@
 ## Cierre
 - `npm run build` sin errores y `npm run evals` mostrando la tabla y la ruta del reporte (`Reporte: .../reportes-evals/<fecha>.json`).
 - Hay cosas que una regla no puede revisar, como si el asistente inventó un descuento. Para eso, en la siguiente lección, un modelo que evalúa a otro.
+
+## A fondo
+
+### Por qué un eval no es un test normal
+Un test unitario prueba código determinista: misma entrada, misma salida, y debe pasar el 100% de las veces. Un eval mide el comportamiento de un modelo, y eso cambia las reglas:
+- **No es determinista.** La misma pregunta puede llevar a `consultar_stock` en una corrida y a `buscar_productos` en otra. Por eso los evals reportan una **tasa** (aprobados sobre total) y no un "verde o rojo".
+- **El umbral no es 100%.** `--umbral=0.8` acepta que algunos casos fallen. Lo que importa es si la tasa sube o baja cuando cambias algo.
+- **Cuesta plata y tiempo.** Cada caso de agente son varias llamadas reales. No se corre en cada guardado como `npm test`.
+- **El set es chico y eso mete ruido.** Con 17 casos, cada caso vale 5,9 puntos. Pasar de 76% a 82% es un solo caso, y puede ser azar. Antes de concluir algo, corre dos o tres veces y mira qué casos cambian.
+- **Mide calidad, no mecanismo.** Que la traza se guarde lo prueba un test con modelo falso. Que el asistente elija bien la herramienta solo lo puede medir un eval con el modelo real.
+
+### Cómo se diseña un buen set
+- **Una expectativa clara por revisión.** `ag-stock-sku` pide usar `consultar_stock|buscar_productos` y que la respuesta diga `3`. No pide un texto exacto, porque eso fallaría por estilo.
+- **Alternativas válidas explícitas.** `"a|b"` existe porque hay dos caminos correctos para algunas preguntas. Exigir uno solo castigaría una decisión razonable del modelo.
+- **Casos negativos.** `prohibidas`, `noContiene` y los `rt-` revisan lo que **no** debe pasar. Sin ellos, un asistente que hace de más pasaría todo.
+- **Campos vacíos que deben quedar vacíos.** En `filtros`, un campo que el cliente no dijo debe quedar sin valor: `revisarFiltros` genera la revisión `talla vacío`. Si el modelo inventa una talla, la búsqueda esconde productos.
+- **Datos conocidos.** Los casos suponen el catálogo de demo (por ejemplo, `POL-NEG-M` con 3 unidades) y las políticas de la carpeta del proyecto. El script indexa y vectoriza antes de medir para que eso se cumpla.
+- **De lo barato a lo caro.** `politicas` solo usa embeddings; `filtros` hace una extracción; `agente` hace el loop completo. Si falla la búsqueda semántica, lo ves en un caso barato antes de culpar al prompt del agente.
+- **Casos que nacen de fallas reales.** Cuando una traza muestra algo raro (8.2), conviértelo en un caso. Así el set crece con lo que de verdad pasa.
+
+Un riesgo a evitar: ajustar el prompt hasta que pasen estos 17 casos y nada más (sobreajuste). Un set chico se aprende de memoria muy rápido.
+
+### Los tres tipos por dentro
+- **`politicas`**: `DocumentosService.buscar(pregunta, k)` y se revisa si el slug esperado está entre los primeros `k`. Es una medida de recuperación: si el fragmento correcto no llega, el agente no puede citarlo, por bueno que sea el modelo.
+- **`filtros`**: `AsistenteService.extraerFiltros()` usa `llm.extraer()` con `Output.object` y el schema de filtros. Devuelve `null` si no logra un objeto válido, y eso se reporta como `formato válido` fallido.
+- **`agente`**: `AsistenteService.responder()` con una conversación de un solo mensaje, sin memoria, con `equipo` según el caso. Es exactamente la misma función que usa `/asistente/chat`: mismas instrucciones, mismas herramientas, `maxPasos: 5`.
+
+Por eso se sacó la lógica del controlador a `AsistenteService`. Si los evals armaran su propio prompt, medirían una copia que se desincroniza del código real.
+
+### Revisiones con nombre y `normalizar()`
+Cada `Revision` tiene `nombre`, `ok` y `detalle`. Cuando un caso falla, la tabla dice `usa buscar_politicas (usó: buscar_productos)`, no solo "falló".
+
+```ts
+texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+```
+
+`normalize('NFD')` separa cada letra con tilde en dos: `é` pasa a ser `e` más un acento "combinante". `\p{M}` (con la bandera `u`) calza esas marcas y las borra. Así `dice "gris"` acepta `Gris`, y una frase con `políticas` calza con `politicas`.
+
+### El runner y el script
+- `ejecutarEvals` corre los casos **de a uno**. En paralelo chocarías con el límite de requests del proveedor, y las duraciones no se podrían comparar.
+- Un error (API key, red, timeout) se captura y se convierte en la revisión `sin errores` fallida. Una caída del proveedor en el caso 4 no te deja sin reporte.
+- `scripts/evals.ts` importa primero `./sin-vectorizar-al-arrancar`, que pone `VECTORIZAR_AL_ARRANCAR=false`: así la app no lanza su backfill en segundo plano mientras el script hace el suyo.
+- Todo corre dentro de ``contexto.ejecutar({ requestId: `evals:${Date.now()}`, origen: 'evals' }, ...)``. Todas las trazas de una corrida comparten ese request id: puedes pedir `/observabilidad/llamadas?requestId=evals:...` y ver cuánto costó la corrida completa.
+- Bajo el umbral se usa `process.exitCode = 1` y no `process.exit(1)`: el proceso termina solo cuando se vacían los buffers, así la tabla y la ruta del reporte alcanzan a imprimirse.
+- Los argumentos se leen con el formato `--nombre=valor`. `--umbral 1` (con espacio) no se reconoce y se usa 0,8.
+
+### Errores típicos
+- **`ag-stock-sku` falla con `dice "3"`**: los evals usan la base de desarrollo. Si antes ajustaste `POL-NEG-M` (por ejemplo en la demo de 8.8, que lo deja en 13), el caso ya no cuadra. Devuelve el stock a 3.
+- **`npm run evals --juez` no activa el juez**: sin `--`, npm se queda con la bandera. Va `npm run evals -- --juez`.
+- **Cambiaste un caso y el resultado no cambia**: el script corre desde `dist/`. Falta `npm run build`.
+- **Todos los casos fallan con `sin errores`**: mira el detalle; casi siempre es la API key o `AI_MODEL` mal escrito.
+
+### Para leer más
+- https://platform.claude.com/docs/en/test-and-evaluate/develop-tests
