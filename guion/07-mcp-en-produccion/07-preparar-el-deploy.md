@@ -46,3 +46,57 @@
 
 ## Cierre
 - `npx tsc --noEmit` sin errores, `curl localhost:3000/salud` devuelve `{"estado":"ok","postgres":"ok","redis":"ok"}` y la imagen se construye. En la próxima lección la desplegamos y la conectamos a Claude.
+
+## A fondo
+
+### trust proxy: a quién le crees los headers
+En una plataforma, el request de Claude llega por `https` al proxy de la plataforma, y el proxy abre otra conexión, por http, hacia tu contenedor. Sin `trust proxy`, Express ve la IP del proxy en `req.ip` y `http` en `req.protocol`. El proxy agrega `X-Forwarded-For` (la IP original) y `X-Forwarded-Proto` (`https`).
+
+`set('trust proxy', 1)` le dice a Express: «confía en un salto». `req.ip` sale del último valor de `X-Forwarded-For`, el que puso el proxy. El número importa: si la app quedara expuesta sin proxy, cualquiera podría mandar un `X-Forwarded-For` inventado y Express lo creería. La guía de Express advierte justo eso: no debe haber caminos con menos saltos que el número configurado.
+
+Lo que **no** depende de esto: las URL de OAuth. La metadata, la callback y el `iss` salen de `PUBLIC_URL`, no del request. Por eso `PUBLIC_URL` tiene que ser exactamente la URL pública con `https` y sin `/` final (`registrar()` igual quita una barra final).
+
+### Apagado ordenado y el PID 1
+En cada deploy, la plataforma manda SIGTERM al contenedor viejo y, si no termina en un plazo, SIGKILL. `enableShutdownHooks()` hace que Nest escuche esas señales y llame a los hooks de cierre: TypeORM cierra el pool de Postgres y BullMQ cierra workers y conexiones de Redis. Un job a medio procesar termina en vez de cortarse.
+
+El Dockerfile usa `CMD ["node", "dist/main.js"]` (forma exec), así Node es el proceso 1 y recibe la señal directo. En Linux, el proceso 1 no tiene la acción por defecto de las señales: sin un handler, ignora SIGTERM y `docker stop` espera hasta matarlo. Los hooks de Nest instalan ese handler.
+
+En los tests va apagado porque cada `crearApp()` sumaría listeners al mismo proceso de Vitest, y Node avisa con `MaxListenersExceededWarning` cuando pasan de 10.
+
+### /salud por dentro
+`conTimeout()` corre una carrera (`Promise.race`) entre la consulta y un temporizador de 3 segundos. La consulta se transforma en `'ok'` o `'caído'` y nunca rechaza. El temporizador lleva `.unref()`, para que no mantenga vivo el proceso si es lo único pendiente.
+
+Por qué Redis necesita el tope: BullMQ exige `maxRetriesPerRequest: null` en ioredis. Con Redis caído, los comandos quedan en cola esperando la reconexión, sin fallar nunca. Postgres, en cambio, falla rápido con `ECONNREFUSED`.
+
+`ServiceUnavailableException(estado)` con un objeto responde ese objeto como body: `503 {"postgres":"caído","redis":"ok"}`.
+
+### HEALTHCHECK de Docker
+Docker corre el comando cada 30 segundos (`--interval=30s`), con 5 segundos de límite (`--timeout=5s`). La primera revisión ocurre un intervalo después de arrancar, por eso `(healthy)` tarda unos 30 segundos. Tras 3 fallos seguidos (el valor por defecto de `--retries`) el contenedor pasa a `(unhealthy)`. `wget` de Alpine (BusyBox) termina con código distinto de 0 ante un 503, y eso cuenta como fallo. Ojo: Docker solo marca el estado; reiniciar o sacar tráfico lo hace la plataforma o el orquestador.
+
+### El store de OAuth en Postgres
+Con `{ type: 'typeorm', options }`, la librería abre una conexión de TypeORM propia, llamada `@rekog/mcp-nest-auth:oauth`, con cuatro entidades: `rekog_mcp_auth_clients`, `rekog_mcp_auth_authorization_codes`, `rekog_mcp_auth_sessions` y `rekog_mcp_auth_user_profiles`. `synchronize: true` crea o ajusta esas cuatro tablas al arrancar, comparando con las entidades. No usa la tabla de migraciones de nuestra app.
+
+Qué se guarda y qué no:
+- **Se guarda:** clientes registrados, códigos de autorización, sesiones de login y perfiles de usuario (con el JSON crudo de GitHub en la columna `raw`).
+- **No se guarda:** los tokens (son JWT sin estado, se validan con el secreto) y las aprobaciones de consentimiento (viven en memoria del proceso).
+
+Con memoria y dos instancias, el login falla: la sesión se crea en la instancia que atendió `/authorize` y el `/callback` puede caer en la otra. Con Postgres las dos ven lo mismo.
+
+La documentación de Claude advierte que con registro dinámico Claude registra un cliente nuevo en cada conexión desde cero. La tabla de clientes crece; para una tienda no es un problema, pero conviene saberlo.
+
+### La imagen en dos etapas
+La etapa `build` instala todo (`npm ci`, que respeta el `package-lock.json` al pie de la letra), compila con `npm run build` y borra las dependencias de desarrollo con `npm prune --omit=dev`. La etapa final copia solo `node_modules`, `dist`, `package.json` y `docs/`. TypeScript, Vitest y el CLI de Nest no llegan a producción. `USER node` evita correr como root: si alguien explota la app, no tiene root dentro del contenedor.
+
+Las migraciones corren al arrancar (`migrationsRun: true` en `opciones.ts`), así que la imagen no necesita un paso aparte.
+
+### Errores típicos
+- **El contenedor no llega a Postgres**: dejaste `localhost` en `DATABASE_URL`. Dentro del contenedor es el propio contenedor.
+- **Secretos con comillas**: `--env-file` de Docker no interpreta comillas como dotenv. `JWT_SECRET="abc…"` llega con las comillas incluidas.
+- **`400 Missing OAuth session` en producción**: la cookie se marcó `Secure` (por `NODE_ENV=production`) y el sitio se está sirviendo por http en un dominio que no es localhost. El navegador la descarta.
+- **Todos tienen que reconectar después de cada deploy**: quedó `OAUTH_STORE=memoria`.
+
+### Para leer más
+- https://expressjs.com/en/guide/behind-proxies.html
+- https://docs.docker.com/reference/dockerfile/#healthcheck
+- https://docs.nestjs.com/fundamentals/lifecycle-events
+- https://github.com/rekog-labs/MCP-Nest/blob/main/docs/built-in-authorization-server.md
