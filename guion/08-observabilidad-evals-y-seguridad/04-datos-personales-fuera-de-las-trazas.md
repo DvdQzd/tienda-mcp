@@ -38,3 +38,71 @@
 ## Cierre
 - `npx tsc --noEmit` sin errores y la traza nueva con `[email]`, `[rut]` y `[telefono]`.
 - Con esto sabemos qué hizo el asistente. Desde la siguiente lección pasamos a la segunda pregunta: ¿lo hace bien?
+
+## A fondo
+
+### Qué tapa cada patrón
+"Redactar", en este contexto, es tapar un dato sensible con una etiqueta antes de guardarlo. `redactar()` aplica cuatro expresiones regulares en orden, cada una con `replace` global (`/g`):
+
+```ts
+[/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]'],
+[/\b(?:\d[ -]?){12,18}\d\b/g, '[tarjeta]'],
+[/\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g, '[rut]'],
+[/(?<![\w+])(?:\+?56[\s-]?)?9[\s-]?\d{4}[\s-]?\d{4}(?!\d)/g, '[telefono]'],
+```
+
+- **Email**: algo antes de `@`, un dominio y al menos un `.algo`. `ana.perez+tienda@gmail.com` cae entero gracias al `+` en la clase.
+- **Tarjeta**: de 12 a 18 grupos "dígito y quizás un espacio o guion", más un dígito final: de 13 a 19 dígitos. `\b` en los extremos evita tomar un pedazo de un número más largo.
+- **RUT**: 1 o 2 dígitos, puntos opcionales, guion obligatorio y dígito verificador (`0-9`, `k` o `K`).
+- **Celular**: `+56` o `56` opcional, el 9 del móvil y 8 dígitos en dos grupos de 4. `(?<![\w+])` es un *lookbehind* negativo: "lo que viene antes no puede ser letra, dígito ni `+`". `(?!\d)` es un *lookahead* negativo: "lo que viene después no puede ser un dígito". Ninguno de los dos consume caracteres.
+
+¿Por qué no `\b`? Un `\b` solo existe entre un carácter de palabra (`\w`) y uno que no lo es. Entre un espacio y un `+` no hay límite (ninguno es `\w`), y entre el 6 y el 9 de `56912345678` tampoco (los dos lo son). El lookbehind dice lo que de verdad se busca: que el número no empiece en medio de otra palabra u otro número.
+
+### Por qué importa el orden
+Cada patrón trabaja sobre el texto que dejó el anterior. Con el número `56 9 1234 5678 9012` (15 dígitos con espacios):
+- Tarjeta primero: queda `[tarjeta]`.
+- Teléfono primero: queda `[telefono] 9012`. Los últimos dígitos quedan a la vista y además el texto ya no parece tarjeta.
+
+Por eso la tarjeta va antes. El email va primero porque su parte local puede contener dígitos que otro patrón tomaría a medias.
+
+### Falsos positivos y falsos negativos
+Probé el `redactar()` de la rama con algunos textos:
+
+| Texto | Resultado | Tipo de error |
+| --- | --- | --- |
+| `pedido 912345678 listo` | `pedido [telefono] listo` | falso positivo |
+| `orden 1234567890123` | `orden [tarjeta]` | falso positivo |
+| `RUT 12345678K` (sin guion) | sin cambios | falso negativo |
+| `+56 2 2123 4567` (teléfono fijo) | sin cambios | falso negativo |
+| `POL-NEG-M`, `talla L`, `quedan 3` | sin cambios | correcto |
+
+Nombres, direcciones y números de pedido largos nunca se tapan. Por eso el guion insiste: las regex son una red, no una garantía. La alternativa seria es un detector de PII dedicado (servicios de nube o librerías con modelos), con más costo y latencia; para una vista previa de 200 caracteres no se justificó.
+
+### Dónde se aplica y en qué orden
+```ts
+const limpio = redactar(texto.replace(/\s+/g, ' ').trim());
+return limpio.length > largo ? `${limpio.slice(0, largo)}…` : limpio;
+```
+
+1. Junta espacios: `+56 9\n8765 4321` pasa a `+56 9 8765 4321`, que el patrón sí reconoce.
+2. Redacta.
+3. Corta en 200 caracteres.
+
+Redactar antes de cortar es importante. Si cortaras primero, un correo podría quedar como `ana.perez@gm` justo en el borde: ya no cumple el patrón (le falta el `.algo`) y quedaría guardado a medias pero reconocible.
+
+El mensaje de `error` también pasa por `redactar()` y se corta en 500 caracteres. Un error de validación del proveedor puede citar parte del prompt, y el prompt trae lo que escribió el cliente.
+
+### Minimizar y retener
+Los principios de protección de datos repiten dos ideas que aquí se aplican directo:
+- **Minimización**: guarda solo lo que necesitas para el propósito. Para depurar basta con el inicio de la pregunta, las herramientas y los números; no hace falta la conversación.
+- **Retención**: define cuánto tiempo guardas cada cosa. Un borrado programado podría ser un `DELETE FROM trazas_llm WHERE creado < now() - interval '30 days'` en un cron o en un job repetible de BullMQ. El proyecto no lo trae.
+
+Las trazas solo las ve el equipo (`x-staff-key`), pero eso no reemplaza a lo anterior: una clave compartida se filtra, y un respaldo de la base se copia a otros lados.
+
+### Errores típicos
+- **Una vista previa sin redactar en filas viejas**: `redactar()` solo actúa al guardar. Las trazas de 8.2 y 8.3 siguen con los datos; bórralas si grabaste con datos reales.
+- **Una regex que "no funciona" en un test con `.test()`**: con `/g`, `RegExp.prototype.test` recuerda `lastIndex` entre llamadas. Aquí se usa `replace`, que no tiene ese problema, pero ojo si reutilizas `PATRONES` para detectar.
+- **Se tapó un SKU o un precio**: agrega el caso al test `no toca SKUs, precios ni tallas` antes de ajustar el patrón.
+
+### Para leer más
+- https://developer.mozilla.org/docs/Web/JavaScript/Reference/Regular_expressions/Lookbehind_assertion
