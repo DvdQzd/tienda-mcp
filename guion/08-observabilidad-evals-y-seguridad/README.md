@@ -41,3 +41,20 @@ Entre los pasos 4 y 5 el stock no cambia: la conversación queda guardada con la
 - Se puede grabar con `AI_PROVIDER=mock` en 8.1–8.4, 8.5 (salvo el paso 7, que repite los evals con el modelo real), 8.9 y 8.10. Las lecciones 8.6, 8.7 (paso en vivo y evals de red team) y 8.8 necesitan un proveedor real.
 - Siempre con `docker compose up -d`: las trazas van a Postgres, y los evals y los tests levantan la app completa (Redis incluido).
 - Para los `curl` con clave: `export STAFF_API_KEY=...` con el mismo valor del `.env` (16 caracteres o más).
+
+## Conceptos del módulo
+Prerrequisitos: `LlmService` y sus cuatro métodos (módulos 2 y 3), herramientas y loop con `stopWhen` (módulo 4), Postgres, TypeORM, embeddings y el `UPDATE` atómico de stock (módulo 5a), tareas con BullMQ, memoria de conversación y presupuesto diario (módulo 6) y la clave del equipo `x-staff-key`. Ayuda conocer SQL con `GROUP BY` y el ciclo de vida de un request en Nest (middleware, guards, pipes).
+
+- **Observabilidad (8.1, 8.2)**: poder responder qué hizo el asistente sin agregar código cada vez. Aquí: una fila en `trazas_llm` por llamada al modelo, más una línea de log con el mismo request id.
+- **Punto único de instrumentación (8.1, 8.2)**: todo pasa por `LlmService`, así que se mide en un solo lugar (`iniciarTraza`).
+- **Request id con `AsyncLocalStorage` (8.2)**: `middlewareContexto` guarda `{ requestId, origen }` para todo el request; las tareas y los evals abren su propio contexto con `contexto.ejecutar()`.
+- **Costo por llamada (8.3)**: `(entrada × precio de entrada + salida × precio de salida) / 1.000.000`, con precios del `.env`; `null` si falta un precio. Se fija al guardar.
+- **Percentiles p50 y p95 (8.3)**: mediana y cola lenta de `duracion_ms`, con `percentile_cont` en `/observabilidad/resumen`.
+- **Redacción y minimización (8.4)**: regex que tapan email, tarjeta, RUT y celular antes de guardar, y solo 200 caracteres de vista previa.
+- **Evals (8.5)**: casos con una respuesta que sabemos juzgar, en tres tipos (`politicas`, `filtros`, `agente`), con revisiones con nombre, reporte JSON y `--umbral` para CI.
+- **LLM como juez (8.6)**: otra llamada al modelo con un criterio y salida estructurada (`razon` y `cumple`); útil para comparar versiones, con límites conocidos.
+- **Inyección de prompts (8.7)**: directa o indirecta; la defensa real es que el modelo no pueda hacer daño aunque caiga (mínimo privilegio, aprobación, evals de red team).
+- **Aprobación humana con `toolApproval` (8.8)**: `'user-approval'` deja `ajustar_stock` pendiente; `'denied'` lo rechaza solo en las tareas; las pendientes se responden todas juntas.
+- **Idempotencia (8.8)**: `ajustes_stock.referencia` única con el `toolCallId` y `ON CONFLICT DO NOTHING`: la misma llamada nunca suma dos veces.
+- **Límite por IP (8.9)**: `@nestjs/throttler` con un solo contador `ia:<ip>` para todo lo que usa el modelo, y `TRUST_PROXY` para leer bien la IP detrás de un proxy.
+- **Tests de mecanismo vs evals de calidad (8.10)**: `MockLanguageModelV4` fuerza el peor caso de forma determinista; los evals miden al modelo real.
