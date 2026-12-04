@@ -43,3 +43,59 @@
 ## Cierre
 - En esta lección no se toca código.
 - Puente: «Antes de escribir una línea de IA, veamos dónde conviene usarla y dónde no».
+
+## A fondo
+
+### El stack, pieza por pieza
+
+El `package.json` de `modulo-01` ya trae casi todo lo que usa el curso, aunque la mayoría se estrena más adelante:
+
+- **NestJS 12** (`@nestjs/core`, `@nestjs/common`, `@nestjs/platform-express`): el framework. Organiza la app en módulos, controladores y services, y conecta todo con inyección de dependencias.
+- **`@nestjs/config`**: lee el `.env` y lo valida al arrancar (lección 1.5).
+- **`@nestjs/microservices`**: Nest lo usa para "transportes" que no son HTTP clásico. `@rekog/mcp-nest` se monta sobre él (lección 1.4).
+- **`@rekog/mcp-nest` 2.1** y **`@modelcontextprotocol/server` 2.4**: la librería que convierte métodos de Nest en tools MCP, y el SDK oficial de MCP que hace el trabajo de protocolo por debajo.
+- **Vercel AI SDK 7** (`ai`) y sus proveedores (`@ai-sdk/anthropic`, `@ai-sdk/openai`, `@ai-sdk/google`): una sola API (`generateText`, `streamText`, `embed`) para hablar con cualquier modelo. Se usa desde el módulo 2.
+- **zod 4**: schemas que validan datos en tiempo de ejecución y generan tipos de TypeScript. Valida la configuración, los parámetros de las tools y, más adelante, la salida del modelo.
+
+Lo que llega después: TypeORM con Postgres y pgvector (5a y 5b), BullMQ sobre Redis (6) y vitest para los tests (desde el 2).
+
+### Dos caminos a los mismos datos
+
+La demo muestra dos flujos que se parecen, pero el modelo vive en lugares distintos.
+
+**El asistente propio** (`POST /asistente/chat`):
+
+1. Tu servidor recibe la pregunta.
+2. Tu servidor llama al modelo con tu API key y le pasa la lista de herramientas.
+3. El modelo responde "quiero llamar a tal herramienta con estos argumentos".
+4. Tu servidor ejecuta la herramienta, que llama a `ProductosService`, y le devuelve el resultado al modelo.
+5. Se repite hasta que el modelo redacta la respuesta final. Los `pasos` de la respuesta son ese registro.
+
+**Claude Code vía MCP**:
+
+1. El modelo de Claude Code decide que necesita `productos_stock_bajo`.
+2. Claude Code manda un `tools/call` por HTTP a `http://localhost:3000/mcp`.
+3. Tu servidor ejecuta el método y devuelve el resultado. Nunca llama a un modelo.
+
+La diferencia práctica: en el primer camino pagas tú los tokens y controlas el prompt. En el segundo los paga quien usa Claude, y tú solo controlas qué herramientas expones y qué validan.
+
+### Ramas y worktrees
+
+`git worktree add ../tienda-final modulo-09` crea una segunda carpeta de trabajo que comparte el mismo `.git`. Cada carpeta tiene su propio checkout, su `node_modules` y su `.env`, porque son archivos no versionados. Así la demo del proyecto terminado no ensucia la carpeta del curso.
+
+Git no deja tener la misma rama abierta en dos worktrees a la vez. Si `modulo-09` ya está en tu carpeta principal, el comando falla: cambia de rama ahí antes de crearlo.
+
+### El modelo `mock`
+
+Desde el módulo 2, `AI_PROVIDER=mock` usa `MockLanguageModelV4` de `ai/test`: un modelo falso que implementa la misma interfaz que los reales y responde un eco de la pregunta. Sirve para dos cosas: seguir el curso sin API key y tener tests que no gastan tokens ni dependen de la red.
+
+### Errores típicos
+
+- **La demo responde un eco sin sentido**: el `.env` de la carpeta de la demo quedó con `AI_PROVIDER=mock`. Revisa la línea `IA:` que imprime el arranque.
+- **`listen EADDRINUSE: address already in use :::3000`**: otro proceso ocupa el puerto (por ejemplo, la carpeta del curso corriendo a la vez). Detén uno de los dos o cambia `PORT`.
+- **Claude Code no ve la tool**: el servidor no estaba arriba cuando Claude Code intentó conectarse, o la URL no termina en `/mcp`. Revisa el estado de la conexión con `claude mcp list`.
+
+### Para leer más
+
+- https://modelcontextprotocol.io/specification/2025-11-25/architecture/index
+- https://ai-sdk.dev/docs/foundations/overview
