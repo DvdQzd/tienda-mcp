@@ -81,3 +81,65 @@
 ## Cierre
 - Comprobación: `npx tsc --noEmit` sin errores y el primer `curl` (con mock) devuelve `PLN-GRI-L`.
 - Siguiente: ¿qué pasa si el modelo responde algo que no cumple el schema? Hoy sale como un error 502. En 3.5 lo arreglamos.
+
+## A fondo
+
+### Un request de punta a punta
+Sigue «Busco un polerón gris talla L por menos de 35 lucas» por todo el código, con `AI_PROVIDER=mock`:
+
+1. `ZodValidationPipe(preguntaSchema)` valida el body. Si falta `pregunta`, responde 400 antes de tocar el modelo.
+2. `crearSchemaFiltros(this.productos.opciones())` arma el schema con los enums del catálogo.
+3. `this.llm.extraer(...)` llama a `generateText` con `Output.object`. El mock devuelve `{"categoria":"poleron","color":"gris","talla":"L","precioMaxClp":35000,"soloConStock":true}` y Zod lo valida.
+4. `this.productos.filtrar(filtros)` recorre los 7 productos y deja solo `PLN-GRI-L`.
+5. Nest serializa `{ entendido, filtros, productos }` como JSON con status 200.
+
+El paso 3 tarda lo que tarde el proveedor, normalmente segundos. El paso 4 tarda microsegundos. Toda la parte que tiene que ser exacta (precios, stock, orden) está en el paso barato y determinista.
+
+### `filtrar()` condición por condición
+Cada condición tiene la forma "si no hay filtro, pasa; si lo hay, compara":
+
+- `!filtros.categoria || p.categoria === filtros.categoria`: sin categoría, pasa todo.
+- `filtros.precioMaxClp === undefined || p.precioClp <= filtros.precioMaxClp`: aquí se compara con `undefined` y no con `!`. Con `!`, un `0` contaría como "sin filtro". El schema ya prohíbe el 0, pero `filtrar()` no depende de eso.
+- `!filtros.soloConStock || p.stock > 0`: solo excluye lo agotado si `soloConStock` es `true`. Si viene `undefined`, muestra todo, incluido lo agotado. Por el endpoint nunca llega `undefined`, porque Zod aplica el `default(true)`. Pero si llamas `filtrar({})` directo, aparece `POL-BLA-M`, que tiene stock 0.
+
+El `.sort((a, b) => a.precioClp - b.precioClp)` ordena por precio, de menor a mayor. `Array.prototype.sort` es estable desde ES2019: los empates conservan el orden del arreglo. Por eso `PLN-GRI-L` sale antes que `PLN-GRI-XL`, los dos a 29.990, y el test de 3.6 puede compararlos en orden.
+
+Ejemplo con modelo real: «polera blanca talla M, aunque esté agotada». Lo esperable es `{ categoria: 'polera', color: 'blanco', talla: 'M', soloConStock: false }`. Con `soloConStock: false` la última condición deja pasar todo, y sale `POL-BLA-M`. Con el mock, en cambio, «blanca» no coincide con `blanco` y «agotada» no cambia nada: sale `{ categoria: 'polera', talla: 'M', soloConStock: true }` y `POL-NEG-M`.
+
+### Dos tipos para los filtros
+`FiltrosBusqueda` sale de `z.infer` del schema. `FiltrosProducto` es una interfaz escrita a mano en `productos.service.ts`. El controlador pasa uno donde se espera el otro, y TypeScript lo acepta porque los tipos son estructurales: `FiltrosBusqueda` tiene campos compatibles con los de `FiltrosProducto`.
+
+¿Por qué no usar el mismo tipo? Para que `ProductosService` no dependa del asistente ni de Zod. Mañana `filtrar()` puede usarlo un controlador HTTP normal con query params, sin modelo.
+
+### La inyección en Nest
+`ProductosModule` declara `providers: [ProductosService]` y `exports: [ProductosService]`. `AsistenteModule` lo importa, y entonces el controlador puede pedir `ProductosService` en su constructor. Nest crea una sola instancia y la comparte. `LlmService` no necesita import porque `LlmModule` es `@Global()`.
+
+Si olvidas el import, Nest 12 no arranca y el mensaje dice exactamente qué falta:
+
+```text
+Nest can't resolve dependencies of the AsistenteController (LlmService, ?). Please make sure that the argument ProductosService at index [1] is available in the AsistenteModule module.
+```
+
+El `?` marca la dependencia que no encontró, y `index [1]` es su posición en el constructor.
+
+### `@HttpCode(200)`
+En Nest, un `@Post()` responde 201 por defecto, porque POST suele crear algo. `/buscar` no crea nada: es una consulta que usa POST porque el texto va en el body. Por eso se fuerza 200, igual que en `/preguntar`.
+
+### Por qué no dejar que el modelo filtre
+La alternativa obvia es mandarle el catálogo en el prompt y pedirle los SKUs que calzan. Con 7 productos funcionaría casi siempre. Tiene costos que crecen con la tienda:
+
+- Los tokens de entrada crecen con el catálogo, en cada búsqueda.
+- El modelo puede inventar un SKU o equivocarse comparando 29.990 con 35.000.
+- El resultado puede cambiar entre dos llamadas iguales, y no se puede testear con un `expect` exacto.
+
+Con este diseño el modelo hace una sola cosa, traducir lenguaje a filtros. El código hace lo que tiene que ser exacto. Además, la respuesta incluye `filtros`, así que cuando algo sale raro ves de inmediato si el modelo entendió mal o si el filtro está mal.
+
+### Errores típicos
+- **Cambias el `.env` y no pasa nada.** `npm run start:dev` vigila archivos `.ts`, no el `.env`. Reinicia el servidor.
+- **«hola» devuelve 6 productos.** No es un error: sin filtros, `filtrar()` devuelve todo lo que tiene stock.
+- **Respuesta 504.** `extraer()` usa `timeout: 30_000`. Si el proveedor tarda más, el `LlmErrorFilter` del módulo 2 responde 504.
+- **Con OpenAI y modo estricto, 502 «Revisa AI_MODEL».** Es el 400 por el schema sin `required` (lección 3.2). Revisa que siga `strictJsonSchema: false`.
+
+### Para leer más
+- https://docs.nestjs.com/modules
+- https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data
