@@ -112,7 +112,7 @@ Ojo con un efecto de las variantes: `polero` también calza con `Poleron` (despu
 `select('DISTINCT p.color', 'valor')` con `orderBy('valor')` genera un `SELECT DISTINCT ... ORDER BY valor`. `getRawMany` devuelve filas planas `{ valor }`, sin pasar por la entidad. El orden alfabético depende de la collation de la base. Con la imagen por defecto sale `azul, blanco, gris, negro`, que es lo que espera el test de la 5a.9.
 
 ### El seed y el ciclo de vida
-`onApplicationBootstrap` corre cuando todos los módulos ya se inicializaron. Para entonces el `DataSource` está conectado y las migraciones aplicadas, y la app todavía no escucha en el puerto. Por eso el seed puede consultar `count()` sin miedo. Si fuera `onModuleInit`, el orden dependería de los módulos.
+`onApplicationBootstrap` corre cuando todos los módulos ya se inicializaron. Para entonces el `DataSource` está conectado y las migraciones aplicadas, y la app todavía no escucha en el puerto. Por eso el seed puede consultar `count()` sin miedo. (En realidad el `DataSource` ya está listo antes, porque su factory async se resuelve mientras Nest instancia los providers; `onApplicationBootstrap` deja además claro que es un paso de arranque, no de construcción.)
 
 `repo.save(arreglo)` guarda todo en una transacción. Como la clave primaria `sku` no es generada, TypeORM primero consulta qué SKUs ya existen para decidir entre `INSERT` y `UPDATE`. `repo.create(p)` convierte cada objeto plano en una instancia de `Producto`.
 
@@ -124,7 +124,7 @@ El caso de `consultarStock` es más sutil. `return this.productos.porSku(sku)` d
 ### Errores típicos
 - `relation "productos" does not exist`: la app conectó a una base donde no corrieron las migraciones. Revisa `DATABASE_URL` y la tabla `migrations`.
 - Un endpoint responde `{}` o `"productos": {}`: falta un `await`.
-- `npm test` en rojo con `Cannot read properties of undefined` dentro del service: los tests viejos crean `new ProductosService()` sin repositorio. Se arregla en la 5a.9.
+- `npm test` en rojo con errores dentro del service: los tests viejos crean `new ProductosService()` sin repositorio, así que `this.repo` es `undefined`. Se arregla en la 5a.9.
 
 ### Para leer más
 - https://docs.nestjs.com/techniques/database
