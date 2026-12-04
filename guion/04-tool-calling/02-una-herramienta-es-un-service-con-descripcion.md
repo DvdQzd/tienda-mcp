@@ -63,7 +63,7 @@ Cada herramienta tiene tres partes con dueños distintos:
 ### De Zod a JSON Schema
 El proveedor no entiende Zod. El AI SDK convierte cada `inputSchema` a JSON Schema (draft-07) antes de mandarlo. Estos son los schemas reales que generan las definiciones del proyecto (los saqué con el mismo conversor del AI SDK):
 
-```json
+```jsonc
 // productos_stock_bajo
 { "type": "object",
   "properties": { "umbral": { "default": 5, "description": "Unidades máximas", "type": "integer",
