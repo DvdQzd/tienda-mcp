@@ -40,3 +40,51 @@
 
 ## Cierre
 - `npx tsc --noEmit` sin errores, y el Inspector muestra `ajustar_stock` solo con tu usuario en `EQUIPO_GITHUB`. Las herramientas son una de las tres capacidades de MCP. En la próxima lección vemos las otras dos: resources y prompts.
+
+## A fondo
+
+### De dónde sale el usuario que ve la herramienta
+1. `McpAuthJwtGuard` valida el token y deja en `request.user` el payload más campos cómodos: `username` sale de `user_data.username`, y `roles` de `user_data.roles` si existiera (si no, `[]`).
+2. `McpAccesoGuard` toma ese `request.user`, normaliza `EQUIPO_GITHUB` (corta por coma, `trim`, minúsculas, descarta vacíos) y **sobrescribe** `roles` con `['equipo']` o `[]`.
+3. La estrategia MCP, al atender el mensaje, lee el usuario de `req.user` (es su `resolveUser` por defecto) y se lo pasa a la autorización por herramienta y a `ctx.getUser()`.
+
+Como el transporte es stateless, los tres pasos se repiten en cada request. Por eso sacar a alguien de `EQUIPO_GITHUB` y reiniciar le quita la herramienta en la llamada siguiente, aunque su token dure un día más.
+
+### Qué hace @ToolRoles por dentro
+`@ToolRoles(['equipo'])` guarda metadata en la herramienta (`mcp:roles`). La lee `ToolAuthorizationService` en dos momentos:
+
+- **`tools/list`**: cada herramienta pasa por `canAccessTool()`. Si tiene roles y no hay usuario, queda fuera. Si hay usuario sin el rol, también.
+- **`tools/call`**: `validateToolAccess()` lanza un error de protocolo. Sin usuario: «Tool 'ajustar_stock' requires authentication». Con usuario sin el rol: «Tool 'ajustar_stock' requires roles: equipo». Llega al cliente como error JSON-RPC (código `InvalidRequest`), no como resultado con `isError`.
+
+El chequeo del `call` importa: un cliente puede llamar una herramienta que no vio en la lista. Ocultar no es proteger; rechazar sí.
+
+Por defecto exige **todos** los roles listados. Con `@ToolRoles(['a', 'b'], { match: 'any' })` basta uno.
+
+### Falla cerrado, verificado en el código
+`canAccessTool()` dice: si la herramienta tiene roles o scopes y no hay usuario, `false`. En modo desarrollo el guard deja pasar sin poner `request.user`, así que no hay usuario y `ajustar_stock` no aparece. Las herramientas sin decorador sí aparecen: en el modo normal la librería confía en que el guard de la ruta ya decidió.
+
+### Roles contra scopes
+OAuth tiene scopes: permisos que el cliente pide y el usuario aprueba (`@ToolScopes` en la librería). Un rol es algo que la organización le asigna a la persona. Aquí corresponde un rol: no queremos que el cliente pueda «pedir» `ajustar_stock`, queremos que solo lo tenga quien está en la lista. Además, con `scopeValidation: 'strict'`, la librería recorta los scopes pedidos a los que conoce.
+
+### ajustar_stock paso a paso
+Con `EQUIPO_GITHUB=persona-del-equipo` y el token de `Persona-Del-Equipo`:
+
+1. El guard compara `persona-del-equipo` con la lista en minúsculas: calza, `roles = ['equipo']`.
+2. `tools/call` con `{ sku: 'POL-NEG-M', cantidad: 5, motivo: 'llegó mercadería' }`. Zod valida contra `DEFINICIONES.ajustar_stock.schema`: `cantidad` entera, entre -10.000 y 10.000 y distinta de 0; `motivo` de 3 a 200 caracteres.
+3. `ctx.getUser()` devuelve el mismo `request.user`. El motivo queda «llegó mercadería (por Persona-Del-Equipo, vía MCP)». Se guarda el nombre tal como viene del token, no en minúsculas.
+4. `ProductosService.ajustarStock()` hace un solo `UPDATE … SET stock = stock + 5 WHERE sku = 'POL-NEG-M' AND stock + 5 >= 0 RETURNING …`. La condición evita dejar stock negativo sin leer primero (no hay carrera entre leer y escribir). Si no afecta filas, busca el producto: no existe → `NotFoundException`; existe → `BadRequestException` con el stock actual.
+5. El `catch` de la herramienta convierte esas dos excepciones en `{ content: [...], isError: true }`. El modelo lee «No se puede restar 50: POL-NEG-M tiene 3 unidades» y puede corregir. Cualquier otro error se relanza.
+
+### Las anotaciones son pistas
+`readOnlyHint`, `destructiveHint` e `idempotentHint` viajan en `tools/list` dentro de `annotations`. El cliente decide qué hacer con ellas: Claude puede pedir confirmación ante `destructiveHint: true`, pero el servidor no lo puede exigir. `idempotentHint: false` avisa que llamarla dos veces suma dos veces.
+
+### Identificar por nombre o por id
+El nombre de usuario de GitHub se puede cambiar, y uno liberado lo puede tomar otra persona. El token trae también `user_data.id`, el id numérico de GitHub (como texto), que no cambia. Para algo más delicado, la lista del equipo debería guardar ids. Ojo: `sub` en estos tokens es el `username`, no el id.
+
+### Errores típicos
+- **Agregaste tu usuario y no aparece**: no reiniciaste. `EQUIPO_GITHUB` se lee de `ConfigService`, que se carga al arrancar.
+- **«requires roles: equipo» siendo del equipo**: un espacio raro o un alias distinto en `EQUIPO_GITHUB`. Compara con el `username` del token (decodifícalo como en 7.3).
+
+### Para leer más
+- https://github.com/rekog-labs/MCP-Nest/blob/main/docs/per-tool-authorization.md
+- https://modelcontextprotocol.io/specification/2025-06-18/server/tools
