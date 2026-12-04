@@ -87,7 +87,7 @@
 ### La OAuth App de GitHub
 La OAuth App le da a la tienda un `GITHUB_CLIENT_ID` y un `GITHUB_CLIENT_SECRET`. El ID es público: viaja en la URL de login de GitHub. El secreto solo lo usa el servidor, en el canje del código de GitHub por un token de GitHub, de servidor a servidor.
 
-La librería pide el scope `user:email`: lectura del perfil y de los correos. No pide acceso a repositorios.
+`GitHubOAuthProvider` declara `scope: ['user:email']`, pero en la versión 2.1.0 ese valor no se usa en ninguna parte: la redirección a GitHub sale sin `scope` (lo revisé en el código de la librería). Sin scope, GitHub da acceso de solo lectura a la información pública. No hay acceso a repositorios, y el correo llega solo si es público en el perfil.
 
 GitHub hoy permite hasta 10 callback URLs por OAuth App. Igual conviene una app por entorno: el secreto de producción no queda en tu `.env`, y la pantalla de GitHub muestra el nombre correcto (`tienda-mcp (local)` o el de producción). Ojo con la coincidencia por comodín (wildcard): GitHub la deja activada en apps antiguas con una sola callback, y recomienda apagarla si no la necesitas.
 
@@ -132,7 +132,7 @@ El ataque que evita, paso a paso: el atacante registra un cliente con `redirect_
 ### Qué hay dentro del token
 Un JWT son tres partes en base64url separadas por puntos: header (`{"alg":"HS256","typ":"JWT"}`), payload y firma. El payload **no está cifrado**: cualquiera que tenga el token lo lee. Por eso el comando del paso 11 lo decodifica sin el secreto.
 
-Campos del access token: `sub` (el nombre de usuario de GitHub), `azp` (el `client_id`), `iss`, `aud` y `resource`, `type: 'access'`, `scope`, `user_profile_id`, `user_data`, `iat` y `exp`. `user_data` es el perfil guardado: `id` (el id numérico de GitHub, como texto), `username`, `email`, `displayName`, `avatarUrl` y `raw`, que incluye el JSON completo que devolvió GitHub. Por eso el token es largo, y por eso tu correo va dentro.
+Campos del access token: `sub` (el nombre de usuario de GitHub), `azp` (el `client_id`), `iss`, `aud` y `resource`, `type: 'access'`, `scope`, `user_profile_id`, `user_data`, `iat` y `exp`. `user_data` es el perfil guardado: `id` (el id numérico de GitHub, como texto), `username`, `email`, `displayName`, `avatarUrl` y `raw`, que incluye el JSON completo que devolvió GitHub. Por eso el token es largo, y por eso tu correo, si es público, va dentro.
 
 Al validar, el guard comprueba firma HS256 con `JWT_SECRET` (el algoritmo está fijo en `HS256`), vencimiento, `iss`, `aud` y `type`.
 
