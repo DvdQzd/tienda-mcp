@@ -62,7 +62,7 @@ BullMQ no sabe que un proceso murió. Lo deduce con un lock que expira:
 
 Con `maxStalledCount: 0`, la primera vez que una tarea queda stalled ya supera el límite. Con el valor por defecto, 1, se repite una vez y la segunda vez falla.
 
-Un ejemplo con horas. A las 10:00:00 haces Ctrl+C con una tarea en el paso 3. El proceso muere y nadie renueva el lock, que expira a las 10:00:30. A las 10:00:10 vuelves a arrancar la app. Su worker hace un chequeo al partir, pero el lock todavía existe: solo marca el id. En la pasada siguiente, unos 30 s después, el lock ya no está y la tarea se declara stalled. Con `maxStalledCount: 0`, queda `failed`. Mientras no haya ningún worker vivo, la tarea sigue en `active` para siempre: el chequeo lo hacen los workers.
+Un ejemplo con horas. A las 10:00:00 haces Ctrl+C con una tarea en el paso 3. El proceso muere y nadie renueva el lock, que expira a las 10:00:30. A las 10:00:10 vuelves a arrancar la app. Su worker hace un chequeo al partir (o se lo salta, si otro chequeo corrió hace menos de 30 s), pero el lock todavía existe: a lo más marca el id. En la pasada siguiente, unos 30 s después, el lock ya no está y la tarea se declara stalled. Con `maxStalledCount: 0`, queda `failed`. Mientras no haya ningún worker vivo, la tarea sigue en `active` para siempre: el chequeo lo hacen los workers.
 
 Los tiempos del ejemplo salen de los valores por defecto y del código del script `moveStalledJobsToWait-9.lua`. No los medí con un reloj.
 
