@@ -51,6 +51,14 @@ describe('ProductosService.buscar', () => {
     expect(skus('poleras negras talla m')).toContain('POL-NEG-M');
     expect(skus('canguro l')).toEqual(['PLN-GRI-L']); // "l" es la talla, no cualquier "l"
   });
+
+  it('polera y polerón no se mezclan: compara palabras completas', () => {
+    const poleras = ['POL-NEG-M', 'POL-NEG-L', 'POL-BLA-M', 'POL-BLA-S'];
+    const polerones = ['PLN-GRI-L', 'PLN-GRI-XL', 'PLN-AZU-M'];
+    for (const texto of ['polera', 'poleras', 'Poleras']) expect(skus(texto)).toEqual(poleras);
+    for (const texto of ['polerón', 'polerones', 'poleron', 'Poleron']) expect(skus(texto)).toEqual(polerones);
+    expect(skus('poleras negras')).toEqual(['POL-NEG-M', 'POL-NEG-L']);
+  });
 });
 
 describe('POST /asistente/buscar', () => {
