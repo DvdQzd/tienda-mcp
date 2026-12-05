@@ -46,3 +46,56 @@
 ## Cierre
 - `npm run build` compila. En la demo, el `POST` responde `202` al instante y el `GET` pasa de `waiting` o `active` a `completed`, con `pasos` y `resultado.texto`.
 - "La tarea tiene `attempts: 1` y la vectorización tiene 5. En la siguiente vemos por qué."
+
+## A fondo
+
+### El patrón 202 más consulta
+`202 Accepted` dice "recibí tu pedido, pero todavía no está hecho". El cuerpo de la respuesta lleva lo necesario para seguirlo: aquí, `{ id, estado: 'waiting' }`. El cliente consulta `GET /asistente/tareas/:id` hasta ver `completed` o `failed`. Eso se llama polling.
+
+Alternativas reales:
+- Server-Sent Events o WebSocket: el servidor avisa cuando hay avances. Menos requests, pero la conexión queda abierta y hay que manejar reconexiones.
+- Webhook: el cliente deja una URL y el servidor la llama al terminar. Sirve entre sistemas, no para un navegador.
+- `QueueEvents` de BullMQ: escucha el stream `bull:tareas-agente:events` y reacciona a `progress` o `completed`. Es la pieza que usarías para empujar eventos por SSE.
+
+El polling es lo más simple de implementar y de probar. Por eso es la primera opción.
+
+### Qué pasa en Redis durante una tarea
+1. `cola.add('conversar', { pregunta, equipo }, { jobId: randomUUID(), attempts: 1, ... })` crea el hash `bull:tareas-agente:<uuid>` con `data` como JSON y lo empuja a `wait`.
+2. Uno de los 2 workers del proceso lo mueve a `active`, crea el lock y llama a `process(job)`.
+3. Cada vez que termina un paso del modelo, `onStepEnd` agrega los pasos nuevos y llama a `alTerminarPaso`. El worker hace `job.updateProgress({ pasos })`. El script `updateProgress-3.lua` hace un `HSET` del campo `progress` y agrega un evento `progress` al stream.
+4. Al terminar, el valor que devuelve `process` se guarda como JSON en `returnvalue`, y el id pasa al sorted set `:completed`. Si `process` lanzó un error, el mensaje queda en `failedReason` y el id en `:failed`.
+
+`estado(id)` lee ese hash con `getJob(id)`. Después pregunta el estado con `job.getState()`, que corre un script que busca el id en `:completed`, `:failed`, `:delayed`, `:prioritized`, `:active`, `:wait` y `:paused`. Los valores posibles son `completed`, `failed`, `delayed`, `prioritized`, `active`, `waiting`, `waiting-children` y `unknown`. Una cola pausada también responde `waiting`.
+
+Si nunca se llamó `updateProgress`, `job.progress` vale `0`. Por eso el código hace `(job.progress as ...) || {}`: el `0` se convierte en un objeto vacío y `pasos` sale como `[]`.
+
+Hay un detalle en el orden de esas dos lecturas: entre `getJob` y `getState`, el job puede terminar. La 8.10 lo descubre y lo arregla.
+
+### Por qué el id es un uuid
+Sin `jobId`, BullMQ usa el contador `bull:tareas-agente:id`, que entrega 1, 2, 3… Con eso, cualquiera podría pedir `/asistente/tareas/41` y leer la tarea de otra persona, incluidas las respuestas del modelo. Un uuid v4 tiene 122 bits aleatorios: adivinar uno no es viable.
+
+El id funciona como una llave: quien lo tiene ve la tarea. No hay más autenticación en este módulo. El `ParseUUIDPipe({ errorHttpStatusCode: 404 })` responde 404 a `/asistente/tareas/1` antes de ir a Redis.
+
+Otro efecto del `jobId`: BullMQ no agrega un job si ya existe otro con el mismo id en la cola. Con un uuid nuevo cada vez, eso no pasa. Pero la misma propiedad sirve para evitar duplicados a propósito (lo verás en la 6.5).
+
+### Tiempos: el timeout, el lock y la concurrencia
+- `timeoutMs: 120_000` se pasa a `generateText` como `timeout`. Es el tiempo total de la conversación, todos los pasos juntos. Si se cumple, el AI SDK aborta y la tarea queda `failed` con el motivo.
+- El lock dura 30 s y el worker lo renueva cada 15 s. Una tarea de 2 minutos no tiene problema mientras el proceso esté vivo y el event loop no se bloquee. Las llamadas al modelo son I/O, así que no lo bloquean.
+- `concurrency: 2` limita cuántas tareas corre este proceso a la vez. Una tercera espera en `wait`. Con dos instancias de la app, son cuatro tareas en paralelo.
+
+### Cuánto dura el resultado
+`removeOnComplete: { age: 24 * 3600 }` no programa un borrado a las 24 horas. BullMQ limpia de forma perezosa: cada vez que otra tarea termina, revisa el sorted set `:completed` y borra las que tengan más de 24 horas. Si no termina ninguna otra tarea, la vieja sigue ahí. Por eso el guion dice "unas 24 horas".
+
+### Por qué `equipo` va en los datos
+El worker no tiene request ni headers: solo el job. El permiso se calcula en la API con `acceso.esEquipo(clave)` y viaja como un booleano. El worker confía en él. Eso es seguro mientras solo la API pueda escribir en Redis. Si Redis queda expuesto en internet, cualquiera podría encolar `equipo: true`.
+
+### Errores típicos
+- El `GET` se queda en `waiting` para siempre: no hay ningún worker para `tareas-agente`. Revisa que `ProcesadorTareas` esté en los `providers` de `TareasModule` y que `TareasModule` esté en `AppModule`.
+- La tarea queda `failed` con `job stalled more than allowable limit`: el proceso se reinició con la tarea a medias. Es el `maxStalledCount: 0` de la 6.5.
+- `failed` con un error de timeout: la conversación pasó los 2 minutos. Mira `pasos` para ver dónde se fue el tiempo.
+- `404` con un id que funcionaba ayer: la tarea expiró y se limpió.
+
+### Para leer más
+- https://www.rfc-editor.org/rfc/rfc9110#name-202-accepted
+- https://docs.bullmq.io/guide/jobs/job-ids
+- https://docs.nestjs.com/techniques/queues

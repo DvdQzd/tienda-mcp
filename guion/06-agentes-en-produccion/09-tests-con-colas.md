@@ -35,3 +35,54 @@
 ## Cierre
 - `npm test` muestra 62 tests pasando, los 53 del 5b más los 9 nuevos. Es el estado de la rama `modulo-06`.
 - "El asistente ya está listo para producción. En el módulo 7 le toca al servidor MCP: login con GitHub, roles y deploy."
+
+## A fondo
+
+### Qué es real y qué es simulado
+Los tests de `produccion.spec.ts` son de integración:
+- Real: Postgres (`tienda_test`), Redis (db 1), BullMQ, los workers y todo Nest. `crearApp()` levanta el `AppModule` completo.
+- Simulado: el modelo de lenguaje (`MockLanguageModelV4`) y, en un test, el de embeddings (`MockEmbeddingModelV4`). Se reemplazan con `overrideProvider(LLM_MODEL)` y `overrideProvider(EMBEDDING_MODEL)`.
+
+La alternativa sería simular BullMQ: reemplazar el `Queue` por un objeto que llame al procesador directo. Los tests serían más rápidos y no necesitarían Redis, pero no probarían lo importante: la deduplicación, el backoff, el `jobId` y el paso de datos por JSON. Esos comportamientos viven en los scripts Lua de BullMQ, no en tu código.
+
+### `flushdb()` y la db 1
+`crearApp()` abre una conexión con ioredis a `REDIS_URL`, que en los tests es `redis://localhost:6379/1`, y llama a `flushdb()`. Eso borra todas las llaves de la db 1 y no toca la db 0 de desarrollo. Así, ningún job de un test anterior (por ejemplo, un reintento en `:delayed`) aparece en el siguiente.
+
+`flushdb` borra la db entera, no solo las llaves de BullMQ. Por eso es importante que los tests usen una db propia. Si alguien pone `REDIS_URL_TEST` apuntando a la db 0, los tests vacían las colas de desarrollo.
+
+### Cómo se cierra cada app
+`afterEach(() => app?.close())`. `app.close()` corre los hooks de cierre de Nest aunque no se haya llamado `enableShutdownHooks()`. Ahí `BullExplorer.onModuleDestroy` llama a `worker.close()`, que espera los jobs en curso antes de cerrar las conexiones. Después se cierran las colas.
+
+Por eso un test no deja jobs a medias: si un worker estaba procesando, el cierre espera a que termine. Sin eso, el siguiente test vería locks huérfanos.
+
+### `vi.waitFor` en vez de `sleep`
+`vi.waitFor(callback, { timeout, interval })` llama al callback cada `interval` ms hasta que no lance un error, o hasta que se cumpla `timeout`. Los valores por defecto son 1000 ms y 50 ms. En `esperarTarea` se usan 5000 y 50.
+
+Con un `sleep(3000)` fijo, el test siempre espera 3 s, aunque la tarea termine en 30 ms. Y si un día la máquina va lenta y tarda 3,1 s, falla sin razón. `waitFor` espera lo justo y falla con un tiempo acotado y un mensaje claro: el último error del callback.
+
+### El test del reintento, paso a paso
+1. `crearApp({ embeddings, vectorizarProductos: true })` corre el backfill con `fallasPendientes = 0`: todo se vectoriza bien.
+2. `fallasPendientes = 1` y se edita `ZIP-GRI-M`. El evento encola el job.
+3. El worker llama a `embedMany`, que llama a `doEmbed` y recibe `Error('timeout del proveedor')`. Es un `Error` común, no un `APICallError`: el AI SDK no lo reintenta y lo lanza de inmediato.
+4. `process` falla. BullMQ registra el intento 1 de 5 y deja el job en `:delayed` por 2 s (`2 ^ 0 * 2000`).
+5. Pasados los 2 s, el job vuelve a `wait`, el worker lo toma, `doEmbed` funciona y se guarda el vector.
+6. `vi.waitFor` (8 s, revisando cada 100 ms) ve `tiene: true`. Al final se verifica que la falla sí ocurrió: `fallasPendientes` es 0.
+
+El timeout del test es 15 s porque solo el backoff ya toma 2 s, y hay que sumar el arranque de la app y el backfill.
+
+### El test de las tres ediciones
+Las tres llamadas a `actualizar()` emiten tres eventos casi juntos. Según el momento en que el worker tome el primer job, la segunda y la tercera edición se absorben o quedan guardadas en `dn:` para después. El test no depende de cuál de esos caminos ocurra. Solo exige el resultado final: el `embedding_hash` de la fila es el hash del texto final. Eso se cumple siempre, porque el último job en correr lee el texto final, y la escritura optimista descarta cualquier vector de un texto viejo.
+
+### El test del permiso
+`MockLanguageModelV4` guarda cada llamada en `doGenerateCalls`. Cada entrada trae las `tools` que recibió el modelo. `nombresDeTools(modelo, 0)` lista las de la primera tarea, creada sin clave: no está `ajustar_stock`. La segunda, con `x-staff-key`, sí lo tiene. Así se prueba que `equipo` viajó bien por Redis hasta el worker, sin mirar la implementación.
+
+### Errores típicos
+- Los tests se cuelgan y terminan por timeout del hook o del test: Redis no está arriba. Como la conexión usa `maxRetriesPerRequest: null`, el `flushdb()` espera para siempre en vez de fallar con `ECONNREFUSED`. `docker compose up -d` y vuelve a correr.
+- `relation "conversaciones" does not exist`: la base `tienda_test` no tiene la migración nueva. La app la aplica al arrancar (`migrationsRun: true`); revisa que esté registrada en `opciones.ts`.
+- El test del reintento pasa a veces y a veces no: revisa que nada más esté consumiendo la db 1, por ejemplo otra corrida de tests en paralelo. Comparten las colas.
+- `esperarTarea` falla por timeout y el último error muestra la tarea en `waiting`: el worker de tareas no está registrado o la app de test no lo levantó.
+
+### Para leer más
+- https://vitest.dev/api/vi#vi-waitfor
+- https://docs.nestjs.com/fundamentals/lifecycle-events
+- https://docs.bullmq.io/guide/going-to-production
