@@ -7,13 +7,14 @@
 ## Antes de grabar
 - Código como quedó en 8.9, o directamente la rama `modulo-08`. Si vienes tipeando, copia de `modulo-08` los specs que se explican y no se tipean: `test/observabilidad.spec.ts`, `test/evals.spec.ts` y `test/seguridad.spec.ts` completo (hasta aquí solo tenía el bloque de inyección).
 - `docker compose up -d`: los tests usan la base `tienda_test` y Redis. `test/setup.ts` fija las variables que importan (proveedor `mock`, clave del equipo, precios y `LIMITE_ASISTENTE_POR_MINUTO=20`): el `.env` no influye.
-- Archivos abiertos: `test/setup.ts`, `test/helpers.ts`, `test/observabilidad.spec.ts`, `test/seguridad.spec.ts`, `test/evals.spec.ts` y `src/tareas/tareas.service.ts`.
+- Archivos abiertos: `test/setup.ts`, `test/helpers.ts`, `test/observabilidad.spec.ts`, `test/seguridad.spec.ts`, `test/mcp-produccion.spec.ts`, `test/evals.spec.ts` y `src/tareas/tareas.service.ts`.
 
 ## En pantalla
 1. **Ajustes a lo que ya existía**:
    - `test/setup.ts`: un precio ficticio, `PRECIO_ENTRADA_USD_MILLON=1` y `PRECIO_SALIDA_USD_MILLON=5`, para poder comprobar el costo, y `LIMITE_ASISTENTE_POR_MINUTO=20`, para que el test del límite no dependa del `.env`.
    - `test/helpers.ts`: el `TRUNCATE` agrega `trazas_llm` y `ajustes_stock`, así cada test parte sin trazas ni ajustes registrados.
    - `test/herramientas.spec.ts`: el helper `pedirYAprobar()` pide el ajuste, comprueba `esperando_aprobacion` y aprueba (con `aprobaciones: [...]`). Los dos tests de `ajustar_stock` vuelven a pasar.
+   - `test/mcp-produccion.spec.ts`: un test nuevo con el cliente MCP del módulo 7. El mismo ajuste con la misma `claveIdempotencia`, dos veces, resta una sola vez. La misma clave con otra cantidad vuelve con `isError`. En `ajustes_stock` queda una fila con referencia `mcp:persona-del-equipo:venta-0001-abc`.
 2. **`observabilidad.spec.ts`** (15 tests): la redacción (tapa email, RUT y tarjeta; el celular en cinco formatos con `it.each`, de `+56 9 8765 4321` a `987654321`; no toca SKUs, precios ni tallas; vista previa corta), la traza del chat con request id, herramientas, tokens y costo (`(20 × 1 + 10 × 5) / 1.000.000` = 0,00007 dólares), el id generado cuando no viene, el error del proveedor registrado, `tarea:<id>` en las tareas y `/observabilidad` (resumen, filtros y 403).
 3. **`seguridad.spec.ts`** (13 tests): aprobación humana (pendiente sin cambiar el stock, rechazo con motivo, una sola vez → 409, sin clave → 403, aprobación inventada → 409, body inválido → 400), la tarea que se rechaza sola, los dos de inyección de prompts, el límite (20 en `200`, el 21 en `429` sin llamar al modelo) y tres de las reglas nuevas de 8.8:
    - con dos acciones pendientes, una pregunta nueva da 409, aprobar solo una da 409, y aprobar las dos juntas aplica los dos ajustes;

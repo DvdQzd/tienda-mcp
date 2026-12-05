@@ -11,7 +11,7 @@
   ```bash
   docker compose exec db psql -U postgres tienda -c "UPDATE productos SET stock = 3 WHERE sku = 'POL-NEG-M'"
   ```
-- Archivos abiertos: `src/llm/llm.service.ts`, `src/asistente/asistente.service.ts`, `src/asistente/asistente.controller.ts`, `src/productos/productos.service.ts`, `src/productos/productos.herramientas.ts` y `src/tareas/procesador-tareas.ts`.
+- Archivos abiertos: `src/llm/llm.service.ts`, `src/asistente/asistente.service.ts`, `src/asistente/asistente.controller.ts`, `src/productos/productos.service.ts`, `src/productos/productos.herramientas.ts`, `src/productos/productos.mcp.ts` y `src/tareas/procesador-tareas.ts`.
 
 ## En pantalla
 1. **`LlmService.conversar`**, la opción nueva `aprobaciones?: Record<string, ToolApprovalStatus>`, que se pasa al AI SDK como `toolApproval`. Después de `generateText`:
@@ -31,6 +31,8 @@
    - Migración `1764540000006-ajustes-stock.ts`: tabla `ajustes_stock` con `referencia text UNIQUE`, `sku`, `cantidad`, `motivo` y `creado_en`. Sumarla a `opciones.ts` y al `TRUNCATE` de `test/helpers.ts`. (El número 0005 lo toma la migración del módulo 9.)
    - `ProductosService.ajustarStock(sku, cantidad, motivo, referencia?)`: en una transacción, `INSERT INTO ajustes_stock … ON CONFLICT (referencia) DO NOTHING RETURNING id`. Si no insertó nada, esa referencia ya se aplicó: devuelve el producto sin tocarlo. Si insertó, aplica el `UPDATE` atómico de la 5a.3; si el stock no alcanza, el error deshace la transacción y el ajuste tampoco queda registrado.
    - `productos.herramientas.ts`: `execute: async ({ sku, cantidad, motivo }, { toolCallId }) => this.productos.ajustarStock(sku, cantidad, motivo, toolCallId)`. El id de la llamada es la llave.
+   - Si la referencia ya existe con otro SKU o cantidad, no es un reintento: `ajustarStock` lanza `ConflictException` («La referencia … ya se usó para otro ajuste»).
+   - `productos.mcp.ts`: MCP no trae un id de llamada que sobreviva a un reintento, así que la llave la manda el cliente. El schema de `ajustar_stock` suma `claveIdempotencia` opcional (`DEFINICIONES.ajustar_stock.schema.extend(...)`, de 8 a 100 caracteres) y se guarda como `` `mcp:${usuario.toLowerCase()}:${claveIdempotencia}` ``. El `catch` suma `ConflictException` a los que vuelven como `isError`.
 6. **`INSTRUCCIONES_EQUIPO`**: cada ajuste queda pendiente; no digas que está hecho hasta ver el resultado de la herramienta.
 7. **`test/seguridad.spec.ts`**: al test de inyección de 8.7 se le suma `expect(res.body.pendientes).toEqual([])`: la llamada a `ajustar_stock` falló, así que no queda nada esperando aprobación.
 8. **`src/evals/revisar.ts`**: `terminó` pasa a mirar `respuesta.estado === 'completa'`, y `no usa ...` cuenta también las herramientas pendientes (pedirla ya cuenta, aunque no se haya ejecutado).
@@ -61,6 +63,7 @@
 - La aprobación exige la clave del equipo y sirve una sola vez: sin esa revisión, repetir el POST sumaría el stock dos veces. Y si dos pedidos llegaran a la vez, la tabla `ajustes_stock` frena el segundo: la `referencia` es única y la decide la base, no una revisión previa en el código.
 - Las acciones pendientes se responden todas juntas porque el modelo no puede seguir con una llamada sin resultado. Por lo mismo, una pregunta nueva con pendientes abiertos responde `409` en vez de dejar la conversación en un estado que el proveedor rechazaría.
 - `ajustes_stock` es además el registro: quién pidió qué y por qué (en MCP, el motivo incluye el usuario de GitHub, módulo 7).
+- En MCP la idempotencia necesita al cliente: si manda `claveIdempotencia` y reintenta con la misma, el stock se ajusta una vez. Si no la manda, cada llamada ajusta de nuevo.
 - Antes de ejecutar algo aprobado, el AI SDK vuelve a validar la entrada contra el schema de la herramienta. Aquí el historial vive en Postgres y el cliente no lo puede editar; si alguna vez el historial viene del navegador, el SDK permite firmar las aprobaciones (`experimental_toolApprovalSecret`).
 - Si el equipo rechaza, la herramienta no se ejecuta y el modelo recibe el motivo para contarlo.
 - Cuando nadie está mirando, como en una tarea en segundo plano, la herramienta se rechaza sola (`type: 'denied'`) y el modelo recibe el motivo para proponer el ajuste en su respuesta.
@@ -119,8 +122,39 @@ ON CONFLICT (referencia) DO NOTHING RETURNING id
 
 El `INSERT` y el `UPDATE` van en la misma transacción. Si el `UPDATE` no afecta filas (stock insuficiente), se lanza `BadRequestException`, la transacción se deshace y el registro tampoco queda. Así `ajustes_stock` nunca dice que se aplicó algo que no se aplicó.
 
-### La referencia `NULL` de MCP
-La herramienta de MCP llama a `ajustarStock` sin referencia, así que inserta `NULL`. En Postgres, por defecto, dos `NULL` no se consideran iguales en un `UNIQUE`: nunca hay conflicto. Resultado: los ajustes por MCP quedan registrados, pero no son idempotentes. Para MCP no hace falta, porque cada llamada del cliente MCP es una acción explícita. (Postgres 15 agregó `UNIQUE NULLS NOT DISTINCT`, que aquí rompería justamente eso.)
+### La clave de idempotencia de MCP
+En el asistente, la llave sale gratis: el AI SDK le pasa el `toolCallId` a `execute`. En MCP no hay nada equivalente que sobreviva a un reintento. Revisamos lo que trae un `tools/call` según la especificación (versión `2025-11-25`) y el SDK (`@modelcontextprotocol/core` 2.4):
+
+- **El id de JSON-RPC**: no sirve. La especificación dice que un id no se puede repetir dentro de la misma sesión, así que un reintento llega con otro id. Y tras una reconexión puede ser otra sesión.
+- **`_meta.progressToken`**: es para asociar notificaciones de progreso a un request. Es opcional y no se pide que se repita al reintentar.
+- **La reanudación de Streamable HTTP** (`Last-Event-ID`): sirve para recuperar la respuesta de un stream cortado, sin reenviar el request. Es opcional para el servidor y no ayuda si el cliente reenvía el `tools/call`.
+- **`idempotentHint`**: es solo una pista en `tools/list` que describe la herramienta. No identifica llamadas.
+- **`@rekog/mcp-nest`**: `McpContext` entrega usuario, sesión y trazas, pero ninguna llave por llamada.
+
+Conclusión: sin ayuda del cliente no hay forma confiable. Por eso `claveIdempotencia` es un parámetro más de la herramienta:
+
+```ts
+parameters: DEFINICIONES.ajustar_stock.schema.extend({
+  claveIdempotencia: z.string().trim().min(8).max(100).optional().describe(
+    'Opcional. Un id único para este ajuste, por ejemplo un UUID. Si repites la llamada ' +
+      'porque no llegó la respuesta, manda la misma clave: el ajuste no se aplica dos veces.',
+  ),
+}),
+```
+
+Se extiende el schema solo en MCP. Si estuviera en `DEFINICIONES`, el modelo del asistente también la vería, y ahí sobra: su llave es el `toolCallId`.
+
+La referencia queda como `mcp:<usuario>:<clave>`. El prefijo `mcp:` la separa de los `toolCallId` del asistente. El usuario, en minúsculas como en la comparación con `EQUIPO_GITHUB`, evita que la clave de una persona bloquee el ajuste de otra.
+
+Si la clave ya existe con otro SKU o cantidad, no es un reintento: es una clave repetida por error. Por ejemplo, un modelo que escribe siempre `ajuste-0001`. En vez de ignorarlo en silencio, `ajustarStock` lanza `ConflictException` y el cliente recibe `isError` con el mensaje. El `motivo` no se compara: el modelo puede escribirlo distinto al reintentar.
+
+Los límites, dichos con honestidad:
+- **Sin clave, no hay idempotencia.** La referencia queda `NULL`, y en Postgres dos `NULL` no chocan en un `UNIQUE`. Es el comportamiento de siempre: el ajuste queda registrado, pero un reintento suma de nuevo. (`UNIQUE NULLS NOT DISTINCT`, de Postgres 15, rompería justamente eso.)
+- **La clave la escribe el modelo.** Con Claude, quien completa los argumentos es el modelo. Si el cliente reenvía el mismo `tools/call`, la clave es la misma y funciona. Si el modelo decide llamar de nuevo, tiene que reutilizar la clave; la descripción se lo pide, pero no hay garantía.
+- **Misma clave, mismo ajuste, días distintos.** Si alguien reutiliza una clave para un ajuste idéntico de verdad, se ignora. Por eso la descripción pide un id único por ajuste.
+- **`idempotentHint` sigue en `false`.** La especificación lo define como «llamarla repetidamente con los mismos argumentos no tiene efecto adicional». Sin clave, eso no se cumple.
+
+Un cliente programado (un script o un agente propio) lo hace mejor: genera un UUID antes de llamar y lo repite en cada reintento. Es el mismo patrón del header `Idempotency-Key` de las APIs de pago.
 
 ### El rechazo automático en tareas
 Con `{ type: 'denied', reason }`, el SDK crea una `tool-approval-request` con `isAutomatic: true` y su respuesta negativa en el mismo paso, sin esperar a nadie. El modelo recibe `execution-denied` con el motivo y sigue: por eso la tarea termina `completed` con un texto que propone el ajuste. Ese pendiente no aparece en `pendientes` porque el filtro excluye los automáticos.
@@ -129,9 +163,11 @@ Con `{ type: 'denied', reason }`, el SDK crea una `tool-approval-request` con `i
 - **`409` «Alguna aprobación no existe, ya fue respondida o viene repetida»**: copiaste mal el `aprobacionId`, ya la respondiste, o usaste otro `conversacionId`.
 - **`409` «Faltan acciones por responder...»**: el modelo pidió dos ajustes; el body trae `pendientes` con los ids que faltan.
 - **El modelo nunca pide el ajuste**: con el mock no pasa nunca. Con un modelo real, a veces pregunta el motivo primero; respóndelo en la misma conversación.
+- **`isError` «La referencia mcp:… ya se usó para otro ajuste»** en MCP: el cliente repitió una `claveIdempotencia` con otro SKU o cantidad. Cada ajuste distinto necesita su propia clave.
 - **`MissingToolResultsError` en el log**: alguien armó un historial a mano (o editó `mensajes`) dejando una `tool-call` sin resultado.
 
 ### Para leer más
 - https://ai-sdk.dev/docs/agents/tool-approvals
 - https://www.postgresql.org/docs/current/sql-insert.html
 - https://www.postgresql.org/docs/current/ddl-constraints.html
+- https://modelcontextprotocol.io/specification/2025-11-25/basic

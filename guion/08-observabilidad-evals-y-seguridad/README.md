@@ -55,6 +55,6 @@ Prerrequisitos: `LlmService` y sus cuatro métodos (módulos 2 y 3), herramienta
 - **LLM como juez (8.6)**: otra llamada al modelo con un criterio y salida estructurada (`razon` y `cumple`); útil para comparar versiones, con límites conocidos.
 - **Inyección de prompts (8.7)**: directa o indirecta; la defensa real es que el modelo no pueda hacer daño aunque caiga (mínimo privilegio, aprobación, evals de red team).
 - **Aprobación humana con `toolApproval` (8.8)**: `'user-approval'` deja `ajustar_stock` pendiente; `'denied'` lo rechaza solo en las tareas; las pendientes se responden todas juntas.
-- **Idempotencia (8.8)**: `ajustes_stock.referencia` única con el `toolCallId` y `ON CONFLICT DO NOTHING`: la misma llamada nunca suma dos veces.
+- **Idempotencia (8.8)**: `ajustes_stock.referencia` única con el `toolCallId` y `ON CONFLICT DO NOTHING`: la misma llamada nunca suma dos veces. En MCP la llave es la `claveIdempotencia` opcional que manda el cliente.
 - **Límite por IP (8.9)**: `@nestjs/throttler` con un solo contador `ia:<ip>` para todo lo que usa el modelo, y `TRUST_PROXY` para leer bien la IP detrás de un proxy.
 - **Tests de mecanismo vs evals de calidad (8.10)**: `MockLanguageModelV4` fuerza el peor caso de forma determinista; los evals miden al modelo real.
