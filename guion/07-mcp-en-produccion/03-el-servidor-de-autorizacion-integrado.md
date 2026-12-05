@@ -71,7 +71,7 @@
     ```
 
 ## Decir sí o sí
-- La OAuth App es de la tienda, no del usuario. Su callback URL tiene que ser exactamente `{PUBLIC_URL}/callback`, y GitHub acepta una por app: en producción se crea otra (7.8).
+- La OAuth App es de la tienda, no del usuario. Su callback URL tiene que ser exactamente `{PUBLIC_URL}/callback`. En producción se crea otra app (7.8), con su propia callback y su propio secreto.
 - `McpAuthModule` solo tiene `forRoot` síncrono: las opciones se arman al importar `AppModule`, antes de que exista `ConfigService` y antes de que `ConfigModule` termine de cargar el `.env` (lo hace de forma asíncrona). Por eso `registrar()` carga el `.env` él mismo con `process.loadEnvFile`, lee `process.env` directamente y repite el default de `PUBLIC_URL`. `loadEnvFile` no pisa variables que ya existen: la terminal, Docker o la plataforma siguen mandando. Sin esa línea, las credenciales del `.env` no se leen y MCP queda sin autenticación aunque el `.env` las tenga.
 - La pantalla de consentimiento importa: sin ella, alguien podría registrar un cliente con su propio `redirect_uri` y mandarle el link de login a alguien del equipo que ya autorizó la app en GitHub. GitHub no volvería a preguntar y el token terminaría en el servidor del atacante. Con la pantalla, la persona ve a qué dominio vuelve antes de aprobar.
 - Sin `GITHUB_CLIENT_ID`, MCP queda abierto, solo para desarrollo local, y el log lo dice al arrancar.
@@ -81,3 +81,72 @@
 
 ## Cierre
 - `npx tsc --noEmit` sin errores y `curl -s localhost:3000/.well-known/oauth-protected-resource` devuelve el JSON del paso 9 (si da 404, la app arrancó sin OAuth). En la próxima lección hacemos que `/mcp` exija el token.
+
+## A fondo
+
+### La OAuth App de GitHub
+La OAuth App le da a la tienda un `GITHUB_CLIENT_ID` y un `GITHUB_CLIENT_SECRET`. El ID es público: viaja en la URL de login de GitHub. El secreto solo lo usa el servidor, en el canje del código de GitHub por un token de GitHub, de servidor a servidor.
+
+`GitHubOAuthProvider` declara `scope: ['user:email']`, pero en la versión 2.1.0 ese valor no se usa en ninguna parte: la redirección a GitHub sale sin `scope` (lo revisé en el código de la librería). Sin scope, GitHub da acceso de solo lectura a la información pública. No hay acceso a repositorios, y el correo llega solo si es público en el perfil.
+
+GitHub hoy permite hasta 10 callback URLs por OAuth App. Igual conviene una app por entorno: el secreto de producción no queda en tu `.env`, y la pantalla de GitHub muestra el nombre correcto (`tienda-mcp (local)` o el de producción). Ojo con la coincidencia por comodín (wildcard): GitHub la deja activada en apps antiguas con una sola callback, y recomienda apagarla si no la necesitas.
+
+### Qué monta McpAuthModule.forRoot
+- Un controlador con `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `POST /register`, `GET /authorize`, `GET /callback`, `POST /consent` (solo con consentimiento activo) y `POST /token`.
+- `JwtTokenService` (firma y valida los tokens), `ClientService` (registro), `ConsentService`, `McpAuthJwtGuard` y `OAuthStrategyService`, que registra la estrategia de Passport para GitHub (`passport-github`).
+- `CookieParserCheckService`, que revisa al arrancar que `cookie-parser` esté montado.
+- El store: `MemoryStore` con `{ type: 'memory' }`, o uno de TypeORM (7.7).
+
+Valores por defecto que no cambiamos (en `DEFAULT_OPTIONS` de la librería): access token de 1 día, refresh token de 30 días, sesión de login y código de autorización de 10 minutos, `requirePkce: true` y `scopeValidation: 'strict'`.
+
+### Las opciones que sí pasamos
+- **`serverUrl`**: base de todas las URL publicadas y de la callback de GitHub. También es el emisor (`iss`) de los tokens, porque `jwtIssuer` toma ese valor por defecto. Si alguien pasara un `jwtIssuer` distinto, la librería no arranca: un cliente no puede usar metadata cuyo `issuer` no calza con la URL donde la pidió.
+- **`resource`**: `{PUBLIC_URL}/mcp`. Va en la metadata y en el `aud` de cada token.
+- **`cookieSecure`**: la librería usa `cookieSecure || NODE_ENV === 'production'`.
+- **`consent: { enabled: true }`**: viene apagado por defecto.
+
+### Por qué registrar() carga el .env
+En `@nestjs/config` 12.1.1, `ConfigModule.forRoot` es `static async forRoot()`: devuelve una promesa y lee el `.env` de forma asíncrona. El arreglo `imports` de `@Module` se evalúa cuando se importa `app.module.ts`, así que `McpModule.registrar()` corre antes de que ese `.env` llegue a `process.env`. `McpAuthModule` solo tiene `forRoot` síncrono, sin `forRootAsync`, así que no hay cómo esperar a `ConfigService`.
+
+`process.loadEnvFile('.env')` (Node 22) lee el archivo de forma síncrona y no pisa variables que ya existen. Se puede comprobar con `FOO=terminal node -e "process.loadEnvFile('.env'); console.log(process.env.FOO)"`: imprime `terminal` aunque el `.env` diga otra cosa.
+
+Por la misma razón el `package.json` tiene un `overrides`: `@rekog/mcp-nest-auth` declara `@nestjs/config ^4.0.4` como dependencia, y el override le hace usar la versión del proyecto. Así hay una sola copia del paquete.
+
+### Validaciones duplicadas, a propósito
+La librería valida al construir el módulo: sin `clientId` lanza «OAuthModuleOptions: clientId is required and must be provided by the user», y con un secreto corto, «OAuthModuleOptions: jwtSecret must be at least 32 characters long». Esos errores saltan al importar `AppModule`, antes que los de Zod. Por eso `authActiva` exige las tres variables completas: si falta algo, no se monta OAuth y el que habla es el `superRefine` de `env.ts`, en español.
+
+### Las cookies del login
+`/authorize` pone `oauth_session` (el id de la sesión guardada en el store) y `oauth_state`, las dos `httpOnly` y de 10 minutos. `/callback` las lee de `req.cookies`, que Express solo llena con `cookie-parser`. Sin él, la app no arranca: el chequeo busca en el router de Express una capa llamada `cookieParser` y lanza «McpAuthModule requires cookie-parser, which is not mounted on this application».
+
+Al volver de GitHub, la librería pone además `auth_token`: un JWT con `type: 'user'` y audiencia `mcp-client`. No sirve en `/mcp`, porque el guard exige `type: 'access'`.
+
+Un detalle de la librería: compara `oauth_state` con la sesión guardada, pero no compara el `state` que devuelve GitHub (Passport usa un store nulo cuando se le pasa el `state` a mano). No cambia nada del curso; es bueno saberlo si algún día auditas el flujo.
+
+### La pantalla de consentimiento
+Aparece después del login de GitHub y antes de crear el código, porque ahí ya se sabe quién es el usuario y todavía no salió nada hacia el cliente. Muestra el nombre del cliente y el host del `redirect_uri`, y advierte cuando el redirect es loopback. El formulario hace `POST /consent` con un `consent_token` (el `state` de la sesión, que solo viaja en cookies `httpOnly`), así otra página no puede aprobar por ti. Si rechazas, el cliente recibe `error=access_denied`.
+
+La aprobación se recuerda 30 días por usuario, cliente y scope, **solo en memoria del proceso**: cada reinicio vuelve a preguntar.
+
+El ataque que evita, paso a paso: el atacante registra un cliente con `redirect_uris: ["https://atacante.cl/cb"]` y le manda a alguien del equipo el link de `/authorize` con ese `client_id`. Esa persona ya autorizó la OAuth App en GitHub, así que GitHub no pregunta nada y vuelve a `/callback`. Sin consentimiento, el servidor redirigiría el código al atacante, y con su propio `code_verifier` lo canjearía. Con la pantalla, la persona ve `atacante.cl` y no aprueba.
+
+### Qué hay dentro del token
+Un JWT son tres partes en base64url separadas por puntos: header (`{"alg":"HS256","typ":"JWT"}`), payload y firma. El payload **no está cifrado**: cualquiera que tenga el token lo lee. Por eso el comando del paso 11 lo decodifica sin el secreto.
+
+Campos del access token: `sub` (el nombre de usuario de GitHub), `azp` (el `client_id`), `iss`, `aud` y `resource`, `type: 'access'`, `scope`, `user_profile_id`, `user_data`, `iat` y `exp`. `user_data` es el perfil guardado: `id` (el id numérico de GitHub, como texto), `username`, `email`, `displayName`, `avatarUrl` y `raw`, que incluye el JSON completo que devolvió GitHub. Por eso el token es largo, y por eso tu correo, si es público, va dentro.
+
+Al validar, el guard comprueba firma HS256 con `JWT_SECRET` (el algoritmo está fijo en `HS256`), vencimiento, `iss`, `aud` y `type`.
+
+### JWT_SECRET: el secreto que lo sostiene todo
+HS256 usa el mismo secreto para firmar y verificar. Quien tenga un token puede probar secretos sin conectarse a tu servidor, todos los que quiera. Con un secreto corto o una palabra, lo adivina y firma tokens con cualquier `username`, incluido uno de `EQUIPO_GITHUB`. `openssl rand -hex 32` entrega 64 caracteres hexadecimales, o sea 256 bits aleatorios. El mínimo de 32 caracteres de Zod es un piso, no una meta: 32 letras escritas a mano valen mucho menos.
+
+### Errores típicos
+- **`/.well-known/oauth-protected-resource` da 404**: OAuth no se montó. El log de arranque dice «(sin autenticación: solo para desarrollo)».
+- **GitHub muestra `redirect_uri_mismatch`**: la callback de la OAuth App no es `{PUBLIC_URL}/callback`.
+- **`400 Missing OAuth session` en `/callback`**: la cookie no volvió. Típico: abriste `/authorize` en `localhost:3000` y `PUBLIC_URL` dice `127.0.0.1:3000`. GitHub vuelve al host de `PUBLIC_URL` y las cookies son de otro host.
+- **`400 Invalid client_id`**: el cliente se registró antes de un reinicio con store en memoria.
+
+### Para leer más
+- https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app
+- https://github.com/rekog-labs/MCP-Nest/blob/main/docs/built-in-authorization-server.md
+- https://datatracker.ietf.org/doc/html/rfc7519
+- https://nodejs.org/api/process.html#processloadenvfilepath

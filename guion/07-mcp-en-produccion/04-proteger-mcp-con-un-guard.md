@@ -44,3 +44,56 @@
 
 ## Cierre
 - `npx tsc --noEmit` sin errores, el `curl` del paso 8 da 401 y `npm test` sigue en verde con los 62 tests del módulo 6 (ninguno llama a `/mcp` todavía). En la próxima lección el guard, además de dejar pasar, decide qué rol tiene cada usuario.
+
+## A fondo
+
+### Self-mount contra controlador
+Sin controlador, `StreamableHttpTransport` registra `POST`, `GET` y `DELETE` directo en el adaptador HTTP. La documentación de la librería lo dice claro: esa ruta queda fuera del pipeline de Nest, así que no toma guards, interceptores, `setGlobalPrefix` ni versionado.
+
+`StreamableHttpController` es una clase abstracta con tres métodos (`post`, `get`, `delete`) que delegan en un `McpHttpHandler`. Ese handler lo recibe por una propiedad inyectada con el token `MCP_HTTP_HANDLER`, no por el constructor. Por eso `McpHttpController` no necesita constructor ni `super()`. Los métodos usan `@Res()`: la respuesta (y el stream SSE, si lo hay) la escribe el SDK de MCP, no Nest.
+
+### Por qué leer httpHandlers cambia el log
+El getter `httpHandlers` del transporte marca la ruta como «tomada» la primera vez que alguien lo lee. El provider `MCP_HTTP_HANDLER` lo lee cuando Nest arma el contenedor, antes de que la estrategia empiece a escuchar. Cuando arranca, el transporte ve la marca y no se monta solo. El log pasa a «MCP streamable-http transport ready (stateless, self-mount disabled — a controller owns the route)». Si ves las dos rutas o el log viejo, el provider no se está leyendo.
+
+### Stateless: cada request es independiente
+`statefulMode` viene en `false`. Cada `POST /mcp` crea un servidor MCP, lo atiende y lo descarta. `GET` y `DELETE` responden `405`. Por eso el token tiene que ir en cada request, y por eso el guard corre en cada una: no hay sesión que recuerde al usuario.
+
+### El orden dentro de Nest
+Un request pasa por middleware (aquí `cookie-parser` y los parsers de body), después por guards, después por interceptores y pipes, y al final por el handler. El guard decide antes de que el body llegue al SDK de MCP.
+
+`McpAuthJwtGuard.canActivate()` hace esto:
+1. Lee `Authorization` y lo parte por el espacio. Solo acepta `Bearer` con B mayúscula.
+2. Sin token: pone `WWW-Authenticate` y lanza `UnauthorizedException('Access token required')`.
+3. Con token: `JwtTokenService.validateToken(token, { type: 'access', audience: resource })`. Si falla, el mismo header y `'Invalid or expired access token'`. La razón exacta queda en el log como warning («Token rejected: audience mismatch…», «issuer mismatch…», «jwt expired»).
+4. Si pasa, arma `request.user` con el payload y le agrega `username`, `email`, `name`, `scopes` y `roles` sacados de `user_data`.
+
+La excepción la convierte en respuesta el filtro de Nest: `401` con `{"message":"Access token required","error":"Unauthorized","statusCode":401}`. El header se puso en la respuesta antes de lanzar, así que sale igual.
+
+### Por qué ModuleRef y no inyección directa
+Sin OAuth, `McpAuthModule` no se importa y `McpAuthJwtGuard` no existe en el contenedor. Si el guard lo pidiera en el constructor, la app no arrancaría en modo desarrollo («Nest can't resolve dependencies of the McpAccesoGuard»). `moduleRef.get(McpAuthJwtGuard, { strict: false })` lo busca recién al primer request y en todo el contenedor. Se obtiene la instancia del módulo de auth, que tiene inyectadas las opciones con el `resource`. Sin ellas, la librería avisa que no puede revisar la audiencia.
+
+### La estrategia como provider
+Antes, `export const mcp = new McpStrategy(...)` vivía al cargar `app.module.ts`: una sola instancia por proceso. Vitest carga el módulo una vez por archivo de test y levanta varias apps, que compartían esa instancia. Ahora `TRANSPORTE_MCP`, `MCP_STRATEGY` y `MCP_HTTP_HANDLER` son providers. Cada app tiene los suyos, y la estrategia y el controlador usan el mismo transporte porque los dos inyectan `TRANSPORTE_MCP`.
+
+`configurarApp()` toma la estrategia del contenedor y la conecta como microservicio de Nest (`connectMicroservice({ strategy })`). Por eso las herramientas usan `@Payload()` y `@Ctx()` de `@nestjs/microservices`: para Nest, cada mensaje MCP es un mensaje de un transporte propio.
+
+### allowedOrigins y el ataque que evita
+El riesgo es el DNS rebinding: una página maliciosa abierta en tu navegador hace que su dominio apunte a `127.0.0.1` y le habla a tu `/mcp` abierto. El navegador siempre manda el header `Origin` con el dominio de la página, y eso no se puede falsificar desde JavaScript.
+
+Con `security: { allowedOrigins: 'localhost' }`, el transporte acepta pedidos sin `Origin` (curl, Claude Code, Node) o con `Origin` de `localhost`, `127.0.0.1` o `[::1]`, en cualquier puerto. El resto recibe `403` con un error JSON-RPC (código `-32000`), antes de leer el body.
+
+En producción no se activa, por dos razones. Una página ajena no puede adjuntar tu token Bearer: no es una cookie, el navegador no lo manda solo, así que recibe `401`. Y un allowlist de localhost bloquearía con `403` a cualquier cliente web legítimo en otro dominio.
+
+### Riesgos de configuración
+- **`PUBLIC_URL` mal puesta en producción.** Si queda en `http://localhost:3000`, la metadata publica URL de localhost, la callback de GitHub apunta a tu máquina y además se activa el filtro de origen. Nada funciona. Revísala siempre con `curl https://<tu-dominio>/.well-known/oauth-protected-resource`.
+- **OAuth apagado sin darte cuenta.** Si falta `GITHUB_CLIENT_ID` en la plataforma, Zod no reclama (es opcional) y `/mcp` queda abierto. La única señal es el log: «(sin autenticación: solo para desarrollo)». Míralo en cada deploy.
+
+### Errores típicos
+- **`401 Access token required` con token**: escribiste `bearer` en minúscula, o el header no llegó.
+- **`406 Not Acceptable: Client must accept both application/json and text/event-stream`**: el guard ya te dejó pasar; falta el header `accept` en tu `curl`.
+- **`403` con error JSON-RPC en local**: una página web llamó a `/mcp` desde un origen que no es localhost.
+
+### Para leer más
+- https://docs.nestjs.com/guards
+- https://github.com/rekog-labs/MCP-Nest/blob/main/docs/built-in-authorization-server.md
+- https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization

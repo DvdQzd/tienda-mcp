@@ -30,3 +30,44 @@
 
 ## Cierre
 - `npm test` con 71 tests en verde (62 del módulo 6 + 9 de `mcp-produccion.spec.ts`). Cierre del módulo: el servidor MCP pide login, filtra por rol y está listo para desplegarse. En el módulo 8 vemos qué pasa cuando nadie está mirando: trazas, costos, evals y seguridad.
+
+## A fondo
+
+### Por qué setup.ts alcanza para activar OAuth
+`vitest.config.mts` declara `setupFiles: ['test/setup.ts']`. Vitest ejecuta ese archivo antes de cargar cada archivo de test. Recién después se importa `test/helpers.ts`, que importa `AppModule`, y en ese momento corre `McpModule.registrar()`, que lee `process.env`. Por eso las variables de `setup.ts` alcanzan a decidir si se monta OAuth.
+
+`registrar()` también llama a `process.loadEnvFile('.env')` si existe tu `.env`, pero no pisa lo que ya puso `setup.ts`. Si tu `.env` tiene una variable que `setup.ts` no define (por ejemplo `OAUTH_STORE=postgres`), esa sí entraría. Por eso `setup.ts` fija explícitamente las seis de OAuth.
+
+Un efecto que conviene conocer: `registrar()` corre una vez por archivo de test, así que `McpAuthModule.forRoot` también. El store en memoria se crea ahí (`useValue: new MemoryStore()`), y todas las apps que levanta un mismo archivo comparten esos clientes registrados. Los tests de este módulo no dependen de eso.
+
+### Qué emite generateTokenPair
+`token(app, username, recurso)` llama a `JwtTokenService.generateTokenPair(userId, clientId, scope, resource, extras)`, el mismo método que usa `/token` después del login. Firma con `JWT_SECRET`, pone `iss` (de `PUBLIC_URL`), `aud` y `resource` (el cuarto argumento), `type: 'access'` y `user_data`.
+
+Hay una diferencia con el login real: ahí `sub` es el `username` de GitHub y `user_data` trae el perfil completo. Aquí `sub` es `usuario-<username>` y `user_data` solo `{ username }`. No importa, porque el guard arma `request.user.username` desde `user_data.username`, y eso es lo único que usan el rol y `ajustar_stock`.
+
+### Por qué 127.0.0.1 en un puerto cualquiera sirve con un token para localhost:3000
+`clienteMcp()` hace `app.listen(0)`: el sistema operativo asigna un puerto libre. El cliente se conecta a `http://127.0.0.1:<puerto>/mcp`, pero el token dice `aud: http://localhost:3000/mcp`. Pasa igual, porque el guard no compara el `aud` con la URL del request: lo compara con la opción `resource` configurada. Es el mismo motivo por el que en producción no importa cómo el proxy reescriba el host.
+
+El filtro de origen está activo (`PUBLIC_URL` es localhost), pero el cliente de Node no manda `Origin`, así que no lo afecta.
+
+### Lo que prueba cada test, y cómo falla
+- **401 sin token**: el guard corre antes del transporte. Si alguien vuelve a montar `/mcp` solo (sin el controlador), ya no da 401 y el test falla.
+- **Metadata**: verifica `resource`, `authorization_servers`, `registration_endpoint` y que `S256` esté anunciado. Si `PUBLIC_URL` o `resource` se arman mal, falla aquí.
+- **Registro y `/authorize`**: se registra un cliente público y se pide `/authorize` con el `code_challenge` de la RFC 7636. El test solo mira el header `Location` del 302: empieza con `https://github.com/login/oauth/authorize` y lleva `client_id=github-client-de-prueba`. Nunca sigue la redirección, así que nunca sale a internet. De paso confirma que `cookie-parser` está montado: sin él, la app ni siquiera arrancaría (ver más abajo).
+- **Token de otro servidor**: firmado con el mismo secreto, pero con `aud: https://otro-servidor.cl/mcp`. Da 401 y en el log queda «Token rejected: audience mismatch». Este test cubre el requisito de audiencia de la especificación (RFC 8707).
+- **Roles**: `listTools()` sin `ajustar_stock`, y `callTool()` rechazado con «requires roles: equipo» (es un error JSON-RPC, por eso `rejects.toThrow`). Con `Persona-Del-Equipo` prueba además que la comparación no distingue mayúsculas, y el stock de `POL-NEG-M` pasa de 3 a 8.
+- **Resource, prompt y salud**: el resource con la barra codificada cubre el path traversal de 7.6.
+
+### Por qué configurarApp va antes de app.init()
+`app.init()` dispara `onApplicationBootstrap`, y ahí `CookieParserCheckService` busca `cookie-parser` en el router de Express. Si `configurarApp()` corriera después, la app no arrancaría con el error de cookie-parser. En `main.ts` pasa lo mismo: `configurarApp()` va antes de `app.listen()`, que es quien llama a `init()`.
+
+### Lo que estos tests no cubren
+Todo lo que pasa en el navegador queda fuera: el login de GitHub, `/callback`, la pantalla de consentimiento y el canje real en `/token` con el `code_verifier`. Esos pasos se prueban a mano en 7.3 y 7.8. Si quisieras probar `/token` aquí, tendrías que meter un código de autorización directo en el store (`IOAuthStore.storeAuthCode`) y canjearlo; no está hecho en el curso.
+
+### Errores típicos
+- **Todos los tests de MCP dan 401**: `JWT_SECRET` de `setup.ts` y el que firmó no coinciden, o `PUBLIC_URL` cambió y el `RECURSO` del test quedó viejo.
+- **Ningún test arranca y el error menciona cookie-parser**: se movió `configurarApp()` después de `app.init()` o se borró `app.use(cookieParser())`.
+
+### Para leer más
+- https://github.com/modelcontextprotocol/typescript-sdk
+- https://datatracker.ietf.org/doc/html/rfc8707

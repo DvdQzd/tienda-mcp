@@ -47,3 +47,26 @@ Nada de este módulo se probó contra GitHub real ni con un daemon de Docker. An
 - **Pantalla de consentimiento** (7.3 y 7.8): después del login de GitHub aparece una pantalla del propio servidor con el nombre del cliente y el dominio al que vuelve. Revisar cómo se ve antes de grabar.
 - **Carga del `.env`:** `curl -i localhost:3000/.well-known/oauth-protected-resource` tiene que dar 200 con `GITHUB_CLIENT_ID` en el `.env`, y el log de arranque decir «(OAuth con GitHub)».
 - **Claude** (7.8): nombres de los menús de conectores, que pida confirmación antes de `ajustar_stock` y cómo muestra el resource y el prompt.
+
+## Conceptos del módulo
+
+**Prerrequisitos:** el servidor MCP que viene desde el módulo 1 y se completa en el 4 (tools, `@McpController`, transporte HTTP), guards y providers de Nest, y nociones de HTTP: status codes, headers, cookies y redirecciones.
+
+- **Autenticación y autorización (7.1, 7.5):** quién eres (login con GitHub y token) y qué puedes hacer (rol `equipo` y `@ToolRoles`).
+- **OAuth 2.1 en MCP (7.2):** la especificación de MCP define el flujo para transportes HTTP; Claude y los demás clientes ya lo implementan.
+- **Servidor de recursos y servidor de autorización (7.2, 7.3):** `/mcp` atiende con token; la misma app emite los tokens. GitHub es solo el proveedor de identidad.
+- **Discovery (7.2, 7.4):** el `401` con `WWW-Authenticate: Bearer resource_metadata=…` lleva a `/.well-known/oauth-protected-resource`, y de ahí a `/.well-known/oauth-authorization-server`.
+- **Registro dinámico (7.2, 7.3):** `POST /register` le da un `client_id` a Claude sin configuración manual. Cliente público, sin secreto.
+- **PKCE con S256 (7.2, 7.3):** el `code_verifier` que nunca pasa por el navegador hace inútil un código robado.
+- **state e iss (7.2, 7.3):** `state` evita meterle al cliente un código ajeno; `iss` dice qué servidor emitió el código.
+- **Consentimiento (7.3, 7.8):** pantalla entre el login de GitHub y el código, con el dominio al que vuelve; frena el robo de tokens con un `redirect_uri` del atacante.
+- **JWT propio (7.3, 7.4):** firmado con HS256 y `JWT_SECRET`; el guard valida firma, vencimiento, `iss`, `aud` y `type`. El payload se lee sin el secreto.
+- **Audiencia (7.2, 7.4, 7.9):** `aud = {PUBLIC_URL}/mcp`; un token emitido para otro recurso da 401.
+- **Carga temprana del `.env` (7.3):** `McpAuthModule.forRoot` es síncrono y `ConfigModule.forRoot` es asíncrono; `process.loadEnvFile` resuelve la carrera.
+- **`/mcp` como controlador con guard (7.4):** `StreamableHttpController` + `MCP_HTTP_HANDLER` saca la ruta del self-mount y la mete al pipeline de Nest.
+- **allowedOrigins (7.4):** en local, solo pedidos sin `Origin` o desde localhost, contra DNS rebinding.
+- **Roles por request (7.5):** `McpAccesoGuard` calcula el rol desde `EQUIPO_GITHUB` en cada request; `@ToolRoles` oculta y rechaza, y falla cerrado.
+- **Resources y prompts (7.6):** `politica://{slug}` lo elige la app o el usuario; `responder_cliente` lo elige el usuario. Validar antes de armar rutas de archivo.
+- **Deploy detrás de un proxy (7.7):** `trust proxy`, `PUBLIC_URL` con `https`, `GET /salud` con timeout, shutdown hooks e imagen Docker en dos etapas.
+- **Store de OAuth (7.7, 7.8):** en memoria se pierde al reiniciar; en Postgres (`rekog_mcp_auth_*`) sobrevive y funciona con varias instancias.
+- **Tests sin GitHub (7.9):** tokens firmados con `JwtTokenService` y un cliente MCP real contra `app.listen(0)`.
