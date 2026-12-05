@@ -9,6 +9,7 @@
 - `docker compose up -d` (Postgres y Redis).
 - `.env`: `AI_PROVIDER=mock`, `EMBEDDINGS_PROVIDER=mock` y `STAFF_API_KEY` (16 caracteres o más) para el `PATCH` de la demo.
 - Abiertos: `src/productos/productos-vectorizacion.service.ts` y `src/productos/productos.module.ts`.
+- Después de grabar, devolver la descripción original de `LIN-BEI-M` (paso 7).
 
 ## En pantalla
 1. `productos-vectorizacion.service.ts`: mostrar el `@OnEvent(EVENTO_TEXTO_CAMBIADO)` del 5b, que vectoriza ahí mismo y solo atrapa el error. Inyectar la cola en el constructor:
@@ -28,6 +29,13 @@
      -H 'content-type: application/json' -d '{"descripcion":"Polera de lino, fresca para el verano."}'
    curl localhost:3000/productos/vectorizacion   # → "pendientes": 0
    ```
+7. Devolver la descripción original, para que la búsqueda de las lecciones siguientes dé lo mismo que en el guion:
+   ```bash
+   curl -X PATCH localhost:3000/productos/LIN-BEI-M -H 'x-staff-key: <tu STAFF_API_KEY>' \
+     -H 'content-type: application/json' \
+     -d '{"descripcion":"Polera liviana de lino, fresca y transpirable para el calor del verano, la playa o vacaciones al norte."}'
+   ```
+   Este `PATCH` también cambia el texto, así que encola otra vectorización. Es lo esperado: un momento después, `pendientes` vuelve a 0.
 
 ## Decir sí o sí
 - El evento ya no vectoriza: solo encola. La API responde igual de rápido y el trabajo corre en un worker que reintenta si el proveedor falla.
