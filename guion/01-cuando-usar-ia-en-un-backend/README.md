@@ -32,3 +32,22 @@ flowchart LR
   config -->|"ConfigService tipado"| main["main.ts<br/>PORT, AI_PROVIDER"]
   config -.->|"si falta algo"| error["Configuración inválida:<br/>la app no levanta"]
 ```
+
+## Conceptos del módulo
+
+Prerrequisitos: TypeScript, NestJS básico (módulos, controladores, services, inyección de dependencias), HTTP y JSON, y git con ramas. No hace falta saber nada de IA.
+
+- **Modelo vs código normal (1.2)**: un LLM predice texto con probabilidades, cuesta por token, tarda segundos y puede equivocarse. Lo que tiene una sola respuesta correcta va en código.
+- **El modelo decide, el código garantiza (1.2)**: el modelo propone filtros o llamadas a herramientas; schemas de Zod y services validan y ejecutan.
+- **Tres puertas, mismos services (1.3, 1.4)**: REST, asistente y MCP llaman a `ProductosService`; la lógica no se duplica.
+- **Dónde vive el modelo (1.1, 1.3)**: en el asistente lo llama tu servidor con tu API key; en MCP lo pone el cliente (Claude) y tu servidor solo ejecuta tools.
+- **Capa de LLM (1.3)**: solo `src/llm/` conoce al proveedor; se elige con `AI_PROVIDER` (módulo 2).
+- **MCP (1.3, 1.4)**: protocolo abierto con roles host, cliente y servidor, y mensajes JSON-RPC 2.0. Un servidor expone tools, resources y prompts.
+- **Tools MCP (1.4)**: nombre, descripción, `inputSchema` en JSON Schema (generado desde Zod) y `annotations` como `readOnlyHint`, que son pistas y no permisos. Se descubren con `tools/list` y se ejecutan con `tools/call`.
+- **Errores de una tool (1.4)**: error de protocolo (JSON-RPC, por ejemplo `-32602`) vs error de ejecución (`isError: true`), que el modelo puede usar para corregirse.
+- **Streamable HTTP stateless (1.4)**: un solo endpoint `POST /mcp`, un servidor MCP nuevo por pedido, respuesta en JSON.
+- **App híbrida de Nest (1.4)**: `connectMicroservice` + `startAllMicroservices()` antes de `listen`, para REST y MCP en el mismo puerto.
+- **`@McpController` y `@Tool` (1.4)**: un controlador de Nest con handlers de mensajes; los argumentos llegan validados por Zod con `@Payload()`.
+- **Configuración validada (1.5)**: `ConfigModule.forRoot({ validate: validarEnv })` valida el entorno al arrancar y la app no levanta si falta algo.
+- **Zod para el entorno (1.5)**: `z.coerce.number()`, `default`, `z.enum`, `superRefine` para reglas entre campos y `safeParse` para armar el mensaje.
+- **`ConfigService<Env, true>` (1.5)**: variables tipadas con `infer: true`, en vez de leer `process.env` suelto.
