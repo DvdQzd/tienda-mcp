@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { vacioEsNoEnviado, ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ProductosVectorizacion } from './productos-vectorizacion.service';
 import { ProductosService } from './productos.service';
 
@@ -33,7 +33,7 @@ const productoSchema = camposProducto.extend({
 });
 // El stock no se edita aquí: se ajusta con ajustarStock (atómico y con motivo).
 const cambiosSchema = camposProducto.omit({ sku: true, stock: true }).partial();
-const umbralSchema = z.object({ umbral: z.coerce.number().int().min(0).optional() });
+const umbralSchema = z.object({ umbral: vacioEsNoEnviado(z.coerce.number().int().min(0).optional()) });
 
 // La API REST de siempre. Leer es público; crear y editar, solo el equipo.
 @Controller('productos')
@@ -50,6 +50,7 @@ export class ProductosController {
   }
 
   // Las mismas reglas que la herramienta MCP: entero, 0 o más (un "abc" responde 400, no []).
+  // "?umbral=" vacío = no enviado: usa el 5 por defecto.
   @Get('stock-bajo')
   stockBajo(@Query(new ZodValidationPipe(umbralSchema)) { umbral }: z.infer<typeof umbralSchema>) {
     return this.productos.stockBajo(umbral);
