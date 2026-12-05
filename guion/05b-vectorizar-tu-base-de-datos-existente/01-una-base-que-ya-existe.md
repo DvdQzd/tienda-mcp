@@ -57,3 +57,71 @@
 ## Cierre
 - `npx tsc --noEmit` sin errores y `GET /productos` devuelve 59 productos.
 - "Ya tenemos una base con datos de verdad. Antes de vectorizarla hay que decidir qué texto de cada producto vale la pena convertir en vector."
+
+## A fondo
+
+### Por qué un catálogo ampliado y cómo se arma
+Con 7 productos que se llaman "Polera básica" o "Polerón canguro", cualquier búsqueda devuelve casi lo mismo. Para ver la diferencia entre buscar por palabras y buscar por significado hacen falta descripciones distintas entre sí.
+
+`datos-iniciales.ts` tiene tres partes:
+
+- `BASICOS`: los 7 SKU del inicio (`POL-NEG-M`, `PLN-GRI-L`, etc.). Los tests de los módulos anteriores los nombran, así que no se tocan.
+- `LINEAS`: 8 líneas, cada una con un código (`TER`, `LIN`, `DRY`, `AND`, `ORG`, `POL`, `OVR`, `ZIP`), una descripción propia, un precio, 2 colores y 3 o 4 tallas.
+- `AMPLIADO`: un `flatMap` que cruza línea × color × talla. El SKU sale de los códigos: `TER-NEG-M`, `LIN-BEI-XL`, `AND-BLA-S`.
+
+Las cuentas: 6 líneas con 3 tallas dan 6 SKU cada una (36) y 2 líneas con 4 tallas dan 8 cada una (16). En total 52, más los 7 básicos, 59.
+
+El stock usa `(i * 7 + j * 5 + k * 3) % 13`, donde `i`, `j` y `k` son las posiciones de línea, color y talla. Es determinista: todos ven el mismo catálogo, y los tests pueden afirmar cosas como "`POL-BLA-M` tiene stock 0". Con esa fórmula quedan 6 SKU agotados: `POL-BLA-M`, `TER-NEG-S`, `LIN-BEI-XL`, `AND-NEG-S`, `ORG-BEI-L` y `ZIP-GRI-L`. Con `Math.random` cada corrida sería distinta y los tests de stock fallarían a veces.
+
+### Qué SQL genera el seed nuevo
+El query builder arma un solo `INSERT` con muchas filas:
+
+```sql
+INSERT INTO "productos"("sku", "nombre", "descripcion", "categoria", "talla", "color", "precio_clp", "stock")
+VALUES ($1, $2, ...), ($9, $10, ...), ...
+ON CONFLICT DO NOTHING
+```
+
+`orIgnore()` agrega el `ON CONFLICT DO NOTHING` (en TypeORM 1.1.3, `InsertQueryBuilder` lo escribe tal cual para Postgres). Sin columna de conflicto, cubre cualquier violación de unicidad. Aquí la única es la llave primaria `sku`.
+
+Si vienes del 5a, Postgres encuentra los 7 SKU básicos, salta esas filas sin error e inserta las otras 52. Por eso el log dice `52 productos nuevos`.
+
+Sin `orIgnore()`, el `INSERT` choca con el primer SKU repetido y Postgres responde con el código `23505` (`duplicate key value violates unique constraint`). Una sentencia es atómica: falla entera y no entra ninguna de las 52.
+
+### Qué hace `updateEntity(false)` y por qué hace falta
+Por defecto, TypeORM quiere dejar tus objetos al día con lo que generó la base. Para eso agrega un `RETURNING` con las columnas que tienen default, son generadas o son fechas automáticas (`EntityMetadata.getInsertionReturningColumns()`). En `Producto`, la única es `descripcion` (`@Column('text', { default: '' })`), así que el SQL termina en `RETURNING "descripcion"`.
+
+Después, `ReturningResultsEntityUpdator.insert()` recorre los objetos que le pasaste y copia en cada uno la fila devuelta *en la misma posición*: `raw[0]` va al objeto 0, `raw[1]` al 1, y así.
+
+El problema aparece al combinarlo con `ON CONFLICT DO NOTHING`. Según la documentación de Postgres, `RETURNING` devuelve valores solo por cada fila efectivamente insertada. Paso a paso, con la base del 5a:
+
+1. Le pasas 59 objetos. Los 7 primeros son los básicos, que ya existen.
+2. Postgres inserta 52 y devuelve 52 filas. La primera es la de `TER-NEG-S`.
+3. TypeORM copia esa descripción ("Primera capa térmica…") en el objeto 0, que es `POL-NEG-M`.
+4. Todo el arreglo `PRODUCTOS_INICIALES` queda corrido en memoria. La base está bien.
+5. En la siguiente siembra del mismo proceso, se insertan esas descripciones equivocadas. En los tests pasa en el próximo `crearApp()`, que hace `TRUNCATE` y vuelve a sembrar.
+
+`updateEntity(false)` apaga ese `RETURNING` y la copia. No necesitamos nada de vuelta: el conteo antes y después basta para el log.
+
+### Por qué la búsqueda por palabras devuelve `[]`
+`ProductosService.buscar()` arma un `WHERE` con un `ILIKE` por palabra sobre `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color)`. Las tallas se tratan aparte, como palabra exacta. Cada palabra tiene que aparecer en algún campo, y todas tienen que cumplirse (`AND`).
+
+Con "algo abrigado para el invierno", la palabra "abrigado" no aparece en ningún nombre ni color. La descripción ni siquiera está entre los campos buscados. Aunque la agregaras, `ILIKE '%abrigado%'` no calza con "abriga", y menos con "ideal para el frío".
+
+Alternativas reales, y por qué no resuelven esto:
+
+- Full-text search de Postgres (`to_tsvector('spanish', ...)`): reduce las palabras a su raíz ("abrigado" y "abriga" pueden quedar iguales). Pero no relaciona "abrigado" con "térmica" ni con "frío".
+- Trigramas (`pg_trgm`): toleran errores de tipeo, no sinónimos.
+- Embeddings: comparan significado. Es lo que construye este módulo.
+
+### Por qué no upsert
+`orUpdate()` (un `ON CONFLICT ... DO UPDATE`) también "agrega lo que falta", pero además pisa lo existente. En una tienda viva eso borraría lo que el equipo editó: si alguien cambió el precio de `POL-NEG-M`, cada arranque lo devolvería al valor de demo. `DO NOTHING` es la opción segura. El costo: si cambias una descripción en `datos-iniciales.ts`, las filas que ya existen no se enteran.
+
+### Errores típicos
+- Olvidar `updateEntity(false)`. Síntoma: todo funciona la primera vez, pero en la segunda siembra del mismo proceso aparecen descripciones cambiadas de producto. En los tests se ve como fallas raras solo en el segundo `crearApp()` de un archivo.
+- Usar `insert()` sin `orIgnore()` sobre una base con datos: `QueryFailedError` con código `23505` y no se inserta nada.
+- Contar con `result.identifiers` o con `raw` para saber cuántos entraron: con `updateEntity(false)` no hay `RETURNING`. Por eso el seed compara `count()` antes y después. Ojo: si otro proceso inserta al mismo tiempo, ese número es aproximado. Para un log alcanza.
+
+### Para leer más
+- https://www.postgresql.org/docs/current/sql-insert.html
+- https://typeorm.io/docs/query-builder/insert-query-builder
