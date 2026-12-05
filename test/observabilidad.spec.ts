@@ -64,7 +64,7 @@ describe('Trazas de cada llamada al modelo', () => {
       tokens_entrada: 20, // dos llamadas de 10
       tokens_salida: 10,
     });
-    // 20 × 1 + 10 × 5 = 70 dólares por millón de tokens
+    // Precios de 1 y 5 dólares por millón de tokens: (20 × 1 + 10 × 5) / 1.000.000 = 0,00007
     expect(Number(traza.costo_usd)).toBeCloseTo(0.00007, 8);
     expect(traza.vista_previa).toContain('[email]');
     expect(traza.vista_previa).not.toContain('ana@correo.cl');
