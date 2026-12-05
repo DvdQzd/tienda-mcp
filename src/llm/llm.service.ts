@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   generateText,
+  isStepCount,
   NoObjectGeneratedError,
   Output,
-  stepCountIs,
   streamText,
   type LanguageModel,
   type LanguageModelUsage,
@@ -105,7 +105,7 @@ export class LlmService {
       instructions: instrucciones,
       prompt: pregunta,
       tools: herramientas,
-      stopWhen: stepCountIs(maxPasos),
+      stopWhen: isStepCount(maxPasos),
       maxRetries: 2,
       timeout: 60_000,
     });
@@ -125,7 +125,7 @@ export class LlmService {
       // 'length' o 'content-filter' = el texto quedó truncado o bloqueado.
       completa: !['tool-calls', 'length', 'content-filter'].includes(resultado.finishReason),
       pasos,
-      uso: resumirUso(resultado.totalUsage),
+      uso: resumirUso(resultado.usage), // suma de todos los pasos
     };
   }
 
