@@ -64,3 +64,64 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
 ## Cierre
 - El `curl` responde `200` con el eco del mock y el uso; la pregunta vacía, `400`; `umbral=abc`, `400`.
 - "Con el mock la respuesta llega al tiro, pero un modelo real se puede demorar varios segundos. En la próxima lección la mandamos por partes."
+
+## A fondo
+
+### El viaje de un POST /asistente/preguntar
+Cuando llega `curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/json' -d '{"pregunta":"¿Tienen polerones grises?"}'`:
+
+1. Express parsea el body. Nest registra `express.json()` y `express.urlencoded()`: con `content-type: application/json` el body queda como objeto.
+2. Nest busca la ruta: `@Controller('asistente')` más `@Post('preguntar')`.
+3. Corren, en orden, middlewares, guards, interceptors y pipes. Aquí solo hay un pipe: `ZodValidationPipe`.
+4. El pipe valida el body. Si falla, lanza `BadRequestException` y el handler nunca corre.
+5. El handler recibe `{ pregunta }` ya validado y llama a `this.llm.generar(...)`.
+6. Lo que devuelve el handler (`{ respuesta, uso }`) Nest lo serializa como JSON con el status de `@HttpCode(200)`.
+7. Si algo lanza una excepción en el camino, la atrapan los filtros de excepciones. Por ahora solo está el de Nest (en la 2.6 sumamos `LlmErrorFilter`).
+
+### Cómo funciona ZodValidationPipe
+Un pipe es una clase con `transform(value, metadata)`. Nest lo llama con el valor del parámetro y usa lo que devuelve. Puede validar, transformar o las dos cosas.
+
+`@Body(new ZodValidationPipe(preguntaSchema))` aplica el pipe solo a ese parámetro. Al pasar una instancia con `new`, Nest no la crea por inyección de dependencias: es un objeto común con el schema adentro. Sirve aquí porque el pipe no necesita nada inyectado.
+
+Dentro, `safeParse` no lanza: devuelve `{ success, data }` o `{ success, error }`. Con error, el pipe arma un mensaje por cada problema, con la ruta del campo (`pregunta`) o `body` si el problema es el objeto entero. `new BadRequestException([...])` produce este JSON (lo comprobé):
+
+```json
+{"message":["pregunta: Too small: expected string to have >=1 characters"],"error":"Bad Request","statusCode":400}
+```
+
+Que devuelva `resultado.data` importa: el handler recibe el valor transformado por Zod. Con `trim()`, `'  hola  '` llega como `'hola'`.
+
+### Mensajes reales de Zod 4 para este schema
+Los saqué con `zod` 4.6.7:
+
+| Body | Mensaje |
+| --- | --- |
+| `{"pregunta":"   "}` | `pregunta: Too small: expected string to have >=1 characters` |
+| `{}` | `pregunta: Invalid input: expected string, received undefined` |
+| sin body | `body: Invalid input: expected object, received undefined` |
+| 2001 caracteres | `pregunta: Too big: expected string to have <=2000 characters` |
+
+### Por qué Zod y no class-validator
+La receta clásica de Nest es `ValidationPipe` con clases DTO y decoradores de `class-validator`. Funciona, pero agrega dos librerías y una segunda forma de describir datos. El proyecto ya usa Zod para el `.env` y para las herramientas MCP, y desde el módulo 3 lo va a usar para la salida estructurada del modelo. Un solo lenguaje de schemas, y `z.infer` da el tipo sin escribirlo dos veces (`PreguntaDto`).
+
+El costo: `ValidationPipe` se puede registrar global y lee el tipo desde la metadata. `ZodValidationPipe` hay que ponerlo en cada parámetro, con su schema.
+
+### @HttpCode(200)
+En Nest, un `@Post()` responde 201 Created por defecto. 201 dice que se creó un recurso. Una pregunta al asistente no crea nada, así que 200 describe mejor lo que pasa.
+
+### El umbral de stock-bajo
+`@Query(new ZodValidationPipe(umbralSchema))` valida el objeto de query completo. `z.coerce.number()` aplica `Number(valor)` antes de validar: `'3'` pasa a 3. `'abc'` pasa a `NaN`, y Zod 4 lo rechaza con `Invalid input: expected number, received NaN`. Por eso ahora responde 400.
+
+Antes el controlador hacía `umbral ? Number(umbral) : undefined`. Con `abc`, `stockBajo(NaN)` filtraba `p.stock <= NaN`, que siempre es `false`, y devolvía `[]`.
+
+Ojo con un caso borde del código actual: `?umbral=` (vacío). Express lo entrega como `''`, `Number('')` es 0 y la respuesta trae solo los productos sin stock (hoy, `POL-BLA-M`). Antes, el string vacío caía en el valor por defecto de 5. No lo cambiamos en el código: queda anotado.
+
+### Errores típicos
+- Olvidar `-H 'content-type: application/json'` en curl. Con `-d`, curl manda `application/x-www-form-urlencoded`. Express lo parsea como formulario, el JSON entero queda como nombre de un campo y la respuesta es `pregunta: Invalid input: expected string, received undefined`.
+- Responder 201 en vez de 200: falta `@HttpCode(200)`.
+- `TypeError: Cannot read properties of undefined (reading 'generar')`: Nest no pudo inyectar `LlmService` en el controlador. Pasa si el compilador no emite la metadata de decoradores (ver la 2.7).
+- La primera petición es lenta con un modelo real y rápida con el mock. Es normal: `generar` espera la respuesta completa. Lo resuelve el streaming de la 2.5.
+
+### Para leer más
+- https://docs.nestjs.com/pipes
+- https://zod.dev/api

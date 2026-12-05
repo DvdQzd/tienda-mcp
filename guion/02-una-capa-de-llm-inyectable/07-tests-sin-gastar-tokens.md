@@ -50,9 +50,77 @@ async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> 
 - Se levanta la app completa y se reemplaza solo `LLM_MODEL` con `overrideProvider`. Por eso valió la pena el token de inyección de la 2.2.
 - Los errores del proveedor se simulan con un mock que lanza `APICallError`: probamos el 502 sin red y sin key.
 - `doGenerateCalls` guarda lo que le llegó al modelo: así se testea lo que le mandamos, no solo lo que responde.
-- SWC es necesario porque Nest depende de la metadata de los decoradores para inyectar dependencias, y el compilador que Vitest usa por defecto (esbuild) no la genera.
+- SWC es necesario porque Nest depende de la metadata de los decoradores para inyectar dependencias. `unplugin-swc` compila los tests con SWC, que genera esa metadata, en vez del compilador por defecto de Vite. Es la receta que da la documentación de Nest para Vitest.
 - Estos tests son rápidos, gratis y siempre dan lo mismo: se pueden correr en cada cambio.
 
 ## Cierre
 - `npm test`: 3 archivos y 13 tests en verde (2 de `LlmService`, 7 del asistente y de la API, 4 de `validarEnv`).
 - "Todo funciona sin gastar un peso. En la última lección del módulo lo conectamos a un modelo de verdad."
+
+## A fondo
+
+### Qué es Vitest y qué hace cada pieza
+Vitest es un test runner construido sobre Vite. `vitest run` corre todo una vez (lo que usa `npm test`); `vitest` a secas queda mirando cambios. En `vitest.config.mts`:
+
+- `include: ['test/**/*.spec.ts']`: solo esos archivos son tests.
+- `environment: 'node'`: los tests corren en Node, sin un DOM simulado.
+- `plugins: [swc.vite({ module: { type: 'es6' } })]`: compila TypeScript con SWC y emite módulos ES, que es lo que Vite espera.
+
+La extensión `.mts` hace que Node trate el archivo de config como módulo ES aunque el proyecto no tenga `"type": "module"`.
+
+### Por qué SWC: la metadata de decoradores
+En este proyecto Vitest 5.1.2 corre sobre Vite 8.4.0. En Vite 8, la transformación de TypeScript por defecto la hace Oxc (antes era esbuild). El plugin `unplugin-swc` apaga las dos (`esbuild: false`, `oxc: false`) y compila con SWC. Lee el `tsconfig.json`: como hay `experimentalDecorators`, activa `legacyDecorator` y `decoratorMetadata` según `emitDecoratorMetadata`.
+
+Esa metadata (`design:paramtypes`) es la que le dice a Nest que el constructor de `AsistenteController` pide un `LlmService`. Sin ella, Nest 12 avisa al arrancar con algo como:
+
+```
+The AsistenteController has no decorator metadata, so nothing says what to inject as the argument at index [0], and it will be undefined.
+```
+
+Y en el primer request: `TypeError: Cannot read properties of undefined (reading 'generar')`.
+
+`LlmService` se salvaría igual, porque pide el modelo con `@Inject(LLM_MODEL)`, que no depende de esa metadata. Lo mismo `LLM_MODEL`, que declara `inject: [ConfigService]`.
+
+No probé si Oxc con la configuración por defecto de Vite 8 genera la metadata para estos archivos. SWC es la receta documentada y la que usa el proyecto.
+
+### Dos niveles de tests
+**Unitario, sin Nest** (`test/llm.service.spec.ts`). `new LlmService(modeloFijo('¡Hola!'))` funciona porque un constructor con decoradores sigue siendo un constructor de TypeScript. No hay contenedor ni módulos: solo el service y un modelo falso. Es el test más rápido y prueba la traducción de `usage` (`{ entrada: 12, salida: 5 }`) y que `instrucciones` llega como mensaje `system` (vía `modelo.doGenerateCalls`).
+
+**De integración, con la app entera** (`test/asistente.spec.ts`). `crearApp` hace esto:
+
+1. `Test.createTestingModule({ imports: [AppModule] })` arma el mismo grafo de módulos que la app real. Incluye `ConfigModule.forRoot`, que lee y valida el `.env`: por eso el `.env` tiene que ser válido.
+2. `.overrideProvider(LLM_MODEL).useValue(modelo)` reemplaza la receta del token antes de crear nada. `crearModelo` nunca corre, así que no se crea ningún proveedor real ni se lee ninguna key.
+3. `.compile()` instancia todo. `LlmService` recibe el mock por el mismo `@Inject(LLM_MODEL)` de siempre.
+4. `createNestApplication()` y `app.init()` registran rutas, pipes y filtros. No llaman `listen`.
+5. `request(app.getHttpServer())`: supertest recibe el servidor HTTP sin escuchar y lo levanta en un puerto libre de `127.0.0.1` para cada request. No usa el puerto 3000.
+
+Lo que se prueba es el camino completo: body parser, `ZodValidationPipe`, controlador, `LlmService`, `generateText` o `streamText`, `LlmErrorFilter` y la respuesta HTTP. Solo lo que hay detrás de `doGenerate` es falso.
+
+El servidor MCP no se monta en los tests. En `main.ts`, `/mcp` se conecta con `app.connectMicroservice({ strategy: mcp })`, y `crearApp` no hace eso.
+
+### Simular errores sin esperar
+- **Key inválida.** `keyInvalida()` crea un `APICallError` con `statusCode: 401` e `isRetryable: false`. El SDK no reintenta y el test termina al tiro.
+- **Timeout.** El mock lanza `new DOMException('The operation timed out.', 'TimeoutError')`. Es la misma clase y el mismo `name` que produce `AbortSignal.timeout`, sin esperar 30 segundos.
+- **Error en streaming.** Si `doStream` lanza, `streamText` lo convierte en una parte `error`, el loop la relanza y el filtro responde 502.
+
+Ojo si agregas un test de 429: un `APICallError` con `statusCode: 429` es reintentable por defecto. El SDK esperaría 2 y 4 segundos, y el test chocaría con el timeout por defecto de Vitest (5000 ms). Como `maxRetries` está fijo en `LlmService`, crea el error con `isRetryable: false`, o lanza directamente un `RetryError` con el 429 como último error.
+
+### afterEach(() => app?.close())
+Cada test crea su propia app. `close()` la cierra y corre los hooks de apagado. Sin eso, Vitest puede terminar con recursos abiertos o con apps de un test que interfieren con el siguiente. El `?.` cubre el caso en que `crearApp` falló y `app` quedó sin asignar.
+
+### Alternativas
+- Tests contra la API real: prueban el proveedor de verdad, pero cuestan plata, son lentos y fallan por razones ajenas (red, límites, respuestas no deterministas). Sirven como prueba manual, como la 2.8.
+- Interceptar HTTP (nock, msw): prueban el formato exacto de un proveedor. Atan los tests a una API que no controlas.
+- `vi.mock` de `LlmService`: más simple, pero deja sin probar `generateText`, los reintentos y el filtro.
+
+### Errores típicos
+- `Configuración inválida:` al correr los tests: el `.env` tiene un proveedor real sin modelo o sin key. `AppModule` lo valida igual que al arrancar.
+- `Cannot read properties of undefined (reading 'generar')` más el aviso de metadata: falta el plugin de SWC en `vitest.config.mts`.
+- Un test que pasa solo y falla junto a otros: revisa que cada uno cree su app y que `afterEach` la cierre.
+- `Test timed out in 5000ms`: algún error reintentable está haciendo esperar al SDK.
+
+### Para leer más
+- https://docs.nestjs.com/fundamentals/testing
+- https://docs.nestjs.com/recipes/swc
+- https://ai-sdk.dev/docs/ai-sdk-core/testing
+- https://vitest.dev/config/
