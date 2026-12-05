@@ -42,6 +42,26 @@ Entre los pasos 4 y 5 el stock no cambia: la conversación queda guardada con la
 - Siempre con `docker compose up -d`: las trazas van a Postgres, y los evals y los tests levantan la app completa (Redis incluido).
 - Para los `curl` con clave: `export STAFF_API_KEY=...` con el mismo valor del `.env` (16 caracteres o más).
 
+## Guardrails: las capas de defensa del proyecto
+«Guardrails» (barandas) es el nombre que usa la industria para los controles que rodean a un modelo: revisan lo que entra, limitan lo que puede hacer y revisan lo que sale. El principio del curso es que el prompt no es una barrera. La barrera es lo que el modelo no puede hacer aunque lo intente.
+
+Las capas reales del proyecto:
+
+- **Mínimo privilegio (4.7)**: el modelo recibe `ajustar_stock` solo si el request trae la clave del equipo en `x-staff-key`.
+- **Login y roles en MCP (módulo 7)**: OAuth con GitHub (7.2 a 7.4) y `@ToolRoles` para que solo el equipo vea y use `ajustar_stock` (7.5).
+- **Validación con Zod**: la entrada de cada herramienta se valida antes de `execute` (4.2, 4.5), y los bodies de los endpoints, con `ZodValidationPipe` (2.4).
+- **Límite de pasos (4.3, 4.6)**: `stopWhen` corta el loop en 5 pasos por defecto, y la respuesta avisa si quedó cortada.
+- **Presupuesto diario (6.8)**: al llegar a `PRESUPUESTO_TOKENS_DIARIO`, la API responde 429 sin llamar al modelo.
+- **Datos personales fuera de las trazas (8.4)**: `redactar` tapa email, tarjeta, RUT y celular antes de guardar.
+- **Evals y red team (8.5 a 8.7, 9.9)**: casos que sabemos juzgar, un modelo juez y casos `rt-` que intentan romper al asistente.
+- **Inyección de prompts (8.7)**: un test con un modelo que sí cae prueba que igual no puede hacer daño.
+- **Aprobación humana (8.8)**: con `toolApproval`, `ajustar_stock` queda pendiente hasta que una persona lo apruebe.
+- **Límite por IP (8.9)**: un solo contador `ia:<ip>` para todo lo que usa el modelo.
+- **Verificación del cliente en código (9.3)**: un pedido solo se ve con su número y el correo de la compra.
+- **Reglas de negocio en código (9.4)**: `evaluarSolicitud`, en `reglas.ts`, decide si corresponde un cambio o una devolución. El modelo solo la explica.
+
+Lo que el proyecto no tiene: un clasificador de moderación que revise el contenido de entradas y salidas. Existen servicios para eso, como el endpoint de moderación de OpenAI. Si tu caso lo pide, es una capa más, no un reemplazo.
+
 ## Conceptos del módulo
 Prerrequisitos: `LlmService` y sus cuatro métodos (módulos 2 y 3), herramientas y loop con `stopWhen` (módulo 4), Postgres, TypeORM, embeddings y el `UPDATE` atómico de stock (módulo 5a), tareas con BullMQ, memoria de conversación y presupuesto diario (módulo 6) y la clave del equipo `x-staff-key`. Ayuda conocer SQL con `GROUP BY` y el ciclo de vida de un request en Nest (middleware, guards, pipes).
 
