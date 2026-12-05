@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   generateText,
+  isStepCount,
   NoObjectGeneratedError,
   Output,
-  stepCountIs,
   streamText,
   type LanguageModel,
   type LanguageModelUsage,
@@ -129,9 +129,9 @@ export class LlmService {
       maxRetries: 2,
       timeout: 60_000,
       abortSignal,
-      onEnd: async ({ totalUsage }) => {
-        await this.uso?.registrar(totalUsage);
-        await traza.terminar({ resultado: 'ok', uso: totalUsage });
+      onEnd: async ({ usage }) => {
+        await this.uso?.registrar(usage);
+        await traza.terminar({ resultado: 'ok', uso: usage });
       },
       onError: async ({ error }) => {
         await traza.fallar(error);
@@ -168,7 +168,7 @@ export class LlmService {
         messages: conversacion,
         tools: herramientas,
         toolApproval: aprobaciones,
-        stopWhen: stepCountIs(maxPasos),
+        stopWhen: isStepCount(maxPasos),
         maxRetries: 2,
         timeout: timeoutMs,
         abortSignal,
@@ -183,7 +183,7 @@ export class LlmService {
           await alTerminarPaso?.([...pasos]);
         },
       });
-      await this.uso?.registrar(resultado.totalUsage);
+      await this.uso?.registrar(resultado.usage);
       // Una herramienta aprobada se ejecuta ANTES del primer paso: su resultado no pasa por
       // onStepEnd, pero sí viene en responseMessages. La sumamos al principio de los pasos.
       pasos.unshift(...pasosAprobados(conversacion, resultado.responseMessages, contadas));
@@ -205,7 +205,7 @@ export class LlmService {
 
       await traza.terminar({
         resultado: estado === 'completa' ? 'ok' : estado,
-        uso: resultado.totalUsage,
+        uso: resultado.usage,
         pasos: resultado.steps.length,
         herramientas: pasos.map((p) => p.herramienta),
       });
@@ -219,7 +219,7 @@ export class LlmService {
         // Todo lo que generó esta llamada (resultados de herramientas aprobadas, llamadas,
         // resultados y texto de cada paso): va completo a la memoria.
         mensajesNuevos: resultado.responseMessages,
-        uso: resumirUso(resultado.totalUsage),
+        uso: resumirUso(resultado.usage), // suma de todos los pasos
       };
     } catch (error) {
       await traza.fallar(error, { herramientas: pasos.map((p) => p.herramienta) });
