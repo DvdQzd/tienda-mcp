@@ -42,3 +42,26 @@ Las dos cajas destacadas son las que deciden: `reglas.ts` (dentro de `solicitar_
 ```bash
 docker compose exec db psql -U postgres -d tienda -c "DELETE FROM solicitudes_postventa; TRUNCATE notificaciones;"
 ```
+
+## Conceptos del módulo
+
+**Prerrequisitos de conocimiento:** los módulos 1 a 8 (en especial herramientas y `LlmService.conversar` del 5, colas con BullMQ del 6, MCP con OAuth y roles del 7, y trazas y evals del 8), SQL básico (`INSERT`, `UPDATE`, transacciones) y async/await en TypeScript.
+
+- **El modelo conversa, el código decide (9.1, 9.3, 9.4):** la verificación y las reglas con consecuencias van en código determinista y probado; el prompt solo orienta. Lo que el modelo ve, el usuario puede llegar a verlo.
+- **Un agente por trabajo y mínimo privilegio (9.1, 9.6):** el agente de postventa tiene tres herramientas y ninguna para aprobar; lo que no está en su lista no lo puede hacer.
+- **Índice único parcial (9.2, 9.5):** `solicitudes_una_pendiente` permite una sola fila `pendiente` por pedido; Postgres hace esperar al segundo `INSERT` y lo rechaza con `23505`.
+- **Fechas sin hora y zona horaria (9.2, 9.4):** `entregado_en` es `date`; «hoy» se calcula en `America/Santiago` con `Intl.DateTimeFormat`, y los días se restan en UTC para evitar el horario de verano.
+- **Siembra con fechas relativas (9.2):** `PedidosSeed.sembrar()` recalcula las entregas desde hoy en cada arranque, para que el demo y los evals den siempre el mismo resultado.
+- **Verificación con número y correo (9.3):** `buscarPedido` devuelve `null` en los dos casos de falla, con el mismo mensaje, para no revelar qué pedidos existen.
+- **Salida explícita para el modelo (9.3):** `resumen()` arma a mano lo que ve el modelo, sin correo ni ids internos.
+- **Reglas como función pura (9.4):** `evaluarSolicitud` recibe `hoy` como parámetro; el orden de las reglas define la razón que se le explica al cliente.
+- **Carrera y `23505` (9.5):** `findOneBy` cubre el caso normal; el índice y el `catch` de `QueryFailedError` cubren dos solicitudes simultáneas y devuelven `yaExiste`.
+- **Memoria compactada y `maxPasos` (9.6):** los resultados de herramientas de turnos anteriores se omiten; con 6 pasos sin terminar, la respuesta queda `completa: false`.
+- **Patrón outbox (9.7, 9.8):** `avisos_pendientes` se escribe en la misma transacción que la solicitud o su resolución; `avisar()` intenta encolar con tope de 2 segundos y el relevo de cada minuto recupera lo que falte.
+- **Al menos una vez e idempotencia (9.7):** un aviso puede procesarse dos veces; `jobId` fijo, `referencia` única con `ON CONFLICT DO NOTHING` y una transacción en el worker evitan el correo duplicado.
+- **Ciclo de vida de Nest (9.2, 9.7, 9.10):** `onApplicationBootstrap` siembra y arranca el relevo; `onModuleDestroy` lo detiene; `enableShutdownHooks()` conecta todo con `SIGTERM`.
+- **`UPDATE` condicionado (9.8):** `WHERE id = $1 AND estado = 'pendiente'` hace que solo una resolución gane; la otra recibe 409.
+- **Roles MCP que fallan cerrado y autoría desde el token (9.8):** `@ToolRoles([ROL_EQUIPO])` oculta y bloquea herramientas; `resuelta_por` sale de `ctx.getUser()`, nunca de un argumento del modelo.
+- **Prompt injection indirecta (9.8, 9.9):** `motivoDelCliente` es texto de un desconocido que lee el Claude del equipo; se marca como dato y una persona confirma la acción.
+- **Evals por regla y con juez (9.9):** `noContiene` y `prohibidas` miden lo que protege el código; el juez mide lo que depende del modelo. Los datos de demo se reinician antes de cada corrida.
+- **Antes de producción (9.10):** precios, `TRUST_PROXY`, `OAUTH_STORE=postgres`, límites, retención de datos, correo real con idempotencia y `SEMBRAR_DATOS_DEMO=false`.
