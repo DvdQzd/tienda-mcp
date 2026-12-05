@@ -47,6 +47,8 @@ describe('LlmService.conversar', () => {
       { herramienta: 'consultar_stock', entrada: { sku: 'POL-NEGRA-M' }, ok: false },
       { herramienta: 'consultar_stock', entrada: { sku: 'POL-NEG-M' }, ok: true },
     ]);
+    // El uso suma los tres pasos (10 + 10 + 10 de entrada, 5 + 5 + 5 de salida).
+    expect(r.uso).toEqual({ entrada: 30, salida: 15 });
     expect(JSON.stringify(modelo.doGenerateCalls[1].prompt.at(-1))).toContain('No existe el SKU');
   });
 

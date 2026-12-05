@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   generateText,
+  isStepCount,
   NoObjectGeneratedError,
   Output,
-  stepCountIs,
   streamText,
   type LanguageModel,
   type LanguageModelUsage,
@@ -103,8 +103,8 @@ export class LlmService {
       maxRetries: 2,
       timeout: 60_000,
       abortSignal,
-      onEnd: async ({ totalUsage }) => {
-        await this.uso?.registrar(totalUsage);
+      onEnd: async ({ usage }) => {
+        await this.uso?.registrar(usage);
       },
     });
   }
@@ -128,7 +128,7 @@ export class LlmService {
       instructions: instrucciones,
       messages: mensajes ?? [{ role: 'user', content: pregunta ?? '' }],
       tools: herramientas,
-      stopWhen: stepCountIs(maxPasos),
+      stopWhen: isStepCount(maxPasos),
       maxRetries: 2,
       timeout: timeoutMs,
       abortSignal,
@@ -142,7 +142,7 @@ export class LlmService {
         await alTerminarPaso?.([...pasos]);
       },
     });
-    await this.uso?.registrar(resultado.totalUsage);
+    await this.uso?.registrar(resultado.usage);
 
     return {
       texto: resultado.text,
@@ -152,7 +152,7 @@ export class LlmService {
       pasos,
       // Cada paso trae sus propios mensajes (llamadas, resultados, texto): todos van a la memoria.
       mensajesNuevos: resultado.steps.flatMap((paso) => paso.response.messages),
-      uso: resumirUso(resultado.totalUsage),
+      uso: resumirUso(resultado.usage), // suma de todos los pasos
     };
   }
 
