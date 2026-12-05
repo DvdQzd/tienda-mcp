@@ -87,7 +87,7 @@
 ### La OAuth App de GitHub
 La OAuth App le da a la tienda un `GITHUB_CLIENT_ID` y un `GITHUB_CLIENT_SECRET`. El ID es público: viaja en la URL de login de GitHub. El secreto solo lo usa el servidor, en el canje del código de GitHub por un token de GitHub, de servidor a servidor.
 
-`GitHubOAuthProvider` declara `scope: ['user:email']`, pero en la versión 2.1.0 ese valor no se usa en ninguna parte: la redirección a GitHub sale sin `scope` (lo revisé en el código de la librería). Sin scope, GitHub da acceso de solo lectura a la información pública. No hay acceso a repositorios, y el correo llega solo si es público en el perfil.
+`GitHubOAuthProvider` declara `scope: ['user:email']`, pero en la versión 2.1.0 ese valor no se usa en ninguna parte: la redirección a GitHub sale sin `scope` (lo revisé en el código de la librería). Sin scope, GitHub da acceso de solo lectura a la información pública. No hay acceso a repositorios, y el correo llega solo si es público en el perfil. No nos afecta, porque el rol usa `username`; cómo pedir el correo y qué cuesta: [«Limitaciones conocidas de la librería»](README.md#limitaciones-conocidas-de-la-librería), punto 1.
 
 GitHub hoy permite hasta 10 callback URLs por OAuth App. Igual conviene una app por entorno: el secreto de producción no queda en tu `.env`, y la pantalla de GitHub muestra el nombre correcto (`tienda-mcp (local)` o el de producción). Ojo con la coincidencia por comodín (wildcard): GitHub la deja activada en apps antiguas con una sola callback, y recomienda apagarla si no la necesitas.
 
@@ -120,12 +120,12 @@ La librería valida al construir el módulo: sin `clientId` lanza «OAuthModuleO
 
 Al volver de GitHub, la librería pone además `auth_token`: un JWT con `type: 'user'` y audiencia `mcp-client`. No sirve en `/mcp`, porque el guard exige `type: 'access'`.
 
-Un detalle de la librería: compara `oauth_state` con la sesión guardada, pero no compara el `state` que devuelve GitHub (Passport usa un store nulo cuando se le pasa el `state` a mano). No cambia nada del curso; es bueno saberlo si algún día auditas el flujo.
+Un detalle de la librería: compara `oauth_state` con la sesión guardada, pero no compara el `state` que devuelve GitHub (Passport usa un store nulo cuando se le pasa el `state` a mano). No cambia nada del curso. Qué ataque deja abierto y cómo cerrarlo: [«Limitaciones conocidas de la librería»](README.md#limitaciones-conocidas-de-la-librería), punto 2.
 
 ### La pantalla de consentimiento
 Aparece después del login de GitHub y antes de crear el código, porque ahí ya se sabe quién es el usuario y todavía no salió nada hacia el cliente. Muestra el nombre del cliente y el host del `redirect_uri`, y advierte cuando el redirect es loopback. El formulario hace `POST /consent` con un `consent_token` (el `state` de la sesión, que solo viaja en cookies `httpOnly`), así otra página no puede aprobar por ti. Si rechazas, el cliente recibe `error=access_denied`.
 
-La aprobación se recuerda 30 días por usuario, cliente y scope, **solo en memoria del proceso**: cada reinicio vuelve a preguntar.
+La aprobación se recuerda 30 días por usuario, cliente y scope, **solo en memoria del proceso**: cada reinicio vuelve a preguntar. Con varias instancias: [«Limitaciones conocidas de la librería»](README.md#limitaciones-conocidas-de-la-librería), punto 5.
 
 El ataque que evita, paso a paso: el atacante registra un cliente con `redirect_uris: ["https://atacante.cl/cb"]` y le manda a alguien del equipo el link de `/authorize` con ese `client_id`. Esa persona ya autorizó la OAuth App en GitHub, así que GitHub no pregunta nada y vuelve a `/callback`. Sin consentimiento, el servidor redirigiría el código al atacante, y con su propio `code_verifier` lo canjearía. Con la pantalla, la persona ve `atacante.cl` y no aprueba.
 

@@ -71,7 +71,7 @@ Lo que ve cada cuenta lo decide el servidor en cada request. Al cambiar de cuent
 - El consentimiento se recuerda por usuario y cliente, así que la cuenta nueva lo ve de nuevo.
 - El guard compara el `username` de la cuenta del equipo con `EQUIPO_GITHUB` y le da el rol.
 
-Nuestro servidor no tiene endpoint de revocación ni lista de tokens: desconectar el conector no invalida nada en el servidor, y un token copiado sigue sirviendo hasta su `exp`. Si necesitas cortar a todos de golpe, cambia `JWT_SECRET` y reinicia.
+Nuestro servidor no tiene endpoint de revocación ni lista de tokens: desconectar el conector no invalida nada en el servidor, y un token copiado sigue sirviendo hasta su `exp`. Si necesitas cortar a todos de golpe, cambia `JWT_SECRET` y reinicia. Opciones más finas: [«Limitaciones conocidas de la librería»](README.md#limitaciones-conocidas-de-la-librería), punto 4.
 
 ### El plan B con túnel
 `cloudflared tunnel --url` cambia de subdominio cada vez. Cada ejecución obliga a actualizar `PUBLIC_URL`, la callback de la OAuth App y el conector en Claude. Los tokens emitidos con la URL anterior dejan de servir por el `iss`. Para una grabación sirve; para algo que dure, usa un dominio fijo.
