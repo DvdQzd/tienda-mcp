@@ -64,4 +64,4 @@ docker compose exec db psql -U postgres -d tienda -c "DELETE FROM solicitudes_po
 - **Roles MCP que fallan cerrado y autoría desde el token (9.8):** `@ToolRoles([ROL_EQUIPO])` oculta y bloquea herramientas; `resuelta_por` sale de `ctx.getUser()`, nunca de un argumento del modelo.
 - **Prompt injection indirecta (9.8, 9.9):** `motivoDelCliente` es texto de un desconocido que lee el Claude del equipo; se marca como dato y una persona confirma la acción.
 - **Evals por regla y con juez (9.9):** `noContiene` y `prohibidas` miden lo que protege el código; el juez mide lo que depende del modelo. Los datos de demo se reinician antes de cada corrida.
-- **Antes de producción (9.10):** precios, `TRUST_PROXY`, `OAUTH_STORE=postgres`, límites, retención de datos, correo real con idempotencia y `SEMBRAR_DATOS_DEMO=false`.
+- **Antes de producción (9.10):** precios, `TRUST_PROXY`, `OAUTH_STORE=postgres`, límites, retención de datos, correo real con idempotencia y `SEMBRAR_DATOS_DEMO=false`. Dos límites conocidos: el contador del throttler es por instancia y hay gasto (streams cortados, pasos antes de un error, embeddings) que no llega a `uso_diario` ni a las trazas.
