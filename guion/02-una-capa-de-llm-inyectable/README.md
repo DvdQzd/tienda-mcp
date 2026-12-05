@@ -41,7 +41,7 @@ flowchart LR
 - `src/asistente/asistente.controller.ts`, `asistente.module.ts`
 - `vitest.config.mts` y `test/` (`llm.service.spec.ts`, `asistente.spec.ts`, `env.spec.ts`)
 
-Modificados: `src/app.module.ts` (importa `LlmModule` y `AsistenteModule`), `src/productos/productos.controller.ts` (`umbral` validado con Zod: un `abc` responde 400) y `package.json` (AI SDK, vitest y los scripts de test).
+Modificados: `src/app.module.ts` (importa `LlmModule` y `AsistenteModule`), `src/productos/productos.controller.ts` (`umbral` validado con Zod: un `abc` responde 400 y un `umbral=` vacío usa el 5 por defecto) y `package.json` (AI SDK, vitest y los scripts de test).
 
 ## Conceptos del módulo
 

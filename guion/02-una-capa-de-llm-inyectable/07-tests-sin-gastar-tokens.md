@@ -42,7 +42,7 @@ async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> 
 }
 ```
 
-   Recorrer los casos: `preguntar` responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 y, en streaming, un error antes del primer texto también da 502. Los dos últimos usan un `MockLanguageModelV4` que lanza un `APICallError` con `statusCode: 401`. Dos más: un modelo que lanza `new DOMException('The operation timed out.', 'TimeoutError')` da 504 con «tardó demasiado», y `stock-bajo` con `umbral=abc` o `-1` da 400.
+   Recorrer los casos: `preguntar` responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 y, en streaming, un error antes del primer texto también da 502. Los dos últimos usan un `MockLanguageModelV4` que lanza un `APICallError` con `statusCode: 401`. Dos más: un modelo que lanza `new DOMException('The operation timed out.', 'TimeoutError')` da 504 con «tardó demasiado», y `stock-bajo` con `umbral=abc` o `-1` da 400. Con `umbral=` vacío responde lo mismo que sin umbral.
 6. `test/env.spec.ts` (4 tests): de paso, dejamos testeada la validación del `.env` del módulo 1 (`validarEnv`).
 7. Terminal: `npm test`.
 
