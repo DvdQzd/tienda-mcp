@@ -27,7 +27,7 @@
        -H 'content-type: application/json' -d '{"pregunta":"hola"}'
    done
    ```
-   Esperado: veinte `200` y un `429` al final. El guard corre antes que el controlador, así que el request 21 no llega al modelo.
+   Esperado: veinte `200` y un `429` al final, con el mensaje «Demasiadas peticiones desde tu IP. Espera un minuto y vuelve a intentarlo.» (para verlo, repetir el último `curl` sin `-o /dev/null`). El guard corre antes que el controlador, así que el request 21 no llega al modelo.
 9. Mostrar que el contador es uno solo: justo después, un `POST /asistente/chat` también responde `429`.
 
 ## Decir sí o sí
