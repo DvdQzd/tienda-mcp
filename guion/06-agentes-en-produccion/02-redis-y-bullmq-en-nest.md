@@ -22,7 +22,7 @@
 3. `src/config/env.ts`: agregar `REDIS_URL: z.string().url().default('redis://localhost:6379')`. Agregarla también a `.env.example`.
 4. Crear `src/colas/colas.module.ts`:
    - Las constantes `COLA_VECTORIZACION = 'vectorizacion'` y `COLA_TAREAS = 'tareas-agente'`.
-   - `conexionRedis(url)`: arma `host`, `port`, `username`, `password` y `db` a partir de la URL, con `maxRetriesPerRequest: null` y `tls: {}` cuando la URL empieza con `rediss://` (los Redis administrados de las plataformas de deploy suelen exigir TLS).
+   - `conexionRedis(url)`: arma `host`, `port`, `username`, `password` (estos dos con `decodeURIComponent`) y `db` a partir de la URL, con `maxRetriesPerRequest: null` y `tls: {}` cuando la URL empieza con `rediss://` (los Redis administrados de las plataformas de deploy suelen exigir TLS).
    - El módulo `@Global()` con `BullModule.forRootAsync` (lee `REDIS_URL` desde `ConfigService`), `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` y `exports: [BullModule]`.
 5. `src/app.module.ts`: importar `ColasModule` justo después de `DatabaseModule`.
 6. `test/setup.ts`: agregar `process.env.REDIS_URL = process.env.REDIS_URL_TEST ?? 'redis://localhost:6379/1'`. Así los tests usan la db 1 y nunca tocan las colas de desarrollo. Para eso `conexionRedis` lee la db desde la ruta de la URL.
@@ -85,7 +85,15 @@ Ojo con el otro lado. `conexionRedis` también aplica `null` a los `Queue`, que 
 ### `conexionRedis` y la URL
 `new URL('rediss://default:clave@host:6380/2')` entrega `protocol: 'rediss:'`, `hostname`, `port`, `username`, `password` y `pathname: '/2'`. De ahí sale la db (`2`) y el `tls: {}`. Un objeto `tls` vacío activa TLS con las opciones por defecto de Node, que verifican el certificado.
 
-Una trampa: `URL` deja la clave codificada. Con `redis://default:p%40ss@host`, `u.password` es `p%40ss`, no `p@ss`. El parser propio de ioredis sí la decodifica, pero `conexionRedis` no. Si tu Redis administrado tiene una clave con caracteres especiales y ves `WRONGPASS`, envuélvela en `decodeURIComponent`.
+Una trampa: `URL` deja el usuario y la clave codificados. Con `redis://default:p%40ss@host`, `u.password` es `p%40ss`, no `p@ss`. Si se pasara tal cual, un Redis administrado con una clave con caracteres especiales respondería `WRONGPASS`. Por eso `conexionRedis` los decodifica:
+
+```ts
+// URL deja usuario y clave codificados (p%40ss); Redis espera el texto real (p@ss).
+username: decodeURIComponent(u.username) || undefined,
+password: decodeURIComponent(u.password) || undefined,
+```
+
+Es lo mismo que hace el parser propio de ioredis cuando le pasas la URL como texto. Lo cubre `test/conexion-redis.spec.ts`, con una clave que lleva `@` y `%` codificados (`%40` y `%25`).
 
 ### Por qué Redis y no otra cosa
 - Una tabla de Postgres como cola (`SELECT … FOR UPDATE SKIP LOCKED`) evita un servicio más. A cambio, tú escribes reintentos, backoff, locks y limpieza. BullMQ 6 trae además un backend para Postgres (`pg` es dependencia opcional), pero el curso no lo usa y no lo probé.
