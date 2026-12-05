@@ -60,3 +60,74 @@
 ## Cierre
 - `npm run build` sin errores y el `curl` de `basica blanco` devuelve los dos SKU.
 - "Funciona, pero `ajustarStock` tiene un problema que en memoria no existía: dos ajustes al mismo tiempo se pueden pisar. Eso arreglamos en la próxima lección."
+
+## A fondo
+
+### La entidad describe, la migración manda
+`Producto` es un mapeo: le dice a TypeORM que la clase corresponde a la tabla `productos` y qué propiedad va con qué columna. Con `synchronize: false`, opciones como `length: 120` o `default: ''` no crean nada en la base. Quedan como documentación y como insumo si algún día usas `migration:generate`. La verdad del esquema está en la migración de la 5a.1.
+
+La opción que sí importa en cada consulta es `name: 'precio_clp'`. Con ella, TypeORM traduce `precioClp` a `precio_clp` en `find`, en `findOneBy` y en las rutas `p.precioClp` del query builder. No la traduce en SQL crudo ni en lo que devuelve `RETURNING`: por eso aparece `desdeFila` en la 5a.3.
+
+Los números llegan como `number` porque las columnas son `integer`: el driver `pg` convierte `int4` a número. Si algún día usas `bigint` o `numeric`, llegan como `string` para no perder precisión, y hay que convertirlos.
+
+### Repositorios e inyección
+`TypeOrmModule.forFeature([Producto])` registra en `ProductosModule` un provider con el token `ProductoRepository` (el nombre de la entidad más `Repository`). `@InjectRepository(Producto)` pide ese token. El repositorio usa el `DataSource` global que creó `forRootAsync`.
+
+Dos errores que vas a ver alguna vez:
+- `Nest can't resolve dependencies of the ProductosService (?)`, nombrando `ProductoRepository`: falta `forFeature([Producto])` en el módulo donde vive el service.
+- `No metadata for "Producto" was found.`: la entidad no está en `entities` de `opcionesBaseDeDatos`. Compila, pero falla en la primera consulta.
+
+### Qué SQL sale de cada método
+`porSku` con `findOneBy({ sku })` genera un `SELECT` con `WHERE "sku" = $1` y `LIMIT 1`. `stockBajo` usa `LessThanOrEqual(umbral)`, que se vuelve `"stock" <= $1`. En `filtrar`, cada clave del objeto `where` se une con `AND`, `MoreThan(0)` se vuelve `"stock" > $n` y el `order` se vuelve `ORDER BY "precio_clp" ASC, "sku" ASC`.
+
+`buscar` arma la consulta a mano con el query builder. Sigue el ejemplo `poleras negras talla m`:
+
+1. `normalizar` deja `poleras negras talla m` (minúsculas, sin tildes).
+2. `poleras` pierde la `s` y queda `polera`; como termina en `a`, se agrega la variante `polero`.
+3. `negras` da `negra` y `negro`.
+4. `talla` se salta y `m` va como talla exacta.
+
+El SQL queda más o menos así:
+
+```sql
+SELECT ... FROM "productos" "p"
+WHERE (unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color) ILIKE $1
+       OR unaccent(...) ILIKE $2)
+  AND (unaccent(...) ILIKE $3 OR unaccent(...) ILIKE $4)
+  AND p.talla = $5
+ORDER BY "p"."sku" ASC
+-- $1 = '%polera%', $2 = '%polero%', $3 = '%negra%', $4 = '%negro%', $5 = 'M'
+```
+
+TypeORM cambia cada `:p0_0` por `$1`, `$2`, etc., y manda los valores aparte. Postgres nunca los interpreta como SQL: eso es lo que evita la inyección.
+
+Ojo con un efecto de las variantes: `polero` también calza con `Poleron` (después de `unaccent`). Aquí no molesta porque el color descarta los polerones, pero muestra el límite de una búsqueda por texto. Es justo lo que mejora la búsqueda semántica del módulo 5b.
+
+### `ILIKE`, comodines y `escaparLike`
+`ILIKE` es `LIKE` sin distinguir mayúsculas. En `LIKE`, `%` significa "cualquier texto" y `_` "un carácter cualquiera". Si el usuario escribe `100%`, sin escapar buscarías "100 seguido de cualquier cosa". En Postgres el carácter de escape por defecto de `LIKE` es la barra invertida, así que `escaparLike` convierte `100%` en `100\%` y el `%` se busca literal.
+
+`unaccent()` viene de la extensión del mismo nombre, que crea la migración. Si falta, el error es `function unaccent(text) does not exist`.
+
+### `opciones()` y el orden
+`select('DISTINCT p.color', 'valor')` con `orderBy('valor')` genera un `SELECT DISTINCT ... ORDER BY valor`. `getRawMany` devuelve filas planas `{ valor }`, sin pasar por la entidad. El orden alfabético depende de la collation de la base. Con la imagen por defecto sale `azul, blanco, gris, negro`, que es lo que espera el test de la 5a.9.
+
+### El seed y el ciclo de vida
+`onApplicationBootstrap` corre cuando todos los módulos ya se inicializaron. Para entonces el `DataSource` está conectado y las migraciones aplicadas, y la app todavía no escucha en el puerto. Por eso el seed puede consultar `count()` sin miedo. (En realidad el `DataSource` ya está listo antes, porque su factory async se resuelve mientras Nest instancia los providers; `onApplicationBootstrap` deja además claro que es un paso de arranque, no de construcción.)
+
+`repo.save(arreglo)` guarda todo en una transacción. Como la clave primaria `sku` no es generada, TypeORM primero consulta qué SKUs ya existen para decidir entre `INSERT` y `UPDATE`. `repo.create(p)` convierte cada objeto plano en una instancia de `Producto`.
+
+### Por qué una `Promise` olvidada compila
+TypeScript reclama cuando usas una `Promise` donde se espera otro tipo. Pero `json(data: unknown)` acepta cualquier cosa, y un objeto literal `{ productos: ... }` no tiene un tipo esperado. Al serializar, `JSON.stringify` convierte una `Promise` en `{}`, sin error.
+
+El caso de `consultarStock` es más sutil. `return this.productos.porSku(sku)` dentro de un `try` sin `await` devuelve la promesa tal cual. Si después se rechaza, el `catch` ya terminó y no la captura. Con `return json(await ...)`, el rechazo ocurre dentro del `try`.
+
+### Errores típicos
+- `relation "productos" does not exist`: la app conectó a una base donde no corrieron las migraciones. Revisa `DATABASE_URL` y la tabla `migrations`.
+- Un endpoint responde `{}` o `"productos": {}`: falta un `await`.
+- `npm test` en rojo con errores dentro del service: los tests viejos crean `new ProductosService()` sin repositorio, así que `this.repo` es `undefined`. Se arregla en la 5a.9.
+
+### Para leer más
+- https://docs.nestjs.com/techniques/database
+- https://docs.nestjs.com/fundamentals/lifecycle-events
+- https://www.postgresql.org/docs/16/functions-matching.html
+- https://www.postgresql.org/docs/16/unaccent.html

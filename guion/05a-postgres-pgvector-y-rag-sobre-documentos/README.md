@@ -49,3 +49,22 @@ flowchart LR
 - `src/common/common.module.ts`: `AccesoService` pasa a ser global.
 - `docs/politicas/`: cinco políticas ficticias de la tienda.
 - `test/setup.ts`, `test/helpers.ts`, `test/documentos.spec.ts`.
+
+## Conceptos del módulo
+
+Prerrequisitos: el módulo 4 (tool calling con el AI SDK y el servidor MCP), SQL básico (`SELECT`, `UPDATE`, `JOIN`, claves foráneas) y haber usado Docker Compose alguna vez.
+
+- **Postgres con pgvector en Docker (5a.1):** la imagen `pgvector/pgvector:pg16` trae la extensión; el volumen `datos` guarda la base y `init-db.sql` crea `tienda_test` solo la primera vez.
+- **Migraciones en vez de `synchronize` (5a.1, 5a.6):** el esquema es SQL explícito y versionado en la tabla `migrations`; la app aplica las pendientes al arrancar y la CLI revierte desde `dist/`.
+- **Entidades y repositorios de TypeORM (5a.2):** la entidad mapea propiedades a columnas (`precioClp` a `precio_clp`); `forFeature` e `@InjectRepository` entregan el repositorio al service.
+- **Consultas parametrizadas (5a.2, 5a.7):** el texto del usuario y los vectores viajan como `$1`, `$2`, nunca pegados en el SQL.
+- **Seeds en `onApplicationBootstrap` (5a.2, 5a.6):** cargan el catálogo y las políticas solo si las tablas están vacías.
+- **UPDATE condicional atómico (5a.3, 5a.9):** la suma y la validación van en la misma sentencia; Read Committed reevalúa el `WHERE` y el `CHECK (stock >= 0)` es la última red.
+- **Embedding y distancia coseno (5a.4, 5a.7):** un texto se vuelve un vector de 768 números; la distancia coseno (`<=>`) va de 0 (misma dirección) a 2 (opuestos) y no depende del largo.
+- **`EmbeddingsService` y su proveedor (5a.4):** `embed` y `embedMany` con `dimensions: 768`, detrás del token `EMBEDDING_MODEL`, independiente del modelo de chat.
+- **Fragmentación con encabezado (5a.5):** una sección `##` es un fragmento que empieza con "Título — Sección"; el tamaño se elige midiendo con preguntas reales.
+- **Indexar en una transacción (5a.6):** los embeddings se piden afuera; dentro, `upsert` del documento y reemplazo de sus fragmentos, todo o nada.
+- **Índice HNSW (5a.6, 5a.7):** grafo en capas para búsqueda aproximada; `m` y `ef_construction` al construir, `hnsw.ef_search` al consultar.
+- **Umbral de distancia (5a.7):** descarta fragmentos lejanos; depende del modelo de embeddings y hay que calibrarlo.
+- **RAG como herramienta (5a.8):** `buscar_politicas` entrega fragmentos con su `fuente`; el modelo decide cuándo buscar, reformula y cita. Sus límites: si la búsqueda falla, el modelo no sabe.
+- **Tests con base real y modelos falsos (5a.9):** `setup.ts`, `crearApp` con `TRUNCATE` y resiembra, `fileParallelism: false` y mocks deterministas.
