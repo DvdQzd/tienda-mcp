@@ -6,6 +6,9 @@ import type { Env } from './config/env';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Con Ctrl+C o SIGTERM, cierra en orden: los workers terminan sus jobs en curso
+  // y después se cierran Redis y Postgres. Sin esto, el proceso muere de golpe.
+  app.enableShutdownHooks();
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   mcp.setHttpAdapter(app.getHttpAdapter());
