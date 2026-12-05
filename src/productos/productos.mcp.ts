@@ -1,6 +1,7 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Ctx, Payload } from '@nestjs/microservices';
 import { McpContext, McpController, Tool, ToolRoles } from '@rekog/mcp-nest';
+import { z } from 'zod';
 import { ROL_EQUIPO } from '../mcp/mcp-acceso.guard';
 import { DEFINICIONES } from './productos.herramientas';
 import { ProductosVectorizacion } from './productos-vectorizacion.service';
@@ -72,22 +73,42 @@ export class ProductosMcp {
   @Tool({
     name: 'ajustar_stock',
     description: DEFINICIONES.ajustar_stock.descripcion,
-    parameters: DEFINICIONES.ajustar_stock.schema,
+    // MCP no trae un id de llamada que se mantenga si el cliente reintenta (el id de JSON-RPC
+    // cambia): la llave de idempotencia la manda el cliente, si quiere.
+    parameters: DEFINICIONES.ajustar_stock.schema.extend({
+      claveIdempotencia: z
+        .string()
+        .trim()
+        .min(8)
+        .max(100)
+        .optional()
+        .describe(
+          'Opcional. Un id único para este ajuste, por ejemplo un UUID. Si repites la llamada ' +
+            'porque no llegó la respuesta, manda la misma clave: el ajuste no se aplica dos veces.',
+        ),
+    }),
     // destructiveHint le avisa al cliente (Claude) que pida confirmación antes de llamarla.
+    // idempotentHint sigue en false: sin clave, repetir la llamada vuelve a ajustar.
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
   })
   @ToolRoles([ROL_EQUIPO])
   async ajustarStock(
-    @Payload() { sku, cantidad, motivo }: { sku: string; cantidad: number; motivo: string },
+    @Payload()
+    { sku, cantidad, motivo, claveIdempotencia }: { sku: string; cantidad: number; motivo: string; claveIdempotencia?: string },
     @Ctx() ctx: McpContext,
   ) {
     // Quién lo pidió sale del token (el usuario de GitHub), no de lo que escriba el modelo,
     // y queda en el registro de ajustes_stock junto al motivo.
     const usuario = ctx.getUser<{ username?: string }>()?.username ?? 'desconocido';
+    // Con el usuario como prefijo, la clave de una persona no choca con la de otra
+    // ni con los toolCallId del asistente.
+    const referencia = claveIdempotencia ? `mcp:${usuario.toLowerCase()}:${claveIdempotencia}` : undefined;
     try {
-      return json(await this.productos.ajustarStock(sku, cantidad, `${motivo} (por ${usuario}, vía MCP)`));
+      return json(
+        await this.productos.ajustarStock(sku, cantidad, `${motivo} (por ${usuario}, vía MCP)`, referencia),
+      );
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException || error instanceof ConflictException) {
         return { content: [{ type: 'text' as const, text: error.message }], isError: true };
       }
       throw error;

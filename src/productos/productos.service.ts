@@ -104,8 +104,8 @@ export class ProductosService {
 
   // Un solo UPDATE atómico: si dos personas ajustan a la vez, ninguna pisa a la otra,
   // y la condición impide dejar el stock negativo (la tabla además tiene un CHECK).
-  // Con referencia (el id de la llamada a la herramienta), el ajuste es idempotente:
-  // repetir la misma llamada no vuelve a sumar. Cada ajuste queda en ajustes_stock.
+  // Con referencia (el id de la llamada a la herramienta, o la clave que manda el cliente MCP),
+  // el ajuste es idempotente: repetir la misma llamada no vuelve a sumar. Cada ajuste queda en ajustes_stock.
   async ajustarStock(sku: string, cantidad: number, motivo: string, referencia?: string): Promise<Producto> {
     return this.repo.manager.transaction(async (tx) => {
       const registrado = await tx.query(
@@ -114,6 +114,11 @@ export class ProductosService {
         [referencia ?? null, sku.toUpperCase(), cantidad, motivo],
       );
       if (registrado.length === 0) {
+        // La misma referencia con otro SKU o cantidad no es un reintento: es una clave repetida.
+        const [previo] = await tx.query(`SELECT sku, cantidad FROM ajustes_stock WHERE referencia = $1`, [referencia]);
+        if (previo.sku !== sku.toUpperCase() || previo.cantidad !== cantidad) {
+          throw new ConflictException(`La referencia ${referencia} ya se usó para otro ajuste (${previo.sku}, ${previo.cantidad})`);
+        }
         this.logger.warn(`Ajuste ${referencia} ya aplicado: no se repite`);
         return this.porSku(sku);
       }

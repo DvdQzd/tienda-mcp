@@ -174,7 +174,7 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `productos_stock_bajo` | Productos con stock ≤ `umbral` (por defecto 5) |
 | `recomendar_productos` | Recomienda productos por necesidad ("algo abrigado para el sur"), con filtros de talla, precio y stock |
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
-| `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo` |
+| `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo`. Con `claveIdempotencia` (opcional), repetir la llamada no ajusta dos veces |
 
 Las de lectura están marcadas con `readOnlyHint: true`; `ajustar_stock`, con `destructiveHint: true` para que el cliente pida confirmación.
 
