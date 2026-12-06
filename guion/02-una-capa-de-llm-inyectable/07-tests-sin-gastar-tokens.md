@@ -42,13 +42,13 @@ async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> 
 }
 ```
 
-   Recorrer los casos: `preguntar` responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 y, en streaming, un error antes del primer texto también da 502. Los dos últimos usan un `MockLanguageModelV4` que lanza un `APICallError` con `statusCode: 401`. Dos más: un modelo que lanza `new DOMException('The operation timed out.', 'TimeoutError')` da 504 con «tardó demasiado», y `stock-bajo` con `umbral=abc` o `-1` da 400. Con `umbral=` vacío responde lo mismo que sin umbral.
+   Recorrer los casos: `preguntar` responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 y, en streaming, un error antes del primer texto también da 502. Los dos últimos usan un `MockLanguageModelV4` que lanza un `APICallError` con `statusCode: 401`. Dos más: un modelo que lanza `new DOMException('The operation timed out.', 'TimeoutError')` da 504 con «tardó demasiado», y `stock-bajo` con `umbral=abc` o `-1` da 400. Con `umbral=` vacío responde lo mismo que sin umbral. Y el bloque «Errores del proveedor en streaming»: con un `APICallError` 429 y uno 504, `/preguntar` y `/stream` dan el mismo código y mensaje, tanto si el error llega antes del primer texto como a la mitad (ahí, como última línea `[error 429] ...` de un 200).
 6. `test/env.spec.ts` (4 tests): de paso, dejamos testeada la validación del `.env` del módulo 1 (`validarEnv`).
 7. Terminal: `npm test`.
 
 ## Decir sí o sí
 - Se levanta la app completa y se reemplaza solo `LLM_MODEL` con `overrideProvider`. Por eso valió la pena el token de inyección de la 2.2.
-- Los errores del proveedor se simulan con un mock que lanza `APICallError`: probamos el 502 sin red y sin key.
+- Los errores del proveedor se simulan con un mock que lanza `APICallError`: probamos el 502, el 429 y el 504 sin red y sin key, también a mitad del stream.
 - `doGenerateCalls` guarda lo que le llegó al modelo: así se testea lo que le mandamos, no solo lo que responde.
 - SWC es necesario porque Nest depende de la metadata de los decoradores para inyectar dependencias. `unplugin-swc` compila los tests con SWC, que genera esa metadata, en vez del compilador por defecto de Vite. Es la receta que da la documentación de Nest para Vitest.
 - Estos tests son rápidos, gratis y siempre dan lo mismo: se pueden correr en cada cambio.
@@ -102,8 +102,9 @@ El servidor MCP no se monta en los tests. En `main.ts`, `/mcp` se conecta con `a
 - **Key inválida.** `keyInvalida()` crea un `APICallError` con `statusCode: 401` e `isRetryable: false`. El SDK no reintenta y el test termina al tiro.
 - **Timeout.** El mock lanza `new DOMException('The operation timed out.', 'TimeoutError')`. Es la misma clase y el mismo `name` que produce `AbortSignal.timeout`, sin esperar 30 segundos.
 - **Error en streaming.** Si `doStream` lanza, `streamText` lo convierte en una parte `error`, el loop la relanza y el filtro responde 502.
+- **Error a mitad del stream.** `fallaAMitad(error)` arma un `MockLanguageModelV4` cuyo `doStream` devuelve un `simulateReadableStream` con un `text-delta` (`Hola, `) y después una parte `{ type: 'error', error }`. El test espera un 200 que empieza con `Hola, ` y termina con la línea `[error 429] ...` o `[error 504] ...`.
 
-Ojo si agregas un test de 429: un `APICallError` con `statusCode: 429` es reintentable por defecto. El SDK esperaría 2 y 4 segundos, y el test chocaría con el timeout por defecto de Vitest (5000 ms). Como `maxRetries` está fijo en `LlmService`, crea el error con `isRetryable: false`, o lanza directamente un `RetryError` con el 429 como último error.
+Ojo con los 429 y 504: un `APICallError` con esos códigos es reintentable por defecto. El SDK esperaría 2 y 4 segundos, y el test chocaría con el timeout por defecto de Vitest (5000 ms). Como `maxRetries` está fijo en `LlmService`, `errorDelProveedor` crea el error con `responseHeaders: { 'retry-after-ms': '0' }`: el SDK respeta ese header y reintenta sin esperar. Así se prueba el camino real, con los 3 intentos y el `RetryError` al final.
 
 ### afterEach(() => app?.close())
 Cada test crea su propia app. `close()` la cierra y corre los hooks de apagado. Sin eso, Vitest puede terminar con recursos abiertos o con apps de un test que interfieren con el siguiente. El `?.` cubre el caso en que `crearApp` falló y `app` quedó sin asignar.
