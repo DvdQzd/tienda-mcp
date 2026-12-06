@@ -1,12 +1,13 @@
 import { Controller, ForbiddenException, Get, Headers, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { AccesoService } from '../common/acceso.service';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { vacioEsNoEnviado, ZodValidationPipe } from '../common/zod-validation.pipe';
 import { TrazasService } from './trazas.service';
 
-const resumenSchema = z.object({ dias: z.coerce.number().int().min(1).max(90).default(7) });
+// "?dias=" o "?limite=" vacíos = no enviados: usan el valor por defecto.
+const resumenSchema = z.object({ dias: vacioEsNoEnviado(z.coerce.number().int().min(1).max(90).default(7)) });
 const llamadasSchema = z.object({
-  limite: z.coerce.number().int().min(1).max(500).default(50),
+  limite: vacioEsNoEnviado(z.coerce.number().int().min(1).max(500).default(50)),
   resultado: z.enum(['ok', 'error', 'cortada', 'esperando_aprobacion', 'formato_invalido']).optional(),
   requestId: z.string().max(64).optional(),
 });
