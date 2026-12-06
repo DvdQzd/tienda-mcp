@@ -104,9 +104,9 @@ El problema aparece al combinarlo con `ON CONFLICT DO NOTHING`. Según la docume
 `updateEntity(false)` apaga ese `RETURNING` y la copia. No necesitamos nada de vuelta: el conteo antes y después basta para el log.
 
 ### Por qué la búsqueda por palabras devuelve `[]`
-`ProductosService.buscar()` arma un `WHERE` con un `ILIKE` por palabra sobre `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color)`. Las tallas se tratan aparte, como palabra exacta. Cada palabra tiene que aparecer en algún campo, y todas tienen que cumplirse (`AND`).
+`ProductosService.buscar()` arma un `WHERE` con un `ILIKE` por palabra sobre `unaccent(' ' || p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color || ' ')`. Las tallas se tratan aparte, como palabra exacta. Cada palabra tiene que aparecer completa en algún campo, y todas tienen que cumplirse (`AND`).
 
-Con "algo abrigado para el invierno", la palabra "abrigado" no aparece en ningún nombre ni color. La descripción ni siquiera está entre los campos buscados. Aunque la agregaras, `ILIKE '%abrigado%'` no calza con "abriga", y menos con "ideal para el frío".
+Con "algo abrigado para el invierno", la palabra "abrigado" no aparece en ningún nombre ni color. La descripción ni siquiera está entre los campos buscados. Aunque la agregaras, `ILIKE '% abrigado %'` no calza con "abriga", y menos con "ideal para el frío".
 
 Alternativas reales, y por qué no resuelven esto:
 
