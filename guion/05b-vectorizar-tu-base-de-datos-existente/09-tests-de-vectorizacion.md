@@ -15,7 +15,7 @@
    - `test/setup.ts`: `process.env.VECTORIZAR_AL_ARRANCAR = 'false'`. Los tests vectorizan cuando lo necesitan; un backfill en segundo plano compitiendo con el test lo haría impredecible.
    - `test/helpers.ts`: `crearApp({ vectorizarProductos: true })` corre `backfill()` después del seed.
    - `test/herramientas.spec.ts`: `recomendar_productos` entra en la lista de herramientas de lectura.
-   - `test/buscar.spec.ts`: el catálogo creció de 7 a 59, así que las aserciones pasan de "exactamente estos SKU" a "contiene estos SKU y todos cumplen el filtro", y el enum de colores ahora tiene 7.
+   - `test/buscar.spec.ts`: el catálogo creció de 7 a 59, así que las aserciones pasan de "exactamente estos SKU" a "contiene estos SKU y todos cumplen el filtro", y el enum de colores ahora tiene 7. El test de "polera" contra "polerón" compara con `filtrar({ categoria })`: misma categoría y mismo total.
 2. `test/vectorizacion.spec.ts`. Primero el espía: `embeddingsEspia()` es el mismo mock (`bolsa-de-palabras-v2`), pero cuenta llamadas (`doEmbedCalls`) y puede fallar en la llamada N (`fallarEnLlamada`).
 3. Recorrer los 12 tests, por bloque:
    - **Qué se vectoriza** (1): el texto deja fuera precio, stock y talla.

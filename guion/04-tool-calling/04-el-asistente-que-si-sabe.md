@@ -42,6 +42,7 @@
    Se espera `"respuesta": "[mock] Consulté: buscar_productos (7 resultados)…"` y `"pasos": [{ "herramienta": "buscar_productos", "entrada": {}, "ok": true }]`. En la terminal del servidor: `tool buscar_productos ok`.
 5. Antes del modelo real, un detalle de la búsqueda. Un modelo escribe como habla: va a buscar "polerones grises", y `buscar()` comparaba cada palabra tal cual, así que en plural no encontraba nada. En `productos.service.ts`, `buscar()` ahora:
    - pasa cada palabra a singular con `variantesDeBusqueda()` ("polerones" → poleron, "grises" → gris) y agrega la otra terminación ("negra" también busca "negro");
+   - compara cada variante contra palabras completas, no como pedazo de texto: "polera" no calza con "poleron";
    - trata `s`, `m`, `l` y `xl` como talla exacta (`TALLAS`), e ignora la palabra "talla".
    ```bash
    curl 'localhost:3000/productos?q=polerones%20grises%20talla%20l'   # solo PLN-GRI-L
@@ -55,6 +56,7 @@
 - El mock siempre llama a la primera herramienta y no redacta nada: sirve para ver el flujo, no para juzgar respuestas.
 - Mira el `uso`: son al menos dos llamadas al modelo, y se cobran las dos.
 - Las herramientas las usa un modelo, que no escribe como un formulario: plurales, femenino, "talla l". Una búsqueda simple y predecible que entienda eso evita respuestas de "no tenemos" cuando sí hay. Las tallas van como palabra exacta: si no, la "l" encontraría cualquier nombre con l.
+- Se compara por palabra completa. Si no, "poleras" traería también los polerones.
 
 ## Cierre
 - El `curl` con el modelo real responde con stock y precio que coinciden con `GET /productos?q=gris`.
@@ -96,18 +98,29 @@ Nada de eso decide algo. Sirve para ver el flujo y los logs sin API key, nunca p
 ### La búsqueda tolerante: cómo funciona y sus límites
 `buscar()` normaliza (minúsculas y sin tildes), separa en palabras, descarta "talla" y exige que **todas** las palabras calcen. Para cada palabra:
 - Si es `s`, `m`, `l` o `xl`, compara exacto contra `p.talla`. Si no, la "l" calzaría con cualquier campo que tenga una ele.
-- Si no, `variantesDeBusqueda()` quita el plural y agrega la otra terminación, y basta que una variante aparezca dentro de los campos (`sku`, `nombre`, `categoria`, `color`).
+- Si no, `variantesDeBusqueda()` arma las variantes: la palabra tal cual, sin la "s" final y sin el "es" final. A cada una que termine en `a` u `o` le agrega la otra terminación. Basta que una variante sea una de las palabras de los campos (`sku`, `nombre`, `categoria`, `color`), separados por espacios.
+
+```ts
+const campos = new Set(normalizar([p.sku, p.nombre, p.categoria, p.color].join(' ')).split(/\s+/));
+// ...
+variantesDeBusqueda(palabra).some((v) => campos.has(v))
+```
 
 Probé las funciones con los 7 productos:
 
 | Texto | Variantes de la primera palabra | Resultado |
 | --- | --- | --- |
-| "polerones grises talla l" | poleron | `PLN-GRI-L` |
+| "polerones grises talla l" | polerones, polerone, poleron | `PLN-GRI-L` |
 | "negra" | negra, negro | `POL-NEG-M`, `POL-NEG-L` |
 | "canguro l" | canguro, cangura | `PLN-GRI-L` |
-| "poleras" | polera, polero | los 7 productos |
+| "poleras" | poleras, polera, polero | las 4 poleras |
+| "polerón" | poleron | los 3 polerones |
 
-La última fila muestra un límite real: "polero" es parte de "poleron", así que "poleras" sola también trae polerones. Con un color o una talla al lado se corrige sola ("poleras negras talla m" da solo `POL-NEG-M`). Es el precio de una búsqueda por substrings. La búsqueda semántica con embeddings llega en el módulo 5.
+Variantes como "polerone" o "polero" no existen, pero no molestan: no son ninguna palabra del catálogo, así que no calzan con nada.
+
+¿Por qué palabras completas y no pedazos? Con `campos.includes(v)`, la variante "polero" calzaba dentro de "poleron", y "poleras" traía los 7 productos. Comparar por prefijo tampoco sirve: "polero" es el comienzo de "poleron". Comparar la palabra entera es la regla más simple que separa poleras de polerones.
+
+El costo: un pedazo de palabra ya no encuentra nada. "canguro" encuentra el Polerón canguro, pero "cang" no, y "POL-NEG-M" encuentra su producto, pero "POL" no. Para un modelo, que escribe palabras enteras, es un buen trato. Lo que esta búsqueda sigue sin entender son los sinónimos ("abrigado", "hoodie"): eso lo resuelve la búsqueda semántica con embeddings del módulo 5.
 
 ¿Por qué no dejar que el modelo "corrija" el texto antes de buscar? Porque igual lo hará distinto cada vez. Una búsqueda simple y predecible del lado del código es más fácil de probar (`test/buscar.spec.ts`) que un prompt.
 

@@ -17,7 +17,7 @@
 4. En `productos.module.ts`: `imports: [TypeOrmModule.forFeature([Producto])]`, y `ProductosSeed` en `providers` y en `exports`.
 5. Reescribe `productos.service.ts` con `@InjectRepository(Producto)`:
    - `export type { Producto } from './producto.entity'`, para no romper los imports existentes.
-   - `buscar`: query builder ordenado por `sku` (`orderBy('p.sku')`, el mismo orden que tenía el arreglo en memoria) con un `andWhere` por palabra. Las mismas reglas de la 4.4, ahora en SQL: una talla exacta va como `p.talla = :t0`; cualquier otra palabra, como `unaccent(...) ILIKE :p0_0 OR ... ILIKE :p0_1` con sus variantes (singular, masculino o femenino). `escaparLike()` hace que un `%` o `_` escrito por el usuario se busque literal, no como comodín.
+   - `buscar`: query builder ordenado por `sku` (`orderBy('p.sku')`, el mismo orden que tenía el arreglo en memoria) con un `andWhere` por palabra. Las mismas reglas de la 4.4, ahora en SQL: una talla exacta va como `p.talla = :t0`; cualquier otra palabra, como `unaccent(...) ILIKE :p0_0 OR ... ILIKE :p0_1` con sus variantes (singular, masculino o femenino), rodeadas de espacios para que calce solo la palabra completa. `escaparLike()` hace que un `%` o `_` escrito por el usuario se busque literal, no como comodín.
    - `porSku` con `findOneBy`, `stockBajo` con `LessThanOrEqual`, `filtrar` con `FindOptionsWhere`, `MoreThan(0)` y `order: { precioClp: 'ASC', sku: 'ASC' }`: sin el `sku` de desempate, dos productos con el mismo precio pueden salir en cualquier orden, y el test de la 5a.9 fallaría a veces.
    - `opciones()` con `SELECT DISTINCT` ordenado (ahora es `async`).
    - `ajustarStock` queda ingenuo a propósito (esta versión no está en la rama; se reemplaza en la 5a.3):
@@ -83,25 +83,28 @@ Dos errores que vas a ver alguna vez:
 `buscar` arma la consulta a mano con el query builder. Sigue el ejemplo `poleras negras talla m`:
 
 1. `normalizar` deja `poleras negras talla m` (minúsculas, sin tildes).
-2. `poleras` pierde la `s` y queda `polera`; como termina en `a`, se agrega la variante `polero`.
-3. `negras` da `negra` y `negro`.
+2. `poleras` da `poleras` y, sin la `s`, `polera`; como `polera` termina en `a`, se agrega la variante `polero`.
+3. `negras` da `negras`, `negra` y `negro`.
 4. `talla` se salta y `m` va como talla exacta.
 
 El SQL queda más o menos así:
 
 ```sql
 SELECT ... FROM "productos" "p"
-WHERE (unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color) ILIKE $1
-       OR unaccent(...) ILIKE $2)
-  AND (unaccent(...) ILIKE $3 OR unaccent(...) ILIKE $4)
-  AND p.talla = $5
+WHERE (unaccent(' ' || p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color || ' ') ILIKE $1
+       OR unaccent(...) ILIKE $2 OR unaccent(...) ILIKE $3)
+  AND (unaccent(...) ILIKE $4 OR unaccent(...) ILIKE $5 OR unaccent(...) ILIKE $6)
+  AND p.talla = $7
 ORDER BY "p"."sku" ASC
--- $1 = '%polera%', $2 = '%polero%', $3 = '%negra%', $4 = '%negro%', $5 = 'M'
+-- $1 = '% poleras %', $2 = '% polera %', $3 = '% polero %',
+-- $4 = '% negras %', $5 = '% negra %', $6 = '% negro %', $7 = 'M'
 ```
 
 TypeORM cambia cada `:p0_0` por `$1`, `$2`, etc., y manda los valores aparte. Postgres nunca los interpreta como SQL: eso es lo que evita la inyección.
 
-Ojo con un efecto de las variantes: `polero` también calza con `Poleron` (después de `unaccent`). Aquí no molesta porque el color descarta los polerones, pero muestra el límite de una búsqueda por texto. Es justo lo que mejora la búsqueda semántica del módulo 5b.
+Fíjate en los espacios. Los campos van rodeados de un espacio, y cada patrón es `'% polera %'`, con un espacio a cada lado de la palabra. Así calza solo la palabra completa, igual que el `Set` de palabras de la 4.4. Sin esos espacios, `'%polero%'` calzaría dentro de `Poleron` (después de `unaccent`), y "poleras" traería también los polerones. Es la misma regla de la 4.4, dicha en SQL.
+
+El límite que queda es el de toda búsqueda por palabras: no entiende sinónimos. Eso lo mejora la búsqueda semántica del módulo 5b.
 
 ### `ILIKE`, comodines y `escaparLike`
 `ILIKE` es `LIKE` sin distinguir mayúsculas. En `LIKE`, `%` significa "cualquier texto" y `_` "un carácter cualquiera". Si el usuario escribe `100%`, sin escapar buscarías "100 seguido de cualquier cosa". En Postgres el carácter de escape por defecto de `LIKE` es la barra invertida, así que `escaparLike` convierte `100%` en `100\%` y el `%` se busca literal.

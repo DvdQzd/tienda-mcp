@@ -24,7 +24,7 @@
    - `process.env.STAFF_API_KEY` se fija **antes** de importar `AppModule`, porque `ConfigModule` lee el entorno al importarse.
    - Cada test crea su app, y cada app tiene su copia del stock (lo que hicimos en 4.7): por eso el test de la resta imposible ve 3 y no 13.
 5. En `test/env.spec.ts`, el test nuevo: una `STAFF_API_KEY` de menos de 16 caracteres no deja arrancar.
-6. En `test/buscar.spec.ts`, el test de la búsqueda de 4.4: "polerones grises" encuentra los dos grises, "poleras negras talla m" incluye `POL-NEG-M` y "canguro l" devuelve solo `PLN-GRI-L`.
+6. En `test/buscar.spec.ts`, el test de la búsqueda de 4.4: "polerones grises" encuentra los dos grises, "poleras negras talla m" incluye `POL-NEG-M` y "canguro l" devuelve solo `PLN-GRI-L`. Otro test revisa que "polera" y "poleras" traen solo las 4 poleras, y "polerón", "polerones" y "poleron" solo los 3 polerones.
 7. Correr todo:
    ```bash
    npm test
