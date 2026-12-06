@@ -56,6 +56,7 @@ El cliente no espera al modelo: recibe un id al tiro y consulta el estado, que e
 - Queue, Worker y `@nestjs/bullmq` (6.2, 6.3, 6.4): `registerQueue` crea los productores que se inyectan con `@InjectQueue`. `@Processor` más `WorkerHost` crea un worker por proceso, con su `concurrency`.
 - Apagado ordenado (6.2): `app.enableShutdownHooks()` en `main.ts` hace que Ctrl+C o `SIGTERM` cierren primero los workers, esperando sus jobs, y después Redis y Postgres.
 - Conexión a Redis (6.2): `maxRetriesPerRequest: null` para que los workers esperen a Redis en vez de fallar, `rediss://` para TLS, la db en la ruta de la URL, y usuario y clave decodificados con `decodeURIComponent`.
+- `usarCola` (6.2): con Redis caído, encolar espera. El tope de 2 s responde 503 en vez de dejar el request colgado.
 - Reintentos con backoff (6.3): `attempts: 5` y `backoff` exponencial de 2 s esperan 2, 4, 8 y 16 s entre intentos.
 - Deduplicación (6.3): `deduplication` con `keepLastIfActive` deja como mucho un job activo y uno esperando por producto.
 - Escritura optimista (6.3): el `UPDATE` exige que el texto siga igual; si cambió, el vector viejo se descarta.

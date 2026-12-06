@@ -18,8 +18,8 @@
 2. `llm.service.ts`, interfaz `Conversacion`: agregar `timeoutMs?` (por defecto `60_000`), `abortSignal?` y `alTerminarPaso?: (pasos) => void | Promise<void>`. En `conversar()`, el cálculo de `pasos` se mueve a `onStepEnd`: por cada `tool-result` o `tool-error` se agrega un paso, y al final de cada paso se llama `await alTerminarPaso?.([...pasos])`. Pasar `timeout: timeoutMs` y `abortSignal` a `generateText`.
 3. Crear `src/tareas/tareas.service.ts`:
    - `DatosTarea { pregunta; equipo }` y, por ahora, `type ResultadoTarea = RespuestaConHerramientas`.
-   - `crear(datos)`: `this.cola.add('conversar', datos, { jobId: randomUUID(), attempts: 1, removeOnComplete: { age: 24 * 3600 }, removeOnFail: { age: 24 * 3600 } })` y devuelve `job.id`. El `jobId` aleatorio importa: BullMQ numera los jobs 1, 2, 3…, y con eso cualquiera podría leer las tareas de otros probando números.
-   - `estado(id)`: `getJob(id)` (si no existe, `NotFoundException` "o ya expiró"), `job.getState()`, los `pasos` desde `job.progress`, `resultado` si está `completed` y `error` (`failedReason`) si está `failed`.
+   - `crear(datos)`: `this.cola.add('conversar', datos, { jobId: randomUUID(), attempts: 1, removeOnComplete: { age: 24 * 3600 }, removeOnFail: { age: 24 * 3600 } })` dentro de `usarCola` (6.2), y devuelve `job.id`. El `jobId` aleatorio importa: BullMQ numera los jobs 1, 2, 3…, y con eso cualquiera podría leer las tareas de otros probando números.
+   - `estado(id)`, también con `usarCola` en cada lectura: `getJob(id)` (si no existe, `NotFoundException` "o ya expiró"), `job.getState()`, los `pasos` desde `job.progress`, `resultado` si está `completed` y `error` (`failedReason`) si está `failed`.
 4. Crear `src/tareas/procesador-tareas.ts`: `@Processor(COLA_TAREAS, { concurrency: 2, maxStalledCount: 0 })` (el `maxStalledCount` lo explicamos en la 6.5). `process(job)` llama a `llm.conversar()` con las instrucciones y herramientas según `job.data.equipo` (`puedeEscribir: equipo`, más `buscar_politicas`), `maxPasos: 10`, `timeoutMs: 120_000` y `alTerminarPaso: (pasos) => job.updateProgress({ pasos })`. Devuelve el resultado.
 5. Crear `src/tareas/tareas.controller.ts`: `@Controller('asistente/tareas')` con `@UseFilters(LlmErrorFilter)`.
    - `@Post()` con `@HttpCode(202)`, body validado con Zod (`pregunta` de hasta 4000 caracteres) y `x-staff-key` → `{ id, estado: 'waiting' }`.
@@ -94,6 +94,7 @@ El worker no tiene request ni headers: solo el job. El permiso se calcula en la 
 - La tarea queda `failed` con `job stalled more than allowable limit`: el proceso murió sin cierre ordenado con la tarea a medias (un `kill -9`, o falta el `enableShutdownHooks()` de la 6.2). Es el `maxStalledCount: 0` de la 6.5.
 - `failed` con un error de timeout: la conversación pasó los 2 minutos. Mira `pasos` para ver dónde se fue el tiempo.
 - `404` con un id que funcionaba ayer: la tarea expiró y se limpió.
+- `503` con `Redis no responde` en el `POST` o el `GET`: Redis está caído. Sin `usarCola`, el request quedaría colgado hasta que vuelva (6.2).
 
 ### Para leer más
 - https://www.rfc-editor.org/rfc/rfc9110#name-202-accepted

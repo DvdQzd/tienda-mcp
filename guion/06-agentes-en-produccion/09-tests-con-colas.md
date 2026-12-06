@@ -12,7 +12,7 @@
 ## En pantalla
 1. `test/setup.ts`: además de `REDIS_URL` (de la 6.2), `PRESUPUESTO_TOKENS_DIARIO = '1000000'`, para que el control de presupuesto también corra en los tests.
 2. `test/helpers.ts`, en `crearApp()`:
-   - Antes de levantar la app, `flushdb()` con `ioredis` sobre la db de tests.
+   - Antes de levantar la app, `flushdb()` con `ioredis` sobre la db de tests, con `maxRetriesPerRequest: 0`. Si Redis no está, el test falla al tiro con `Redis no responde en redis://localhost:6379/1 (¿docker compose up -d?)`.
    - El `TRUNCATE` suma `conversaciones`, `mensajes` y `uso_diario`.
 3. `test/produccion.spec.ts`, con 9 tests en cuatro bloques:
    - **Memoria (2):** la segunda pregunta llega al modelo con la conversación anterior y con el resultado viejo compactado (está `omitido para ahorrar tokens` y no está `PLN-GRI-XL`). Una conversación que no existe responde 404.
@@ -20,7 +20,8 @@
    - **Tareas (3):** el 202 y el resultado después, con `esperarTarea()` sobre `vi.waitFor` (máximo 5 s, revisando cada 50 ms). El permiso se decide al encolar: sin clave el modelo no recibe `ajustar_stock` y con clave sí. Si el modelo falla, la tarea queda `failed` con el motivo.
    - **Vectorización por cola (2):** tres ediciones seguidas terminan con el vector del último texto. Si el proveedor falla una vez, el reintento a los 2 s termina vectorizando.
 4. En `asistente.spec.ts`, el test de validación suma `GET /asistente/tareas/123` → 404 (los ids son uuid).
-5. Correr la suite:
+5. Crear `test/redis-caido.spec.ts`, con la app apuntando a `redis://localhost:6399`, donde no hay Redis. Dos tests: `POST /asistente/tareas` responde 503 en menos de 4 s, y un `PATCH` de producto responde 200 y el listener deja su warning en vez de quedar esperando.
+6. Correr la suite:
    ```bash
    npm test   # → 62 tests en verde
    ```
@@ -70,6 +71,15 @@ Con un `sleep(3000)` fijo, el test siempre espera 3 s, aunque la tarea termine e
 
 El timeout del test es 15 s porque solo el backoff ya toma 2 s, y hay que sumar el arranque de la app y el backfill.
 
+### El test con Redis caído
+`redis-caido.spec.ts` cambia `REDIS_URL` dentro de `vi.hoisted`, que corre antes de los `import`. Hace falta porque `ConfigModule` lee el entorno al importar `AppModule`. Por eso es un archivo aparte: Vitest aísla cada archivo y los demás siguen con la db 1.
+
+No usa `crearApp()`, porque su `flushdb()` fallaría. La app arranca igual sin Redis: Nest no espera la conexión de las colas. Lo que prueba es `usarCola` de la 6.2: el `POST` tarda los 2 s del tope y responde 503.
+
+Dos detalles del `afterAll`:
+- Sin conexión, `worker.close()` espera a que Redis aparezca. Por eso los workers se cierran con `close(true)`, que no espera, antes de `app.close()`.
+- BullMQ imprime cada `ECONNREFUSED` con `console.error`. El test lo silencia con `vi.spyOn(console, 'error')` para no llenar la salida.
+
 ### El test de las tres ediciones
 Las tres llamadas a `actualizar()` emiten tres eventos casi juntos. Según el momento en que el worker tome el primer job, la segunda y la tercera edición se absorben o quedan guardadas en `dn:` para después. El test no depende de cuál de esos caminos ocurra. Solo exige el resultado final: el `embedding_hash` de la fila es el hash del texto final. Eso se cumple siempre, porque el último job en correr lee el texto final, y la escritura optimista descarta cualquier vector de un texto viejo.
 
@@ -77,7 +87,7 @@ Las tres llamadas a `actualizar()` emiten tres eventos casi juntos. Según el mo
 `MockLanguageModelV4` guarda cada llamada en `doGenerateCalls`. Cada entrada trae las `tools` que recibió el modelo. `nombresDeTools(modelo, 0)` lista las de la primera tarea, creada sin clave: no está `ajustar_stock`. La segunda, con `x-staff-key`, sí lo tiene. Así se prueba que `equipo` viajó bien por Redis hasta el worker, sin mirar la implementación.
 
 ### Errores típicos
-- Los tests se cuelgan y terminan por timeout del hook o del test: Redis no está arriba. Como la conexión usa `maxRetriesPerRequest: null`, el `flushdb()` espera para siempre en vez de fallar con `ECONNREFUSED`. `docker compose up -d` y vuelve a correr.
+- Casi todos los tests fallan con `Redis no responde en redis://localhost:6379/1`: Redis no está arriba. `docker compose up -d` y vuelve a correr. Con `maxRetriesPerRequest: null` en esa conexión, el `flushdb()` esperaría para siempre y los tests se colgarían hasta el timeout del hook.
 - `relation "conversaciones" does not exist`: la base `tienda_test` no tiene la migración nueva. La app la aplica al arrancar (`migrationsRun: true`); revisa que esté registrada en `opciones.ts`.
 - El test del reintento pasa a veces y a veces no: revisa que nada más esté consumiendo la db 1, por ejemplo otra corrida de tests en paralelo. Comparten las colas.
 - `esperarTarea` falla por timeout y el último error muestra la tarea en `waiting`: el worker de tareas no está registrado o la app de test no lo levantó.
