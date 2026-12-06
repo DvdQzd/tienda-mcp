@@ -9,6 +9,7 @@ vi.hoisted(() => {
 });
 
 import { AppModule } from '../src/app.module';
+import { configurarApp } from '../src/configurar-app';
 import { ProcesadorVectorizacion } from '../src/productos/procesador-vectorizacion';
 import { ProductosVectorizacion } from '../src/productos/productos-vectorizacion.service';
 import { ProcesadorTareas } from '../src/tareas/procesador-tareas';
@@ -21,6 +22,7 @@ describe('Con Redis caído', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {}); // BullMQ imprime cada ECONNREFUSED
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
+    await configurarApp(app, { shutdownHooks: false }); // la misma configuración que main.ts
     await app.init();
   });
 
