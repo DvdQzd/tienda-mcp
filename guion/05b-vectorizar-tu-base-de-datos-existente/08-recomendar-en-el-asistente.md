@@ -57,7 +57,7 @@ Las dos terminan en el mismo `this.vectorizacion.buscar(necesidad, filtros)`. Si
 3. El AI SDK valida ese input con el mismo schema de Zod. Ahí se aplica el default: `soloConStock` llega como `true` aunque el modelo no lo haya mandado.
 4. Corre `execute`, que separa `necesidad` del resto con `{ necesidad, ...filtros }`.
 5. El resultado (un arreglo de `LineaRecomendada`) vuelve al modelo como resultado de herramienta. En la versión instalada, si el resultado no es string, el AI SDK lo manda como `{ type: 'json', value }` (`createToolModelOutput`).
-6. El modelo redacta la respuesta con esos datos. El loop se corta por `stopWhen: stepCountIs(maxPasos)` en `LlmService`.
+6. El modelo redacta la respuesta con esos datos. El loop se corta por `stopWhen: isStepCount(maxPasos)` en `LlmService`.
 
 `LlmService` arma `pasos` con cada llamada (`herramienta`, `entrada`, `ok`) y registra `tool recomendar_productos ok`. Eso es lo que ves en la respuesta y en el log.
 

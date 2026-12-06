@@ -10,7 +10,7 @@
 - Abierto: `src/llm/llm.service.ts`.
 
 ## En pantalla
-1. Agregar a los imports de `'ai'`: `stepCountIs` y `type ToolSet`.
+1. Agregar a los imports de `'ai'`: `isStepCount` y `type ToolSet`.
 2. Las interfaces nuevas:
    ```ts
    export interface Conversacion {
@@ -23,15 +23,15 @@
    export interface RespuestaConHerramientas extends Respuesta { pasos: PasoHerramienta[]; }
    ```
    (El campo `completa` se agrega en 4.6.)
-3. El método `conversar()`: el mismo `generateText` de `generar()`, más `tools: herramientas` y `stopWhen: stepCountIs(maxPasos)` (`maxPasos = 5` por defecto), con `timeout: 60_000` porque ahora son varias llamadas.
+3. El método `conversar()`: el mismo `generateText` de `generar()`, más `tools: herramientas` y `stopWhen: isStepCount(maxPasos)` (`maxPasos = 5` por defecto), con `timeout: 60_000` porque ahora son varias llamadas.
 4. Armar los `pasos` recorriendo `resultado.steps`: de cada `paso.content` se toman las partes `tool-result` (ok) y `tool-error` (falló), con `toolName` e `input`. Una línea de log por herramienta: `tool consultar_stock ok`.
-5. Devolver `texto: resultado.text`, `pasos` y `uso: resumirUso(resultado.totalUsage)`.
+5. Devolver `texto: resultado.text`, `pasos` y `uso: resumirUso(resultado.usage)`.
 6. `npx tsc --noEmit` sin errores.
 
 ## Decir sí o sí
 - `generateText` hace el loop por ti: si el modelo pide una herramienta que tiene `execute`, el AI SDK la ejecuta, agrega el resultado a los mensajes y vuelve a llamar al modelo.
 - `stopWhen` decide cuándo parar. Sin él, `generateText` se detiene después del primer paso: ejecuta la herramienta, pero el modelo nunca ve el resultado.
-- El uso de tokens se toma de `totalUsage`, que suma todas las vueltas. En AI SDK 7, `usage` devuelve lo mismo (y `totalUsage` quedó marcado como deprecado); el uso de un solo paso está en `resultado.steps[i].usage`.
+- El uso de tokens se toma de `resultado.usage`, que en AI SDK 7 suma todas las vueltas. El uso de un solo paso está en `resultado.steps[i].usage`.
 - `pasos` es lo que el modelo hizo: qué herramienta, con qué entrada y si funcionó. Sirve para depurar y para mostrarlo al usuario.
 
 ## Cierre
@@ -49,19 +49,21 @@ Leí el loop en el código del AI SDK 7.0.186 (`generate-text.ts`). Simplificado
 4. Guarda el paso (`StepResult`) con todo su contenido.
 5. Decide si sigue. **No** sigue si: el modelo no pidió herramientas (respondió), alguna herramienta no tiene `execute`, hay una aprobación pendiente, el paso terminó por `length` o `content-filter`, o se cumplió alguna condición de `stopWhen`. Si no, arma los mensajes `assistant` + `tool` y vuelve al punto 1.
 
-El orden importa: la condición se revisa **después** de ejecutar las herramientas del paso. Por eso `stepCountIs(5)` significa "como máximo 5 llamadas al modelo". Si el paso 5 pide una herramienta, se ejecuta, pero su resultado nunca llega al modelo. Eso es justo lo que detecta `completa` en 4.6.
+El orden importa: la condición se revisa **después** de ejecutar las herramientas del paso. Por eso `isStepCount(5)` significa "como máximo 5 llamadas al modelo". Si el paso 5 pide una herramienta, se ejecuta, pero su resultado nunca llega al modelo. Eso es justo lo que detecta `completa` en 4.6.
 
 ### `stopWhen` y sus condiciones
 El valor por defecto es `isStepCount(1)`: un solo paso. Por eso, sin `stopWhen`, el modelo pide la herramienta, se ejecuta y ahí termina, con `text` vacío.
 
-Un detalle de versión: en AI SDK 7.0.186, `stepCountIs` es un alias deprecado de `isStepCount`. Funciona igual (el código del proyecto lo usa), pero el editor lo muestra tachado. Otras condiciones que trae la librería:
+Si ves `stepCountIs` en ejemplos viejos, es el nombre de AI SDK 6: en 7.0.186 sigue como alias deprecado de `isStepCount`.
+
+Otras condiciones que trae la librería:
 - `hasToolCall('ajustar_stock')`: para cuando el último paso llamó a esa herramienta.
 - `isLoopFinished()`: nunca para por sí sola; el loop termina solo cuando el modelo responde. Peligrosa sin otro tope.
 - Una función propia, que recibe `{ steps }` y devuelve `boolean`. Por ejemplo, un tope por presupuesto de tokens:
 
 ```ts
 stopWhen: [
-  stepCountIs(5),
+  isStepCount(5),
   ({ steps }) => steps.reduce((t, s) => t + (s.usage.inputTokens ?? 0), 0) > 20_000,
 ],
 ```
@@ -71,7 +73,7 @@ Con un arreglo, el loop para apenas **una** condición se cumple.
 ### Qué trae el resultado
 - `resultado.steps`: un `StepResult` por llamada al modelo. Cada uno tiene `content`, `finishReason`, `usage`, `toolCalls`, `toolResults` y más.
 - `resultado.text` y `resultado.finishReason`: los del **último** paso (internamente leen `finalStep`).
-- `resultado.totalUsage` (y `usage`): la suma de todos los pasos.
+- `resultado.usage`: la suma de todos los pasos. `totalUsage` da lo mismo, pero quedó deprecado. El uso del último paso está en `resultado.finalStep.usage`.
 - `resultado.stoppedBy`: por qué terminó el loop (`'model'`, `'stop-condition'`, `'tool-without-execute'` o `'approval'`). El proyecto no lo usa, pero es otra forma de saber si cortó el límite.
 
 `paso.content` es una lista de partes con `type`: `text`, `reasoning`, `tool-call`, `tool-result`, `tool-error`, entre otras. `conversar()` toma solo `tool-result` y `tool-error` porque son las que dicen cómo terminó cada llamada. Un `tool-call` solo dice qué pidió el modelo.

@@ -62,7 +62,7 @@ Cada respuesta del proveedor trae cuántos tokens consumió. El AI SDK los norma
 
 Todos pueden venir `undefined` si el proveedor no informa. Por eso `registrar()` hace `uso.inputTokens ?? 0`.
 
-En `conversar()` se registra `resultado.totalUsage`, la suma de todos los pasos. En la versión instalada (`ai` 7.0.186), `totalUsage` está marcado como deprecated y `usage` del resultado ya es la suma de todos los pasos. Hoy da lo mismo; en una próxima versión conviene cambiarlo a `usage`.
+En `conversar()` se registra `resultado.usage`, la suma de todos los pasos. En AI SDK 6 esa suma se llamaba `totalUsage` y `usage` era solo el último paso. En la versión instalada (`ai` 7.0.186), `totalUsage` todavía existe, pero está deprecado. En `transmitir()`, `onEnd` recibe el mismo `usage` total.
 
 ### El flujo: verificar, llamar, registrar
 1. `verificar()` lee el tope de `PRESUPUESTO_TOKENS_DIARIO`. Si no hay tope, no hace nada.

@@ -50,7 +50,7 @@ El modelo solo decide qué herramienta pedir; quien la ejecuta, y quien decide c
 - **Definición de herramienta (4.2):** nombre, descripción y `inputSchema` van al modelo como JSON Schema; `execute` se queda en tu servidor. `tool()` solo ayuda a TypeScript.
 - **La descripción es un prompt (4.2):** el modelo elige y arma la entrada solo con nombre, descripción y `.describe()`. Lo que JSON Schema no expresa (`.refine`, `.trim`) el modelo no lo ve.
 - **Una fuente de verdad (4.2):** `DEFINICIONES` alimenta al AI SDK y a MCP; `ProductosHerramientas` las ejecuta con `ProductosService`.
-- **El loop y `stopWhen` (4.3):** `generateText` llama al modelo, ejecuta herramientas (en paralelo) y repite hasta que el modelo responde o se cumple `stepCountIs(n)`. El valor por defecto es un solo paso.
+- **El loop y `stopWhen` (4.3):** `generateText` llama al modelo, ejecuta herramientas (en paralelo) y repite hasta que el modelo responde o se cumple `isStepCount(n)`. El valor por defecto es un solo paso.
 - **`steps`, `pasos` y uso (4.3):** cada paso guarda su `content` (`tool-call`, `tool-result`, `tool-error`); `conversar()` lo resume en `pasos`, y el uso total suma todas las vueltas.
 - **`/asistente/chat` (4.4):** instrucciones que obligan a usar las herramientas, búsqueda tolerante a plurales y tallas, y el mock que imita el loop sin API key.
 - **Errores como resultado (4.5):** si `execute` lanza, la entrada no cumple el schema o la herramienta no existe, el AI SDK le devuelve el error al modelo como `error-text` para que corrija. La respuesta HTTP sigue siendo 200.

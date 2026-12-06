@@ -53,8 +53,8 @@ La columna es `numeric(12, 6)`: guarda hasta 6 decimales, o sea, millonésimas d
 
 ### Qué tokens entran en la cuenta
 - `generar` y `extraer` usan `resultado.usage` de cada llamada; `extraer` suma los intentos (el que falló también se pagó).
-- `conversar` usa `resultado.totalUsage`, la suma de todos los pasos del loop. Cada paso vuelve a mandar al modelo la conversación completa, las instrucciones, las definiciones de herramientas y los resultados anteriores. Por eso un chat de 3 pasos gasta mucho más que 3 veces la pregunta: la entrada crece en cada paso.
-- `transmitir` usa `totalUsage` en `onEnd`. Si el stream se corta, la traza queda con 0 tokens (ver 8.2).
+- `conversar` usa `resultado.usage`, que en AI SDK 7 es la suma de todos los pasos del loop. Cada paso vuelve a mandar al modelo la conversación completa, las instrucciones, las definiciones de herramientas y los resultados anteriores. Por eso un chat de 3 pasos gasta mucho más que 3 veces la pregunta: la entrada crece en cada paso.
+- `transmitir` usa el `usage` que recibe `onEnd`, también la suma de todos los pasos. Si el stream se corta, la traza queda con 0 tokens (ver 8.2).
 
 Es una estimación. `LanguageModelUsage` del AI SDK 7 trae el desglose: `inputTokenDetails.cacheReadTokens` y `cacheWriteTokens` (prompt caching, que los proveedores cobran a otro precio) y `outputTokenDetails.reasoningTokens` (razonamiento, incluido dentro de `outputTokens`). El proyecto usa solo los totales con un precio plano, así que con caché activa el costo real puede ser menor que el calculado.
 
