@@ -2,7 +2,8 @@ import type {
   LanguageModelV4CallOptions,
   LanguageModelV4Usage,
 } from '@ai-sdk/provider';
-import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
+import { simulateReadableStream } from 'ai';
+import { MockLanguageModelV4 } from 'ai/test';
 
 // Modelo de prueba: no llama a ninguna API, responde un eco de la pregunta.
 // Sirve para seguir el curso sin API key y para los tests.
