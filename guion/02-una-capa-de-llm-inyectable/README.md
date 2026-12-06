@@ -56,7 +56,7 @@ Modificados: `src/app.module.ts` (importa `LlmModule` y `AsistenteModule`), `src
 - **Timeout y AbortSignal (2.3, 2.5, 2.6):** `timeout` crea `AbortSignal.timeout`; al vencer llega una `DOMException` `TimeoutError` (o una parte `abort` en streaming). Un `AbortController` atado a `res.on('close')` corta el `fetch` al proveedor.
 - **Pipes y validación con Zod (2.4):** `ZodValidationPipe` valida body y query con `safeParse` y responde 400 con un mensaje por problema.
 - **Streaming HTTP (2.5):** `streamText` sin `await`, `@Res()` para escribir la respuesta a mano y `Transfer-Encoding: chunked` hacia el cliente; SSE desde el proveedor.
-- **Exception filter (2.6):** `@Catch(AISDKError, DOMException)` traduce errores del proveedor: 401/403 y 400/404 a 502, 429 a 429, timeout a 504, el resto a 502.
-- **Status antes del primer byte (2.6):** en streaming, el status se fija con el primer texto; si el error llega antes, todavía se puede responder 502.
+- **Exception filter (2.6):** `@Catch(AISDKError, DOMException)` traduce errores del proveedor con una sola función, `traducirError`: 401/403 y 400/404 a 502, 429 a 429, timeout y 504 del proveedor a 504, el resto a 502.
+- **Status antes del primer byte (2.6):** en streaming, el status se fija con el primer texto; si el error llega antes, todavía se puede responder el código correcto. Si llega después, va como última línea: `[error 429] ...`.
 - **Tests con la app completa (2.7):** `Test.createTestingModule` + `overrideProvider(LLM_MODEL)` + supertest. SWC compila los tests para que exista la metadata de decoradores.
 - **Proveedor por configuración (2.8):** cambiar `AI_PROVIDER`, `AI_MODEL` y la key, y reiniciar. Ningún archivo de `src/` cambia.

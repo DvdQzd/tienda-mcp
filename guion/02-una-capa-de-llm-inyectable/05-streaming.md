@@ -116,7 +116,7 @@ Cuánto cobra cada proveedor por una respuesta cortada a la mitad depende del pr
 `timeout: 60_000` es tiempo total: cubre la conexión, todos los chunks y los reintentos. Si una respuesta larga tarda más de 60 segundos en terminar, se corta aunque el texto siga llegando. Para "que no se quede colgado" sin cortar respuestas largas existen `firstChunkMs` (tiempo máximo hasta el primer chunk) y `chunkMs` (tiempo máximo entre chunks), dentro del objeto `timeout`. El curso usa el número simple.
 
 ### Alternativas de formato
-- **Texto plano** (el nuestro): lo lee cualquier cliente con `fetch` y un `reader`. No puede mandar errores ni metadatos aparte del texto.
+- **Texto plano** (el nuestro): lo lee cualquier cliente con `fetch` y un `reader`. No puede mandar errores ni metadatos aparte del texto: en la 2.6, un error a mitad de camino va como última línea del mismo texto.
 - **SSE propio** (`text/event-stream`): permite eventos con nombre (texto, error, fin) y el navegador lo lee con `EventSource`, aunque `EventSource` solo hace `GET`.
 - **UI message stream del AI SDK** (`toUIMessageStreamResponse` / `pipeUIMessageStreamToResponse`): el protocolo que entiende `useChat` en el frontend. Trae partes de texto, herramientas y errores. Conviene si el frontend usa el AI SDK.
 
