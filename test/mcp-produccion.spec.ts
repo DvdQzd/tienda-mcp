@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { JwtTokenService } from '@rekog/mcp-nest-auth';
+import { DataSource } from 'typeorm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { crearApp } from './helpers';
 
@@ -134,6 +135,29 @@ describe('Herramientas según el rol', () => {
     });
     expect(r.isError).toBeFalsy();
     expect((await t.http.get('/productos/POL-NEG-M')).body.stock).toBe(8);
+  });
+
+  it('el mismo ajuste por MCP con la misma clave se aplica una sola vez', async () => {
+    const t = await crearApp();
+    app = t.app;
+    cliente = await clienteMcp(app, token(app, 'persona-del-equipo'));
+    const ajuste = { sku: 'POL-NEG-M', cantidad: -2, motivo: 'venta en tienda', claveIdempotencia: 'venta-0001-abc' };
+
+    // El cliente reintenta la misma llamada (por ejemplo, tras un timeout): mismo resultado, sin restar de nuevo.
+    const primera = await cliente.callTool({ name: 'ajustar_stock', arguments: ajuste });
+    const reintento = await cliente.callTool({ name: 'ajustar_stock', arguments: ajuste });
+    expect(primera.isError).toBeFalsy();
+    expect(reintento.isError).toBeFalsy();
+    expect((await t.http.get('/productos/POL-NEG-M')).body.stock).toBe(1);
+
+    // La misma clave con otro ajuste no es un reintento: se rechaza en vez de ignorarlo en silencio.
+    const otro = await cliente.callTool({ name: 'ajustar_stock', arguments: { ...ajuste, cantidad: -1 } });
+    expect(otro.isError).toBe(true);
+    expect((await t.http.get('/productos/POL-NEG-M')).body.stock).toBe(1);
+
+    // La clave queda con el usuario como prefijo: no choca con la de otra persona ni con los ids del asistente.
+    const registro = await app.get(DataSource).query('SELECT referencia, cantidad FROM ajustes_stock');
+    expect(registro).toEqual([{ referencia: 'mcp:persona-del-equipo:venta-0001-abc', cantidad: -2 }]);
   });
 });
 
