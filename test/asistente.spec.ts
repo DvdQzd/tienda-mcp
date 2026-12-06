@@ -174,4 +174,14 @@ describe('Validación de entradas', () => {
     await t.http.get('/productos/stock-bajo?umbral=-1').expect(400);
     await t.http.get('/productos/stock-bajo?umbral=3').expect(200);
   });
+
+  it('un umbral vacío usa el valor por defecto, no 0', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const sinUmbral = await t.http.get('/productos/stock-bajo').expect(200);
+    const vacio = await t.http.get('/productos/stock-bajo?umbral=').expect(200);
+    expect(vacio.body).toEqual(sinUmbral.body);
+    // Con 0 vendría solo POL-BLA-M; con 5 también POL-NEG-M (stock 3).
+    expect(vacio.body.map((p: { sku: string }) => p.sku)).toContain('POL-NEG-M');
+  });
 });
