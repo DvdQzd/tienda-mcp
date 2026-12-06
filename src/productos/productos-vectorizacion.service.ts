@@ -5,7 +5,7 @@ import type { Queue } from 'bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
 import { Repository } from 'typeorm';
-import { COLA_VECTORIZACION } from '../colas/colas.module';
+import { COLA_VECTORIZACION, usarCola } from '../colas/colas.module';
 import { EmbeddingsService } from '../llm/embeddings.service';
 import { Producto, type Categoria, type Talla } from './producto.entity';
 
@@ -103,20 +103,27 @@ export class ProductosVectorizacion {
   // El evento solo encola: la vectorización corre en un worker con reintentos (módulo 6).
   // - deduplication: mientras el job espera en la cola, otra edición del mismo producto no crea otro.
   // - keepLastIfActive: si llega una edición mientras el job corre, se agenda otro al terminar.
-  // Si se agotan los reintentos, el producto queda pendiente y el backfill lo arregla.
+  // Si se agotan los reintentos, o Redis no está para encolar, el producto queda pendiente
+  // y el backfill lo arregla.
   @OnEvent(EVENTO_TEXTO_CAMBIADO, { async: true })
   async alCambiarTexto({ sku }: { sku: string }) {
-    await this.cola.add(
-      'sincronizar',
-      { sku },
-      {
-        deduplication: { id: `producto:${sku}`, keepLastIfActive: true },
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 2_000 }, // 2 s, 4 s, 8 s, 16 s
-        removeOnComplete: true,
-        removeOnFail: { age: 7 * 24 * 3600 }, // los fallidos se guardan una semana para revisarlos
-      },
-    );
+    try {
+      await usarCola(this.cola, () =>
+        this.cola.add(
+          'sincronizar',
+          { sku },
+          {
+            deduplication: { id: `producto:${sku}`, keepLastIfActive: true },
+            attempts: 5,
+            backoff: { type: 'exponential', delay: 2_000 }, // 2 s, 4 s, 8 s, 16 s
+            removeOnComplete: true,
+            removeOnFail: { age: 7 * 24 * 3600 }, // los fallidos se guardan una semana para revisarlos
+          },
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(`No se pudo encolar la vectorización de ${sku}: ${(error as Error).message}`);
+    }
   }
 
   private async vectorizarYGuardar(productos: Producto[]) {
