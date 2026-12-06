@@ -13,8 +13,9 @@ export function conexionRedis(url: string) {
   return {
     host: u.hostname,
     port: Number(u.port || 6379),
-    username: u.username || undefined,
-    password: u.password || undefined,
+    // URL deja usuario y clave codificados (p%40ss); Redis espera el texto real (p@ss).
+    username: decodeURIComponent(u.username) || undefined,
+    password: decodeURIComponent(u.password) || undefined,
     db: Number(u.pathname.slice(1) || 0),
     maxRetriesPerRequest: null, // BullMQ lo exige para los workers
     tls: u.protocol === 'rediss:' ? {} : undefined, // rediss:// = Redis administrado con TLS
