@@ -25,9 +25,15 @@ export async function crearApp(
   } = {},
 ) {
   // Colas vacías: ningún job de un test anterior se procesa en este.
-  const redis = new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
-  await redis.flushdb();
-  await redis.quit();
+  // maxRetriesPerRequest: 0: si Redis no está, el test falla al tiro en vez de quedarse colgado.
+  const redis = new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: 0 });
+  try {
+    await redis.flushdb();
+  } catch (error) {
+    throw new Error(`Redis no responde en ${process.env.REDIS_URL} (¿docker compose up -d?): ${(error as Error).message}`);
+  } finally {
+    redis.disconnect();
+  }
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(LLM_MODEL)
