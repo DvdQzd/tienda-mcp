@@ -48,6 +48,67 @@ Nada de este módulo se probó contra GitHub real ni con un daemon de Docker. An
 - **Carga del `.env`:** `curl -i localhost:3000/.well-known/oauth-protected-resource` tiene que dar 200 con `GITHUB_CLIENT_ID` en el `.env`, y el log de arranque decir «(OAuth con GitHub)».
 - **Claude** (7.8): nombres de los menús de conectores, que pida confirmación antes de `ajustar_stock` y cómo muestra el resource y el prompt.
 
+## Limitaciones conocidas de la librería
+
+Son cinco comportamientos de `@rekog/mcp-nest-auth` 2.1.0, revisados en su código. No son errores de nuestro código y no cambian lo que se graba. El detalle técnico está en el «A fondo» de cada lección; aquí va qué nos afecta hoy y qué haría quien lo lleve a producción. Las mitigaciones no están probadas: son el punto de partida.
+
+| # | Limitación | Dónde se ve | ¿Nos afecta hoy? |
+| --- | --- | --- | --- |
+| 1 | No manda el `scope` a GitHub | 7.3 | No |
+| 2 | No compara el `state` que vuelve de GitHub | 7.3 | Poco |
+| 3 | Ignora el `resource` que pide el cliente | 7.2 | No |
+| 4 | Los refresh tokens no se pueden revocar | 7.2, 7.8 | Sí |
+| 5 | El consentimiento se recuerda solo en memoria | 7.3, 7.7 | Solo molesta |
+
+### 1. El scope `user:email` no llega a GitHub
+`GitHubOAuthProvider` declara `scope: ['user:email']`, pero nadie se lo pasa a Passport: ni las `strategyOptions` del provider ni el `passport.authenticate` de `/authorize`. GitHub entrega solo lo público. Además, `passport-github` consulta `/user/emails` solo si su opción `scope` incluye `user:email`, así que tampoco lo hace.
+
+- **Impacto aquí:** ninguno hoy. El rol sale de comparar `username` con `EQUIPO_GITHUB`, y el `username` (el `login` de GitHub) es público. Nuestro código no lee `email` en ninguna parte. Lo único que cambia: `user_data.email` queda vacío si el correo es privado.
+- **En producción:** si un día necesitas el correo, pasa el scope con un provider propio en `mcp.module.ts`:
+
+```ts
+import { GitHubOAuthProvider, type OAuthProviderConfig } from '@rekog/mcp-nest-auth';
+
+const GitHubConCorreo: OAuthProviderConfig = {
+  ...GitHubOAuthProvider,
+  strategyOptions: (opciones) => ({
+    ...GitHubOAuthProvider.strategyOptions(opciones),
+    scope: ['user:email'],
+  }),
+};
+```
+
+Ojo con el costo: `passport-github` agrega al perfil todos los correos de la cuenta, también los privados. La librería guarda ese perfil completo en `raw`, y `raw` viaja en `user_data` dentro del token, que no está cifrado (7.3).
+
+### 2. El `state` que vuelve de GitHub no se compara
+En `/callback`, la librería compara la cookie `oauth_state` con la sesión guardada: los dos valores son suyos. El `state` que GitHub devuelve en la URL no lo revisa nadie, porque Passport usa un store nulo que acepta cualquier valor. Hay más: `/authorize` le pasa a GitHub `req.cookies.oauth_state`, la cookie del request que llega, no la que acaba de crear. En un primer login esa cookie no existe, así que a GitHub no le llega `state`.
+
+- **Impacto aquí:** deja abierto un CSRF de login en el tramo con GitHub. El atacante entra a GitHub con su cuenta, guarda su URL de `/callback?code=…` y logra que la víctima la abra a mitad de su propio login (la sesión dura 10 minutos). El cliente de la víctima queda conectado con la cuenta del atacante. El atacante no se lleva ningún token, así que el daño para la tienda es bajo. La pantalla de consentimiento ayuda a notarlo: muestra con qué cuenta se va a autorizar.
+- **En producción:** parchar el `dist` de la librería (por ejemplo con `patch-package`) con dos cambios en `mcp-oauth.controller.js`. En `/authorize`, mandar a GitHub el `sessionState` recién creado. En `/callback`, rechazar si `req.query.state` no es igual a la cookie `oauth_state`. Y reportarlo en el repo de la librería, para que el parche dure poco.
+
+### 3. El `resource` del cliente se ignora
+`/authorize` usa siempre su opción `resource` y no lee el `resource` que manda el cliente (RFC 8707). Pida lo que pida, el token sale con `aud: {PUBLIC_URL}/mcp`.
+
+- **Impacto aquí:** ninguno. Hay un solo recurso, y Claude pide justo ese: exige que el `resource` de la metadata sea igual a la URL que pegaste (7.8). Un cliente que pidiera otro recurso recibiría igual un token para nuestro `/mcp`, en vez de un rechazo.
+- **En producción:** un servidor MCP por deploy, cada uno con su `PUBLIC_URL` y su `JWT_SECRET`. El token de uno no pasa el guard del otro, porque el `aud` no calza: lo cubre el test «Token de otro servidor» de 7.9. Si un mismo servidor de autorización tiene que emitir tokens para varios recursos, esta librería no sirve; hace falta uno que soporte RFC 8707 (7.2).
+
+### 4. Los refresh tokens no se pueden revocar
+Son JWT sin estado. `/token` revisa firma, vencimiento, `type`, audiencia y que el cliente siga registrado, nada más. No hay endpoint de revocación ni lista de tokens. Cada refresh entrega un refresh token nuevo de 30 días, y el anterior sigue sirviendo.
+
+- **Impacto aquí:** sí importa. Un refresh token robado da acceso sin fecha de término si se renueva antes de 30 días. Cualquier cuenta de GitHub puede conectarse y usar las herramientas sin rol, por diseño; lo crítico es `ajustar_stock`. Eso sí se corta: sacar el `username` de `EQUIPO_GITHUB` y reiniciar le quita el rol en el request siguiente, porque el rol no viaja en el token (7.5).
+- **En producción**, de más fino a más bruto:
+  - **Una conexión:** con `OAUTH_STORE=postgres`, borrar de `rekog_mcp_auth_clients` la fila con ese `client_id` (el `azp` del token). El próximo refresh responde `400` con «Invalid client_id». El access token vigente sigue sirviendo hasta su `exp`: como mucho 1 día.
+  - **Ventana más corta:** bajar `jwtAccessTokenExpiresIn` y `jwtRefreshTokenExpiresIn` en `McpAuthModule.forRoot`.
+  - **Una persona en todo `/mcp`:** una lista de bloqueo por `username` en `McpAccesoGuard`. Es código nuevo; el curso no lo trae.
+  - **Todos:** cambiar `JWT_SECRET` y reiniciar (7.8).
+  - **Revocación de verdad:** un servidor de autorización externo (7.2).
+
+### 5. El consentimiento aprobado vive en memoria
+`ConsentService` guarda las aprobaciones en un `Map` del proceso, no en el store. Pasa igual con `OAUTH_STORE=postgres`.
+
+- **Impacto aquí:** solo molesta. Después de cada deploy o reinicio, la pantalla vuelve a aparecer en el próximo login. Con dos instancias detrás de un balanceador, aparece cada vez que el login cae en la instancia que no la recuerda. El login funciona igual con varias instancias, porque las sesiones están en Postgres (7.7). El refresh no pasa por la pantalla: quien ya está conectado no lo nota.
+- **En producción:** aceptarlo. La librería lo hizo así a propósito: una aprobación olvidada cuesta una pantalla, no da un permiso. Si prefieres que todas las instancias se porten igual, `consent: { enabled: true, rememberForMs: 0 }` pregunta siempre. Lo que no conviene es apagar el consentimiento: es lo que frena el robo de tokens de 7.3.
+
 ## Conceptos del módulo
 
 **Prerrequisitos:** el servidor MCP que viene desde el módulo 1 y se completa en el 4 (tools, `@McpController`, transporte HTTP), guards y providers de Nest, y nociones de HTTP: status codes, headers, cookies y redirecciones.
@@ -68,5 +129,5 @@ Nada de este módulo se probó contra GitHub real ni con un daemon de Docker. An
 - **Roles por request (7.5):** `McpAccesoGuard` calcula el rol desde `EQUIPO_GITHUB` en cada request; `@ToolRoles` oculta y rechaza, y falla cerrado.
 - **Resources y prompts (7.6):** `politica://{slug}` lo elige la app o el usuario; `responder_cliente` lo elige el usuario. Validar antes de armar rutas de archivo.
 - **Deploy detrás de un proxy (7.7):** `trust proxy`, `PUBLIC_URL` con `https`, `GET /salud` con timeout, shutdown hooks e imagen Docker en dos etapas.
-- **Store de OAuth (7.7, 7.8):** en memoria se pierde al reiniciar; en Postgres (`rekog_mcp_auth_*`) sobrevive y funciona con varias instancias.
+- **Store de OAuth (7.7, 7.8):** en memoria se pierde al reiniciar; en Postgres (`rekog_mcp_auth_*`) sobrevive y funciona con varias instancias. El consentimiento aprobado no se guarda ahí.
 - **Tests sin GitHub (7.9):** tokens firmados con `JwtTokenService` y un cliente MCP real contra `app.listen(0)`.

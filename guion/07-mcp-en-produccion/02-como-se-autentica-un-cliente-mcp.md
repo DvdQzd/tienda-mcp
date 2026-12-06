@@ -56,7 +56,7 @@ Por qué solo `S256` y no `plain`: con `plain`, el challenge **es** el verifier,
 ### state, iss y resource
 - **`state`**: valor aleatorio del cliente. El servidor lo devuelve tal cual y el cliente comprueba que es el que mandó. Evita que un atacante le meta al cliente un código de otra sesión.
 - **`iss`** (RFC 9207): dice qué servidor emitió el código. Un cliente conectado a varios servidores de autorización no se confunde y no canjea el código en el equivocado (el ataque de «mix-up»).
-- **`resource`** (RFC 8707): la URL del servidor MCP para el que se pide el token. La especificación obliga al cliente a mandarlo. Un detalle de esta librería: ignora el valor que llega y usa siempre su opción `resource`, o sea `{PUBLIC_URL}/mcp`. Por eso el `aud` del token siempre es nuestro `/mcp`.
+- **`resource`** (RFC 8707): la URL del servidor MCP para el que se pide el token. La especificación obliga al cliente a mandarlo. Un detalle de esta librería: ignora el valor que llega y usa siempre su opción `resource`, o sea `{PUBLIC_URL}/mcp`. Por eso el `aud` del token siempre es nuestro `/mcp`. Impacto y alternativas: [«Limitaciones conocidas de la librería»](README.md#limitaciones-conocidas-de-la-librería), punto 3.
 
 ### Por qué la app es servidor de autorización y GitHub solo identidad
 - **Audiencia.** Un token de GitHub está hecho para la API de GitHub. La especificación de MCP prohíbe aceptar tokens que no fueron emitidos para el propio servidor, y prohíbe reenviarlos («token passthrough»).
@@ -67,7 +67,7 @@ Por qué solo `S256` y no `plain`: con `plain`, el challenge **es** el verifier,
 La alternativa es un servidor de autorización externo (Auth0, Keycloak, Entra ID). `@rekog/mcp-nest` lo soporta. Ganas revocación, MFA y un panel de usuarios, a cambio de otro servicio que operar o pagar.
 
 ### El refresh
-Con `offline_access` en la metadata, Claude pide también un refresh token (dura 30 días). Según su documentación, refresca cuando recibe un `401` y también hasta 5 minutos antes de que venza el access token. El refresh token de esta librería es un JWT sin estado: en cada refresh entrega uno nuevo, pero el anterior sigue sirviendo hasta que vence. No hay lista de revocación.
+Con `offline_access` en la metadata, Claude pide también un refresh token (dura 30 días). Según su documentación, refresca cuando recibe un `401` y también hasta 5 minutos antes de que venza el access token. El refresh token de esta librería es un JWT sin estado: en cada refresh entrega uno nuevo, pero el anterior sigue sirviendo hasta que vence. No hay lista de revocación. Qué se puede cortar igual: [«Limitaciones conocidas de la librería»](README.md#limitaciones-conocidas-de-la-librería), punto 4.
 
 ### Errores típicos
 - **401 sin `WWW-Authenticate`.** Claude no descubre el login y muestra «Couldn't reach the MCP server».
