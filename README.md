@@ -199,7 +199,7 @@ Usan modelos falsos del AI SDK (`ai/test`): no llaman a ninguna API ni gastan to
 | `productos_stock_bajo` | Productos con stock ≤ `umbral` (por defecto 5) |
 | `recomendar_productos` | Recomienda productos por necesidad ("algo abrigado para el sur"), con filtros de talla, precio y stock |
 | `buscar_politicas` | Búsqueda semántica en las políticas de la tienda |
-| `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo` |
+| `ajustar_stock` | Suma o resta stock. Solo con OAuth y rol `equipo`. Con `claveIdempotencia` (opcional), repetir la llamada no ajusta dos veces |
 | `solicitudes_postventa` | Lista las solicitudes de cambio o devolución (por defecto, las pendientes). Solo rol `equipo` |
 | `resolver_solicitud` | Aprueba o rechaza una solicitud y avisa al cliente. Solo rol `equipo` |
 

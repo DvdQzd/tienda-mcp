@@ -153,6 +153,16 @@ describe('GET /observabilidad', () => {
     expect(errores.body).toEqual([]);
   });
 
+  it('dias o limite vacíos usan el valor por defecto; un texto responde 400', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const get = (ruta: string) => t.http.get(ruta).set('x-staff-key', CLAVE_EQUIPO);
+    await get('/observabilidad/resumen?dias=').expect(200);
+    await get('/observabilidad/llamadas?limite=').expect(200);
+    await get('/observabilidad/resumen?dias=abc').expect(400);
+    await get('/observabilidad/llamadas?limite=0').expect(400);
+  });
+
   it('sin la clave del equipo responde 403', async () => {
     const t = await crearApp();
     app = t.app;

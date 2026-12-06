@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { APICallError } from 'ai';
-import { MockLanguageModelV4 } from 'ai/test';
+import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { crearApp } from './helpers';
 
@@ -11,6 +11,31 @@ const keyInvalida = () =>
     requestBodyValues: {},
     statusCode: 401,
     isRetryable: false,
+  });
+
+// Un error reintentable del proveedor (429, 504). retry-after-ms: 0 = los reintentos no esperan.
+const errorDelProveedor = (statusCode: number) =>
+  new APICallError({
+    message: `error ${statusCode} del proveedor`,
+    url: 'https://api.ejemplo.com',
+    requestBodyValues: {},
+    statusCode,
+    responseHeaders: { 'retry-after-ms': '0' },
+  });
+
+// Manda un pedazo de texto y después falla, como un proveedor que se cae a mitad de respuesta.
+const fallaAMitad = (error: unknown) =>
+  new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [
+          { type: 'stream-start', warnings: [] },
+          { type: 'text-start', id: 't1' },
+          { type: 'text-delta', id: 't1', delta: 'Hola, ' },
+          { type: 'error', error },
+        ],
+      }),
+    }),
   });
 
 describe('POST /asistente (preguntar y stream)', () => {
@@ -71,6 +96,53 @@ describe('POST /asistente (preguntar y stream)', () => {
   });
 });
 
+// El stream tiene que dar el mismo código y mensaje que /preguntar ante el mismo error.
+describe('Errores del proveedor en streaming', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  const casos = [
+    { status: 429, mensaje: /limitando las solicitudes/ },
+    { status: 504, mensaje: /tardó demasiado/ },
+  ];
+
+  it.each(casos)('preguntar: un $status del proveedor responde $status', async ({ status, mensaje }) => {
+    const t = await crearApp({
+      modelo: new MockLanguageModelV4({
+        doGenerate: async () => {
+          throw errorDelProveedor(status);
+        },
+      }),
+    });
+    app = t.app;
+    const res = await t.http.post('/asistente/preguntar').send({ pregunta: 'hola' }).expect(status);
+    expect(res.body.message).toMatch(mensaje);
+  });
+
+  it.each(casos)('stream: un $status antes del primer texto responde $status', async ({ status, mensaje }) => {
+    const t = await crearApp({
+      modelo: new MockLanguageModelV4({
+        doStream: async () => {
+          throw errorDelProveedor(status);
+        },
+      }),
+    });
+    app = t.app;
+    const res = await t.http.post('/asistente/stream').send({ pregunta: 'hola' }).expect(status);
+    expect(res.body).toMatchObject({ statusCode: status, message: expect.stringMatching(mensaje) });
+  });
+
+  it.each(casos)('stream: un $status a mitad del texto llega como último fragmento', async ({ status, mensaje }) => {
+    const t = await crearApp({ modelo: fallaAMitad(errorDelProveedor(status)) });
+    app = t.app;
+    const res = await t.http.post('/asistente/stream').send({ pregunta: 'hola' }).expect(200); // el status ya había salido con el primer texto
+    expect(res.text.startsWith('Hola, ')).toBe(true);
+    const ultimaLinea = res.text.trimEnd().split('\n').at(-1);
+    expect(ultimaLinea).toMatch(new RegExp(`^\\[error ${status}\\] `));
+    expect(ultimaLinea).toMatch(mensaje);
+  });
+});
+
 describe('Timeouts del proveedor', () => {
   let app: INestApplication;
   afterEach(() => app?.close());
@@ -102,5 +174,15 @@ describe('Validación de entradas', () => {
     await t.http.get('/productos/stock-bajo?umbral=-1').expect(400);
     await t.http.get('/productos/stock-bajo?umbral=3').expect(200);
     await t.http.get('/asistente/tareas/123').expect(404); // los ids de tareas son uuid
+  });
+
+  it('un umbral vacío usa el valor por defecto, no 0', async () => {
+    const t = await crearApp();
+    app = t.app;
+    const sinUmbral = await t.http.get('/productos/stock-bajo').expect(200);
+    const vacio = await t.http.get('/productos/stock-bajo?umbral=').expect(200);
+    expect(vacio.body).toEqual(sinUmbral.body);
+    // Con 0 vendría solo POL-BLA-M; con 5 también POL-NEG-M (stock 3).
+    expect(vacio.body.map((p: { sku: string }) => p.sku)).toContain('POL-NEG-M');
   });
 });

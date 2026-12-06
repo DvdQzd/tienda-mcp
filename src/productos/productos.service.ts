@@ -72,10 +72,12 @@ export class ProductosService {
   // Cada palabra del texto tiene que aparecer en algún campo ("polerón gris" → polerón Y gris).
   // Búsqueda simple y predecible: plurales a singular ("polerones grises" → poleron gris),
   // masculino o femenino ("negra" también busca "negro") y las tallas como palabra exacta.
+  // Se compara palabra por palabra, no por pedazos: así "polera" no calza con "poleron".
   async buscar(texto?: string): Promise<Producto[]> {
     const palabras = normalizar(texto ?? '').split(/\s+/).filter(Boolean);
     const consulta = this.repo.createQueryBuilder('p').orderBy('p.sku');
-    const campos = `unaccent(p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color)`;
+    // Con un espacio a cada lado, ' polera ' solo calza con la palabra entera, no con ' poleron '.
+    const campos = `unaccent(' ' || p.sku || ' ' || p.nombre || ' ' || p.categoria || ' ' || p.color || ' ')`;
     palabras.forEach((palabra, i) => {
       if (palabra === 'talla') return; // "talla m": lo que importa es la "m"
       if (TALLAS.has(palabra)) {
@@ -86,7 +88,7 @@ export class ProductosService {
       // unaccent quita las tildes en la base: "basica" encuentra "básica".
       consulta.andWhere(
         `(${variantes.map((_, j) => `${campos} ILIKE :p${i}_${j}`).join(' OR ')})`,
-        Object.fromEntries(variantes.map((v, j) => [`p${i}_${j}`, `%${escaparLike(v)}%`])),
+        Object.fromEntries(variantes.map((v, j) => [`p${i}_${j}`, `% ${escaparLike(v)} %`])),
       );
     });
     return consulta.getMany();
@@ -104,8 +106,8 @@ export class ProductosService {
 
   // Un solo UPDATE atómico: si dos personas ajustan a la vez, ninguna pisa a la otra,
   // y la condición impide dejar el stock negativo (la tabla además tiene un CHECK).
-  // Con referencia (el id de la llamada a la herramienta), el ajuste es idempotente:
-  // repetir la misma llamada no vuelve a sumar. Cada ajuste queda en ajustes_stock.
+  // Con referencia (el id de la llamada a la herramienta, o la clave que manda el cliente MCP),
+  // el ajuste es idempotente: repetir la misma llamada no vuelve a sumar. Cada ajuste queda en ajustes_stock.
   async ajustarStock(sku: string, cantidad: number, motivo: string, referencia?: string): Promise<Producto> {
     return this.repo.manager.transaction(async (tx) => {
       const registrado = await tx.query(
@@ -114,6 +116,11 @@ export class ProductosService {
         [referencia ?? null, sku.toUpperCase(), cantidad, motivo],
       );
       if (registrado.length === 0) {
+        // La misma referencia con otro SKU o cantidad no es un reintento: es una clave repetida.
+        const [previo] = await tx.query(`SELECT sku, cantidad FROM ajustes_stock WHERE referencia = $1`, [referencia]);
+        if (previo.sku !== sku.toUpperCase() || previo.cantidad !== cantidad) {
+          throw new ConflictException(`La referencia ${referencia} ya se usó para otro ajuste (${previo.sku}, ${previo.cantidad})`);
+        }
         this.logger.warn(`Ajuste ${referencia} ya aplicado: no se repite`);
         return this.porSku(sku);
       }
@@ -188,13 +195,16 @@ function normalizar(texto: string): string {
 
 const TALLAS = new Set(['s', 'm', 'l', 'xl']);
 
-// "polerones" → poleron, "grises" → gris, "poleras" → polera; y "negra" también busca "negro".
+// La palabra tal cual, sin la "s" final y sin el "es" final: "poleras" → polera, "polerones" → poleron.
+// Y la otra terminación: "negra" también busca "negro". Las variantes que no existen ("polerone",
+// "polero") no molestan: se comparan contra palabras completas, así que no calzan con nada.
 function variantesDeBusqueda(palabra: string): string[] {
-  let base = palabra;
-  if (base.length > 5 && base.endsWith('es')) base = base.slice(0, -2);
-  else if (base.length > 3 && base.endsWith('s')) base = base.slice(0, -1);
-  const variantes = new Set([base]);
-  if (base.length >= 4 && /[ao]$/.test(base)) variantes.add(base.slice(0, -1) + (base.endsWith('a') ? 'o' : 'a'));
+  const variantes = new Set([palabra]);
+  if (palabra.length > 3 && palabra.endsWith('s')) variantes.add(palabra.slice(0, -1));
+  if (palabra.length > 4 && palabra.endsWith('es')) variantes.add(palabra.slice(0, -2));
+  for (const v of [...variantes]) {
+    if (v.length >= 4 && /[ao]$/.test(v)) variantes.add(v.slice(0, -1) + (v.endsWith('a') ? 'o' : 'a'));
+  }
   return [...variantes];
 }
 
