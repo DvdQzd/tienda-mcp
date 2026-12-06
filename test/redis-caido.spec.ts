@@ -10,6 +10,7 @@ vi.hoisted(() => {
 
 import { AppModule } from '../src/app.module';
 import { configurarApp } from '../src/configurar-app';
+import { ProcesadorNotificaciones } from '../src/postventa/procesador-notificaciones';
 import { ProcesadorVectorizacion } from '../src/productos/procesador-vectorizacion';
 import { ProductosVectorizacion } from '../src/productos/productos-vectorizacion.service';
 import { ProcesadorTareas } from '../src/tareas/procesador-tareas';
@@ -30,6 +31,7 @@ describe('Con Redis caído', () => {
     // Sin conexión, worker.close() espera a que Redis aparezca: se cierran a la fuerza.
     await app.get(ProcesadorTareas).worker.close(true);
     await app.get(ProcesadorVectorizacion).worker.close(true);
+    await app.get(ProcesadorNotificaciones).worker.close(true);
     await app.close();
     vi.restoreAllMocks();
   });
