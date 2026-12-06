@@ -54,6 +54,7 @@ El cliente no espera al modelo: recibe un id al tiro y consulta el estado, que e
 - Estado fuera del proceso (6.1): todo lo que debe sobrevivir a un reinicio vive en Postgres (memoria y gasto) o en Redis (jobs), nunca solo en la memoria de Node.
 - Redis y BullMQ (6.2): Redis guarda cada job en un hash y sus estados en listas y sorted sets (`bull:<cola>:wait`, `:active`, `:completed`…). BullMQ cambia de estado con scripts Lua atómicos.
 - Queue, Worker y `@nestjs/bullmq` (6.2, 6.3, 6.4): `registerQueue` crea los productores que se inyectan con `@InjectQueue`. `@Processor` más `WorkerHost` crea un worker por proceso, con su `concurrency`.
+- Apagado ordenado (6.2): `app.enableShutdownHooks()` en `main.ts` hace que Ctrl+C o `SIGTERM` cierren primero los workers, esperando sus jobs, y después Redis y Postgres.
 - Conexión a Redis (6.2): `maxRetriesPerRequest: null` para que los workers esperen a Redis en vez de fallar, `rediss://` para TLS, la db en la ruta de la URL, y usuario y clave decodificados con `decodeURIComponent`.
 - Reintentos con backoff (6.3): `attempts: 5` y `backoff` exponencial de 2 s esperan 2, 4, 8 y 16 s entre intentos.
 - Deduplicación (6.3): `deduplication` con `keepLastIfActive` deja como mucho un job activo y uno esperando por producto.

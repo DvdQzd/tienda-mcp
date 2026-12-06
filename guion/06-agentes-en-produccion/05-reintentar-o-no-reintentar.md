@@ -19,7 +19,7 @@
 - Un agente que ya ajustó el stock y falla en el último paso lo ajustaría de nuevo si se reintenta. Por eso la tarea queda `failed` con el motivo, y repetirla lo decide una persona.
 - Los reintentos seguros ocurren adentro, en cada llamada al modelo (`maxRetries: 2`). Se repite solo la llamada que falló (por ejemplo, un 429 o un error 5xx del proveedor) y no se vuelve a ejecutar ninguna herramienta.
 - En este módulo, una tarea creada con la clave del equipo puede ajustar stock sin que nadie lo confirme. En el módulo 8 las tareas en segundo plano dejan de poder hacerlo.
-- `attempts: 1` cubre los errores, pero no un proceso que se muere a mitad de camino (un Ctrl+C, un deploy o el reinicio del modo watch). En ese caso BullMQ ve el job como "stalled" y, con su configuración por defecto (`maxStalledCount: 1`), lo vuelve a poner en la cola una vez: el agente se repetiría desde el principio. Por eso el worker de tareas usa `maxStalledCount: 0`: una tarea cortada queda `failed` y repetirla lo decide una persona. La vectorización se queda con el valor por defecto, porque repetirla es seguro.
+- `attempts: 1` cubre los errores, pero no un proceso que se muere a mitad de camino. Un Ctrl+C, un deploy o el reinicio del modo watch esperan a la tarea en curso (es el `enableShutdownHooks()` de la 6.2). Pero un `kill -9`, una caída de la máquina o una plataforma que se cansa de esperar lo matan igual. En ese caso BullMQ ve el job como "stalled" y, con su configuración por defecto (`maxStalledCount: 1`), lo vuelve a poner en la cola una vez: el agente se repetiría desde el principio. Por eso el worker de tareas usa `maxStalledCount: 0`: una tarea cortada queda `failed` y repetirla lo decide una persona. La vectorización se queda con el valor por defecto, porque repetirla es seguro.
 
 ## Cierre
 - Sin código nuevo (el `maxStalledCount` se escribió en la 6.4): `npm run build` sigue compilando.
@@ -62,12 +62,12 @@ BullMQ no sabe que un proceso murió. Lo deduce con un lock que expira:
 
 Con `maxStalledCount: 0`, la primera vez que una tarea queda stalled ya supera el límite. Con el valor por defecto, 1, se repite una vez y la segunda vez falla.
 
-Un ejemplo con horas. A las 10:00:00 haces Ctrl+C con una tarea en el paso 3. El proceso muere y nadie renueva el lock, que expira a las 10:00:30. A las 10:00:10 vuelves a arrancar la app. Su worker hace un chequeo al partir (o se lo salta, si otro chequeo corrió hace menos de 30 s), pero el lock todavía existe: a lo más marca el id. En la pasada siguiente, unos 30 s después, el lock ya no está y la tarea se declara stalled. Con `maxStalledCount: 0`, queda `failed`. Mientras no haya ningún worker vivo, la tarea sigue en `active` para siempre: el chequeo lo hacen los workers.
+Un ejemplo con horas. A las 10:00:00 el proceso muere de golpe (un `kill -9`) con una tarea en el paso 3. Nadie renueva el lock, que expira a las 10:00:30. A las 10:00:10 vuelves a arrancar la app. Su worker hace un chequeo al partir (o se lo salta, si otro chequeo corrió hace menos de 30 s), pero el lock todavía existe: a lo más marca el id. En la pasada siguiente, unos 30 s después, el lock ya no está y la tarea se declara stalled. Con `maxStalledCount: 0`, queda `failed`. Mientras no haya ningún worker vivo, la tarea sigue en `active` para siempre: el chequeo lo hacen los workers.
 
 Los tiempos del ejemplo salen de los valores por defecto y del código del script `moveStalledJobsToWait-9.lua`. No los medí con un reloj.
 
 ### Cierre ordenado
-`main.ts` no llama a `app.enableShutdownHooks()`. Sin eso, Nest no corre `onModuleDestroy` al recibir `SIGINT` o `SIGTERM`, y los workers no se cierran. Con esa llamada, `BullExplorer.onModuleDestroy` haría `worker.close()`, que espera a que terminen los jobs en curso.
+`main.ts` llama a `app.enableShutdownHooks()` desde la 6.2. Al recibir `SIGINT` (Ctrl+C) o `SIGTERM`, Nest corre `onModuleDestroy` y `BullExplorer` hace `worker.close()`: el worker no toma jobs nuevos y espera a que terminen los que tiene en curso. Así un Ctrl+C con una tarea a medias la deja `completed`, no stalled. Sin esa llamada, el proceso moría al tiro y la tarea quedaba en `active` hasta el chequeo de stalled.
 
 Aun así no alcanza para todo. Las plataformas de deploy mandan `SIGTERM` y, tras un plazo, matan el proceso. Una tarea de hasta 2 minutos puede pasarse de ese plazo. Por eso `maxStalledCount: 0` sigue haciendo falta.
 

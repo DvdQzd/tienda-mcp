@@ -37,7 +37,7 @@
 ## A fondo
 
 ### Dónde vive el estado
-El cambio de fondo del módulo es mover el estado fuera del proceso de Node. Un proceso de la app es efímero: un deploy, un Ctrl+C o el reinicio del modo watch lo matan sin aviso. Todo lo que solo vive en su memoria se pierde.
+El cambio de fondo del módulo es mover el estado fuera del proceso de Node. Un proceso de la app es efímero: un deploy, un Ctrl+C o el reinicio del modo watch lo terminan en cualquier momento. Todo lo que solo vive en su memoria se pierde.
 
 Hoy, al partir de `modulo-05b`, hay tres cosas que viven solo en el proceso:
 - La conversación: no vive en ninguna parte. Cada `POST /asistente/chat` arma un único mensaje con la pregunta y lo olvida al responder.
