@@ -10,7 +10,7 @@
 - Abiertos: `src/configurar-app.ts`, `test/helpers.ts`, `src/mcp/mcp.module.ts`, `src/config/env.ts` y `src/app.module.ts`.
 
 ## En pantalla
-1. `src/configurar-app.ts`: `set('trust proxy', 1)` y `enableShutdownHooks()` detrás de la opción `{ shutdownHooks = true } = {}`. En `test/helpers.ts`: `configurarApp(app, { shutdownHooks: false })`.
+1. `src/configurar-app.ts`: `set('trust proxy', 1)` y `enableShutdownHooks()` detrás de la opción `{ shutdownHooks = true } = {}`. La llamada sale de `main.ts` (estaba ahí desde la 6.2). En `test/helpers.ts`: `configurarApp(app, { shutdownHooks: false })`.
 2. Crear `src/salud/salud.controller.ts` y `salud.module.ts`, y sumar `SaludModule` a `AppModule`. El controlador hace `SELECT 1` en Postgres y lee la cola `tareas-agente` en Redis, los dos en paralelo y cada uno con `conTimeout()` (3 segundos, con `Promise.race`); si alguno falla o no responde a tiempo, `ServiceUnavailableException` (503).
 3. Probar:
    ```bash
@@ -39,7 +39,7 @@
 - Detrás del proxy de la plataforma, la app recibe la conexión desde el proxy y por http. `trust proxy` hace que Express use `X-Forwarded-For` y `X-Forwarded-Proto`: `req.ip` es la IP del cliente y `req.protocol` es `https`. El límite por IP del módulo 8 depende de esto.
 - Las URL del login no salen del request: salen de `PUBLIC_URL`, que en producción tiene que ser la URL pública con `https`. Con `https` las cookies del login se marcan `Secure` (y con `NODE_ENV=production`, como en la imagen, siempre).
 - `/salud` es para la plataforma: si responde 503, no le manda tráfico a esa instancia. Tiene que responder siempre y rápido: un health check que se queda colgado es peor que uno que dice «caído». En la mayoría de las plataformas la ruta del health check se configura en su panel; el `HEALTHCHECK` del Dockerfile lo usa Docker.
-- `enableShutdownHooks()`: en cada deploy la plataforma manda SIGTERM, y la app cierra Postgres, Redis y los workers en orden. En los tests se apaga para no sumar listeners al proceso en cada app.
+- `enableShutdownHooks()`: en cada deploy la plataforma manda SIGTERM, y la app cierra Postgres, Redis y los workers en orden. Ya estaba en `main.ts` desde la 6.2; pasa a `configurarApp()` para que los tests la puedan apagar. En los tests se apaga para no sumar listeners al proceso en cada app.
 - Con el store en memoria, cada reinicio borra los clientes registrados y los usuarios tienen que volver a conectar (a más tardar cuando vence su access token). En producción, `OAUTH_STORE=postgres`.
 - Las tablas de nuestra app las crean las migraciones al arrancar. Las de OAuth (`rekog_mcp_auth_*`) no: las crea `synchronize` de TypeORM en una conexión aparte, con prefijo propio, sin tocar las nuestras.
 - El `.env` no entra a la imagen (`.dockerignore`): en producción las variables se configuran en la plataforma. Usa una OAuth App de GitHub por entorno (local y producción), cada una con su callback `{PUBLIC_URL}/callback`.
@@ -57,7 +57,7 @@ En una plataforma, el request de Claude llega por `https` al proxy de la platafo
 Lo que **no** depende de esto: las URL de OAuth. La metadata, la callback y el `iss` salen de `PUBLIC_URL`, no del request. Por eso `PUBLIC_URL` tiene que ser exactamente la URL pública con `https` y sin `/` final (`registrar()` igual quita una barra final).
 
 ### Apagado ordenado y el PID 1
-En cada deploy, la plataforma manda SIGTERM al contenedor viejo y, si no termina en un plazo, SIGKILL. `enableShutdownHooks()` hace que Nest escuche esas señales y llame a los hooks de cierre: TypeORM cierra el pool de Postgres y BullMQ cierra workers y conexiones de Redis. Un job a medio procesar termina en vez de cortarse.
+En cada deploy, la plataforma manda SIGTERM al contenedor viejo y, si no termina en un plazo, SIGKILL. `docker stop` hace lo mismo, con 10 segundos de plazo por defecto. `enableShutdownHooks()` hace que Nest escuche esas señales y llame a los hooks de cierre: TypeORM cierra el pool de Postgres y BullMQ cierra workers y conexiones de Redis. Un job a medio procesar termina en vez de cortarse.
 
 El Dockerfile usa `CMD ["node", "dist/main.js"]` (forma exec), así Node es el proceso 1 y recibe la señal directo. En Linux, el proceso 1 no tiene la acción por defecto de las señales: sin un handler, ignora SIGTERM y `docker stop` espera hasta matarlo. Los hooks de Nest instalan ese handler.
 

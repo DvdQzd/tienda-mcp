@@ -8,7 +8,7 @@
 - Estado de partida: rama `modulo-05b`, sin cambios.
 - `docker compose up -d` con el compose del 5b (solo Postgres). Redis se agrega en esta lección.
 - `.env` del 5b (con `AI_PROVIDER=mock` basta).
-- Abiertos: `docker-compose.yml`, `src/config/env.ts` y `src/app.module.ts`.
+- Abiertos: `docker-compose.yml`, `src/config/env.ts`, `src/app.module.ts` y `src/main.ts`.
 
 ## En pantalla
 1. `docker-compose.yml`: agregar el servicio `redis` (`image: redis:7-alpine`, puerto `'6379:6379'`). Correr `docker compose up -d` y comprobar:
@@ -25,14 +25,16 @@
    - `conexionRedis(url)`: arma `host`, `port`, `username`, `password` y `db` a partir de la URL, con `maxRetriesPerRequest: null` y `tls: {}` cuando la URL empieza con `rediss://` (los Redis administrados de las plataformas de deploy suelen exigir TLS).
    - El módulo `@Global()` con `BullModule.forRootAsync` (lee `REDIS_URL` desde `ConfigService`), `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` y `exports: [BullModule]`.
 5. `src/app.module.ts`: importar `ColasModule` justo después de `DatabaseModule`.
-6. `test/setup.ts`: agregar `process.env.REDIS_URL = process.env.REDIS_URL_TEST ?? 'redis://localhost:6379/1'`. Así los tests usan la db 1 y nunca tocan las colas de desarrollo. Para eso `conexionRedis` lee la db desde la ruta de la URL.
-7. `npm run start:dev`: la app arranca sin errores de conexión.
+6. `src/main.ts`: `app.enableShutdownHooks()` justo después de `NestFactory.create`, con su comentario. Así un Ctrl+C o un `SIGTERM` cierra la app en orden.
+7. `test/setup.ts`: agregar `process.env.REDIS_URL = process.env.REDIS_URL_TEST ?? 'redis://localhost:6379/1'`. Así los tests usan la db 1 y nunca tocan las colas de desarrollo. Para eso `conexionRedis` lee la db desde la ruta de la URL.
+8. `npm run start:dev`: la app arranca sin errores de conexión.
 
 ## Decir sí o sí
 - Redis guarda las colas: los jobs sobreviven a un reinicio de la app. BullMQ es la librería que las maneja y `@nestjs/bullmq` la conecta con la inyección de dependencias de Nest.
 - BullMQ 6 declara `ioredis` como dependencia opcional (peer), así que hay que instalarlo aparte o la app no arranca. Me pasó al escribir el módulo.
 - `maxRetriesPerRequest: null` es obligatorio para los workers: si Redis se cae un rato, el worker espera a que vuelva en vez de botar errores.
 - El módulo es global: cualquier service puede inyectar una cola con `@InjectQueue(...)` sin importar nada más.
+- Desde ahora la app tiene conexiones a Redis y, en la próxima lección, workers con jobs a medias. Con `enableShutdownHooks()`, un Ctrl+C espera a que terminen esos jobs y cierra Redis y Postgres. Sin eso, el proceso muere de golpe.
 
 ## Cierre
 - `npm run build` compila y `npm run start:dev` arranca sin `ECONNREFUSED`. Si aparece ese error, falta el `docker compose up -d`.
@@ -71,9 +73,34 @@ Los tests usan la db 1 (`redis-cli -n 1`), así que no se mezclan con esto.
 - `BullModule.forRootAsync` guarda la configuración común: aquí, solo la conexión.
 - `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` crea un `Queue` de BullMQ por cola y lo registra como provider. `@InjectQueue(COLA_TAREAS)` lo inyecta. Un `Queue` solo produce: agrega jobs y los consulta.
 - Una clase con `@Processor(nombre)` que extiende `WorkerHost` hace que, al arrancar, el `BullExplorer` de `@nestjs/bullmq` cree un `Worker` de BullMQ. Las opciones del decorador (`concurrency`, `maxStalledCount`) se mezclan con la conexión de `forRoot`.
-- Al cerrar la app, `BullExplorer.onModuleDestroy` llama a `worker.close()`, que espera los jobs en curso. Después se cierran las colas.
+- Al cerrar la app, `BullExplorer.onModuleDestroy` llama a `worker.close()`, que espera los jobs en curso. Después se cierran las colas. Eso pasa con `app.close()` o, gracias a `enableShutdownHooks()`, al recibir Ctrl+C o `SIGTERM` (ver «Apagado ordenado» más abajo).
 
 Cada `Queue` abre su propia conexión a Redis. Cada `Worker` abre además una conexión bloqueante: espera trabajo con un comando bloqueante sobre la llave `:marker`, en vez de preguntar cada cierto tiempo.
+
+### Apagado ordenado
+Sin `enableShutdownHooks()`, Nest no escucha señales. Un Ctrl+C (`SIGINT`) o un `SIGTERM` matan el proceso al tiro, sin correr ningún hook de cierre. Un job en `active` queda ahí, con su lock, hasta que otro worker lo declara "stalled" (lo vemos en la 6.5).
+
+Con la llamada, Nest instala un handler para esas señales y corre `app.close()`, en este orden:
+
+1. `onModuleDestroy`: `BullExplorer` hace `worker.close()` en cada worker. El worker deja de tomar jobs nuevos y espera los que tiene en curso.
+2. `beforeApplicationShutdown`: aquí no lo usa nadie.
+3. El servidor HTTP deja de aceptar conexiones y espera las que están abiertas.
+4. `onApplicationShutdown`: se cierran las colas y sus conexiones a Redis, y `@nestjs/typeorm` cierra el pool de Postgres con `dataSource.destroy()`.
+
+Al final, Nest vuelve a mandarse la misma señal y el proceso termina.
+
+Por qué recién ahora y no en el 5a: con solo Postgres, un proceso que muere no deja nada a medias. El sistema operativo cierra los sockets y Postgres deshace cualquier transacción abierta. Con workers sí queda algo: un job `active` en Redis que nadie va a terminar.
+
+Lo probé con un modelo falso que tarda 10 segundos. Con una tarea en `active`, un Ctrl+C esperó a que terminara: la tarea quedó `completed`, sin nada en `bull:tareas-agente:active` y sin conexiones abiertas en Redis ni en Postgres. Sin la llamada, la misma tarea quedó en `active` y terminó `failed` con `job stalled more than allowable limit`.
+
+Tres efectos que conviene saber:
+- Un segundo Ctrl+C no corta la espera: Nest lo ignora mientras está cerrando. Para cortar de verdad, `kill -9`, y entonces el job sí queda stalled.
+- En modo watch, `nest start --watch` manda `SIGTERM` al proceso y espera a que salga antes de arrancar el nuevo. Guardar un archivo con una tarea corriendo ahora espera a que la tarea termine.
+- Mientras los workers terminan (paso 1), el servidor HTTP todavía responde. Se cierra en el paso 3.
+
+`app.close()` corre los mismos hooks aunque no se llame `enableShutdownHooks()`. Por eso los tests, que cierran cada app con `app.close()`, no lo necesitan (ver 6.9). El script `npm run vectorizar` tampoco lo llama: termina con `app.close()`, y si le haces Ctrl+C muere de golpe. El backfill va por lotes, así que volver a correrlo sigue donde quedó.
+
+En Windows, según la documentación de Nest, `SIGINT` funciona pero `SIGTERM` no. No lo probé en Windows.
 
 ### `maxRetriesPerRequest: null`
 Es una opción de ioredis. Por defecto, si la conexión se cae, ioredis encola los comandos y los reintenta hasta 20 veces por comando; después los rechaza con un error. Con `null` no hay límite: el comando espera hasta que Redis vuelva.
@@ -102,3 +129,4 @@ Una trampa: `URL` deja la clave codificada. Con `redis://default:p%40ss@host`, `
 - https://docs.bullmq.io/guide/connections
 - https://docs.bullmq.io/guide/going-to-production
 - https://docs.nestjs.com/techniques/queues
+- https://docs.nestjs.com/fundamentals/lifecycle-events

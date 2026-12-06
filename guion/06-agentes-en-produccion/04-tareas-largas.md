@@ -10,7 +10,7 @@
 - `.env` con un proveedor real (`AI_PROVIDER`, `AI_MODEL` y su API key). Con `mock` la tarea termina en milisegundos y en un solo paso (el mock siempre llama a `buscar_productos`), así que no se alcanza a ver el estado `active` ni los pasos avanzando.
 - La demo se hace **sin** `x-staff-key`: con la clave, la tarea podría ajustar stock de verdad.
 - Abiertos: `src/asistente/asistente.controller.ts` y `src/llm/llm.service.ts`.
-- Ojo al grabar: no reinicies la app (ni guardes archivos con `start:dev` en modo watch) mientras corre una tarea. Esa tarea queda fallida como "stalled" (ver 6.5).
+- Ojo al grabar: si guardas un archivo con `start:dev` en modo watch (o haces Ctrl+C) mientras corre una tarea, el reinicio espera a que la tarea termine. Es el `enableShutdownHooks()` de la 6.2. Con un modelo real puede tardar hasta 2 minutos. Si matas el proceso con `kill -9`, la tarea queda fallida como "stalled" (ver 6.5).
 - Ojo al explicar `estado()`: no te detengas en el orden en que lee el job y su estado. Ahí hay una condición de carrera que se descubre y se arregla en la 8.10.
 
 ## En pantalla
@@ -91,7 +91,7 @@ El worker no tiene request ni headers: solo el job. El permiso se calcula en la 
 
 ### Errores típicos
 - El `GET` se queda en `waiting` para siempre: no hay ningún worker para `tareas-agente`. Revisa que `ProcesadorTareas` esté en los `providers` de `TareasModule` y que `TareasModule` esté en `AppModule`.
-- La tarea queda `failed` con `job stalled more than allowable limit`: el proceso se reinició con la tarea a medias. Es el `maxStalledCount: 0` de la 6.5.
+- La tarea queda `failed` con `job stalled more than allowable limit`: el proceso murió sin cierre ordenado con la tarea a medias (un `kill -9`, o falta el `enableShutdownHooks()` de la 6.2). Es el `maxStalledCount: 0` de la 6.5.
 - `failed` con un error de timeout: la conversación pasó los 2 minutos. Mira `pasos` para ver dónde se fue el tiempo.
 - `404` con un id que funcionaba ayer: la tarea expiró y se limpió.
 
