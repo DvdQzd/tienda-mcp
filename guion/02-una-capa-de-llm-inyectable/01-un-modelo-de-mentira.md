@@ -41,7 +41,7 @@ export function crearModeloMock(): MockLanguageModelV4 {
 
 ## Decir sí o sí
 - Para el AI SDK, un modelo es un objeto con dos métodos: `doGenerate` (respuesta completa) y `doStream` (por partes). Los proveedores reales los implementan llamando a su API; el mock los implementa con un eco.
-- `MockLanguageModelV4` y `simulateReadableStream` vienen en `ai/test`: son parte del AI SDK, no una librería aparte.
+- `MockLanguageModelV4` viene en `ai/test` y `simulateReadableStream` en `ai`: los dos son parte del AI SDK, no una librería aparte.
 - El mock responde un eco de la pregunta, así que se nota de inmediato que no es un modelo real.
 - El streaming simulado manda una palabra cada 30 ms: en la lección 2.5 se va a ver llegar el texto por partes.
 - El conteo de tokens es aproximado (palabras, no tokens reales).

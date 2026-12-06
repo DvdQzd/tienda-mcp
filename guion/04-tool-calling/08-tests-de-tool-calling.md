@@ -18,7 +18,7 @@
 2. `MockLanguageModelV4` con `doGenerate` como **arreglo**: una respuesta por paso, en orden. Con una **función** que siempre pide una herramienta se arma el loop infinito.
 3. Recorrer los 9 tests, en tres bloques:
    - `ProductosHerramientas` (2): sin permiso, solo las tres de lectura; con permiso, aparece `ajustar_stock`.
-   - `LlmService.conversar` (2): SKU equivocado → el modelo corrige → responde, revisando con `doGenerateCalls[1]` que el modelo recibió "No existe el SKU"; y el loop cortado en `maxPasos: 3`, con 3 llamadas y `completa: false`.
+   - `LlmService.conversar` (2): SKU equivocado → el modelo corrige → responde, revisando con `doGenerateCalls[1]` que el modelo recibió "No existe el SKU" y que `uso` suma los tres pasos (`{ entrada: 30, salida: 15 }`); y el loop cortado en `maxPasos: 3`, con 3 llamadas y `completa: false`.
    - `POST /asistente/chat` (5): un cliente y una clave equivocada no reciben `ajustar_stock`; el equipo ajusta y `GET /productos/POL-NEG-M` da 13; la resta imposible falla con `ok: false` y el stock sigue en 3; y sin pasos suficientes responde "No alcancé a terminar".
 4. Dos detalles del bloque HTTP:
    - `process.env.STAFF_API_KEY` se fija **antes** de importar `AppModule`, porque `ConfigModule` lee el entorno al importarse.

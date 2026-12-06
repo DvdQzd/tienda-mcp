@@ -61,7 +61,7 @@ Con "¿Puedo cambiar la talla si lo compré en oferta?" en `/asistente/chat`:
 2. El modelo responde con una llamada a herramienta, por ejemplo `buscar_politicas` con `{ "pregunta": "cambiar talla de producto en oferta" }`, y `finishReason` en `tool-calls`.
 3. El AI SDK valida esa entrada con el schema (`min(3)`) y ejecuta `execute`. Eso hace una llamada al proveedor de embeddings (`vectorizarUno`) y una consulta SQL.
 4. El objeto que devuelve `execute` se agrega al historial como resultado de herramienta, en formato JSON.
-5. Segunda llamada al proveedor de chat, con todo el historial. Como `stopWhen: stepCountIs(5)` todavía lo permite, el modelo puede buscar de nuevo o responder. Normalmente responde con texto y `finishReason` en `stop`.
+5. Segunda llamada al proveedor de chat, con todo el historial. Como `stopWhen: isStepCount(5)` todavía lo permite, el modelo puede buscar de nuevo o responder. Normalmente responde con texto y `finishReason` en `stop`.
 
 En total son dos llamadas al modelo de chat y una al de embeddings. El test de `documentos.spec.ts` comprueba el paso 4: revisa que el prompt de la segunda llamada (`doGenerateCalls[1]`) termine con un resultado que contiene `"fuente":"Cambios y devoluciones"`.
 

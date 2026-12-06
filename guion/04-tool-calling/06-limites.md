@@ -68,7 +68,7 @@ El AI SDK normaliza el motivo de término de cada proveedor a una lista fija. En
 `resultado.finishReason` es el del **último** paso. `completa` es `false` solo con `tool-calls`, `length` y `content-filter`, los tres casos en que el texto final no sirve tal cual. `error`, `interrupted` y `other` cuentan como completos. Es una decisión del proyecto, no una regla: si quieres ser más estricto, puedes exigir `finishReason === 'stop'`.
 
 ### Cómo llega cada caso a `completa: false`
-- **Límite de pasos.** El paso 5 pide una herramienta, el AI SDK la ejecuta, la condición `stepCountIs(5)` se cumple y el loop para. Último `finishReason`: `tool-calls`.
+- **Límite de pasos.** El paso 5 pide una herramienta, el AI SDK la ejecuta, la condición `isStepCount(5)` se cumple y el loop para. Último `finishReason`: `tool-calls`.
 - **`length`.** El modelo se quedó sin tokens de salida. Si alcanzó a pedir herramientas en ese paso, el AI SDK **no** las ejecuta: solo ejecuta con `stop` o `tool-calls`. Y no sigue el loop.
 - **`content-filter`.** Igual: no ejecuta herramientas y no sigue.
 

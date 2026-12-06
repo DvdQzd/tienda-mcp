@@ -51,7 +51,7 @@ Fíjate en lo que el prompt **no** hace: no contiene los plazos de 30 y 10 días
 - `instructions`: el texto de `INSTRUCCIONES_POSTVENTA`.
 - `messages`: el historial más la pregunta nueva.
 - `tools`: `{ ...this.herramientas.paraAiSdk(), ...this.documentos.paraAiSdk() }`, o sea `consultar_pedido`, `solicitar_postventa` y `buscar_politicas`. Cada una viaja al proveedor como nombre, descripción y JSON Schema.
-- `stopWhen: stepCountIs(6)`, porque `maxPasos: 6`.
+- `stopWhen: isStepCount(6)`, porque `maxPasos: 6`.
 
 Un **paso** es una llamada al modelo. Si el modelo responde con una llamada a herramienta, el SDK ejecuta `execute`, agrega el resultado a los mensajes y vuelve a llamar al modelo. Ese es el segundo paso. La demo de la 9.6 en el segundo turno usa unos tres pasos: `consultar_pedido`, `solicitar_postventa` y la respuesta final en texto. `buscar_politicas` suma uno más. El valor 6 deja margen para que el modelo corrija una llamada mal armada.
 
