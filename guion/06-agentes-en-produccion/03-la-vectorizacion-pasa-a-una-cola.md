@@ -15,7 +15,7 @@
    ```ts
    @InjectQueue(COLA_VECTORIZACION) private readonly cola: Queue<{ sku: string }>,
    ```
-2. Reemplazar el cuerpo de `alCambiarTexto` por un `this.cola.add('sincronizar', { sku }, { ... })` con estas opciones:
+2. Reemplazar el cuerpo de `alCambiarTexto` por un `this.cola.add('sincronizar', { sku }, { ... })` dentro de `usarCola` (6.2), en un `try/catch` que deja un warning si Redis no responde. Con estas opciones:
    - ``deduplication: { id: `producto:${sku}`, keepLastIfActive: true }``
    - `attempts: 5` y `backoff: { type: 'exponential', delay: 2_000 }` (espera 2, 4, 8 y 16 s)
    - `removeOnComplete: true` y `removeOnFail: { age: 7 * 24 * 3600 }` (los fallidos quedan una semana para revisarlos)
@@ -34,7 +34,7 @@
 - El job lleva solo el SKU. El worker lee el texto actual al correr, así que no importa qué edición creó el job.
 - Deduplicación: mientras el job espera en la cola, otras ediciones del mismo producto no crean jobs nuevos. Si llega una edición mientras el job corre, `keepLastIfActive` agenda uno más para cuando termine. Nunca hay más de dos: uno corriendo y uno esperando.
 - Escritura optimista: si el texto cambió mientras se esperaba al proveedor, ese vector se descarta, porque describe algo que ya no existe. El job que viene después calcula el bueno.
-- Si se agotan los 5 intentos, el producto queda pendiente y el backfill del 5b lo arregla la próxima vez que corra (al arrancar con `VECTORIZAR_AL_ARRANCAR=true`, o con `npm run vectorizar`).
+- Si se agotan los 5 intentos, o si Redis no responde al encolar, el producto queda pendiente y el backfill del 5b lo arregla la próxima vez que corra (al arrancar con `VECTORIZAR_AL_ARRANCAR=true`, o con `npm run vectorizar`).
 - Desde ahora `npm run vectorizar` también necesita Redis: levanta la app entera, y la app se conecta a la cola al arrancar. Antes de correrlo, `docker compose up -d`.
 
 ## Cierre
@@ -47,7 +47,7 @@
 Sigamos un `PATCH /productos/LIN-BEI-M` que cambia la descripción.
 
 1. `ProductosService.actualizar()` guarda en Postgres y emite `producto.texto-cambiado` con `this.eventos.emit(...)`. No espera a los listeners: el `PATCH` responde igual de rápido.
-2. `alCambiarTexto` llama a `cola.add('sincronizar', { sku: 'LIN-BEI-M' }, opciones)`. El script Lua revisa la deduplicación: intenta `SET bull:vectorizacion:de:producto:LIN-BEI-M <id> NX`. Si la llave no existía, guarda el hash del job y empuja el id a `bull:vectorizacion:wait`.
+2. `alCambiarTexto` llama a `cola.add('sincronizar', { sku: 'LIN-BEI-M' }, opciones)` a través de `usarCola`. El script Lua revisa la deduplicación: intenta `SET bull:vectorizacion:de:producto:LIN-BEI-M <id> NX`. Si la llave no existía, guarda el hash del job y empuja el id a `bull:vectorizacion:wait`.
 3. Un worker libre (hay hasta 4 por proceso, por `concurrency: 4`) mueve el id de `wait` a `active` y crea el lock `bull:vectorizacion:<id>:lock` con 30 s de vida. El worker lo renueva cada 15 s mientras trabaja.
 4. Se llama a `process(job)`, que hace `vectorizacion.sincronizar('LIN-BEI-M')`. Esa función lee el producto actual, solo si está pendiente, llama al proveedor y guarda.
 5. Si `process` termina bien, el script `moveToFinished` borra la llave de deduplicación. Como hay `removeOnComplete: true`, borra también el hash del job. Si quedó una edición guardada para después (ver abajo), crea el job siguiente.
@@ -94,7 +94,7 @@ Alternativas:
 - Una columna `version` que suba en cada edición: funciona igual de bien, pero agrega una columna y obliga a mantenerla. Comparar los textos aprovecha que justo esos campos son los que se vectorizan.
 
 ### El hueco entre Postgres y Redis
-Guardar el producto y encolar el job son dos escrituras en dos sistemas distintos. Si el proceso muere después del `save` y antes de que el `add` llegue a Redis, el job se pierde. Lo mismo si Redis está caído y el proceso se reinicia antes de que vuelva.
+Guardar el producto y encolar el job son dos escrituras en dos sistemas distintos. Si el proceso muere después del `save` y antes de que el `add` llegue a Redis, el job se pierde. Lo mismo si Redis está caído: a los 2 s, `usarCola` se rinde y el log muestra `No se pudo encolar la vectorización de LIN-BEI-M: Las colas no están disponibles…`. El `PATCH` ya había respondido, porque el evento no se espera.
 
 La red de seguridad es el backfill del 5b: toma todo lo que esté pendiente. La solución formal se llama "outbox": guardar el pedido en una tabla de Postgres dentro de la misma transacción y que otro proceso lo pase a la cola. Para vectorizar no vale la pena, porque el backfill ya cubre el caso.
 

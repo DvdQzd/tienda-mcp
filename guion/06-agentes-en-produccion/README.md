@@ -55,6 +55,7 @@ El cliente no espera al modelo: recibe un id al tiro y consulta el estado, que e
 - Redis y BullMQ (6.2): Redis guarda cada job en un hash y sus estados en listas y sorted sets (`bull:<cola>:wait`, `:active`, `:completed`…). BullMQ cambia de estado con scripts Lua atómicos.
 - Queue, Worker y `@nestjs/bullmq` (6.2, 6.3, 6.4): `registerQueue` crea los productores que se inyectan con `@InjectQueue`. `@Processor` más `WorkerHost` crea un worker por proceso, con su `concurrency`.
 - Conexión a Redis (6.2): `maxRetriesPerRequest: null` para que los workers esperen a Redis en vez de fallar, `rediss://` para TLS y la db en la ruta de la URL.
+- `usarCola` (6.2): con Redis caído, encolar espera. El tope de 2 s responde 503 en vez de dejar el request colgado.
 - Reintentos con backoff (6.3): `attempts: 5` y `backoff` exponencial de 2 s esperan 2, 4, 8 y 16 s entre intentos.
 - Deduplicación (6.3): `deduplication` con `keepLastIfActive` deja como mucho un job activo y uno esperando por producto.
 - Escritura optimista (6.3): el `UPDATE` exige que el texto siga igual; si cambió, el vector viejo se descarta.

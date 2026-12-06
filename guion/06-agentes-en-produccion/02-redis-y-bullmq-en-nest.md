@@ -23,6 +23,7 @@
 4. Crear `src/colas/colas.module.ts`:
    - Las constantes `COLA_VECTORIZACION = 'vectorizacion'` y `COLA_TAREAS = 'tareas-agente'`.
    - `conexionRedis(url)`: arma `host`, `port`, `username`, `password` y `db` a partir de la URL, con `maxRetriesPerRequest: null` y `tls: {}` cuando la URL empieza con `rediss://` (los Redis administrados de las plataformas de deploy suelen exigir TLS).
+   - `usarCola(cola, accion)`: corre la acción con un tope de 2 s. Si Redis no responde, lanza `ServiceUnavailableException` (503). La usan la 6.3 y la 6.4.
    - El módulo `@Global()` con `BullModule.forRootAsync` (lee `REDIS_URL` desde `ConfigService`), `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` y `exports: [BullModule]`.
 5. `src/app.module.ts`: importar `ColasModule` justo después de `DatabaseModule`.
 6. `test/setup.ts`: agregar `process.env.REDIS_URL = process.env.REDIS_URL_TEST ?? 'redis://localhost:6379/1'`. Así los tests usan la db 1 y nunca tocan las colas de desarrollo. Para eso `conexionRedis` lee la db desde la ruta de la URL.
@@ -32,6 +33,7 @@
 - Redis guarda las colas: los jobs sobreviven a un reinicio de la app. BullMQ es la librería que las maneja y `@nestjs/bullmq` la conecta con la inyección de dependencias de Nest.
 - BullMQ 6 declara `ioredis` como dependencia opcional (peer), así que hay que instalarlo aparte o la app no arranca. Me pasó al escribir el módulo.
 - `maxRetriesPerRequest: null` es obligatorio para los workers: si Redis se cae un rato, el worker espera a que vuelva en vez de botar errores.
+- La otra cara: con Redis caído, encolar tampoco falla, espera. Por eso `usarCola` corta a los 2 s y responde 503 en vez de dejar el request colgado.
 - El módulo es global: cualquier service puede inyectar una cola con `@InjectQueue(...)` sin importar nada más.
 
 ## Cierre
@@ -70,7 +72,7 @@ Los tests usan la db 1 (`redis-cli -n 1`), así que no se mezclan con esto.
 ### Cómo conecta `@nestjs/bullmq` las piezas
 - `BullModule.forRootAsync` guarda la configuración común: aquí, solo la conexión.
 - `BullModule.registerQueue({ name: COLA_VECTORIZACION }, { name: COLA_TAREAS })` crea un `Queue` de BullMQ por cola y lo registra como provider. `@InjectQueue(COLA_TAREAS)` lo inyecta. Un `Queue` solo produce: agrega jobs y los consulta.
-- Una clase con `@Processor(nombre)` que extiende `WorkerHost` hace que, al arrancar, el `BullExplorer` de `@nestjs/bullmq` cree un `Worker` de BullMQ. Las opciones del decorador (`concurrency`, `maxStalledCount`) se mezclan con la conexión de `forRoot`.
+- Una clase con `@Processor(nombre)` que extiende `WorkerHost` hace que, al arrancar, el `BullExplorer` de `@nestjs/bullmq` cree un `Worker` de BullMQ. Las opciones del decorador (`concurrency`, `maxStalledCount`) se mezclan con las de su cola, que traen la conexión de `forRoot`.
 - Al cerrar la app, `BullExplorer.onModuleDestroy` llama a `worker.close()`, que espera los jobs en curso. Después se cierran las colas.
 
 Cada `Queue` abre su propia conexión a Redis. Cada `Worker` abre además una conexión bloqueante: espera trabajo con un comando bloqueante sobre la llave `:marker`, en vez de preguntar cada cierto tiempo.
@@ -78,9 +80,45 @@ Cada `Queue` abre su propia conexión a Redis. Cada `Worker` abre además una co
 ### `maxRetriesPerRequest: null`
 Es una opción de ioredis. Por defecto, si la conexión se cae, ioredis encola los comandos y los reintenta hasta 20 veces por comando; después los rechaza con un error. Con `null` no hay límite: el comando espera hasta que Redis vuelva.
 
-En los workers, BullMQ exige `null`. Si le pasas opciones con otro valor, lo reemplaza por `null` y avisa en consola ("BullMQ: WARNING! Your redis options maxRetriesPerRequest must be null…"). Si le pasas una instancia de ioredis con otro valor, lanza un error.
+En los workers, BullMQ exige `null`. Si le pasas opciones con otro número, avisa en consola ("BullMQ: WARNING! Your redis options maxRetriesPerRequest must be null…") y lo cambia a `null`, pero solo en la conexión bloqueante. La conexión principal del worker, la que marca los jobs como terminados, se queda con tu número. Lo ves en `node_modules/bullmq/dist/cjs/classes/redis-connection.js` y lo comprobé con un worker de prueba. Si le pasas una instancia de ioredis con otro valor, lanza un error.
 
-Ojo con el otro lado. `conexionRedis` también aplica `null` a los `Queue`, que son productores. Con Redis caído, un `cola.add()` no falla: espera. El `PATCH` de productos no lo nota, porque el evento se emite con `emit` y no se espera. Pero `POST /asistente/tareas` quedaría colgado hasta que Redis vuelva. La guía de conexiones de BullMQ sugiere, para productores, dejar el valor por defecto o usar uno bajo, para que el error llegue rápido. No se cambió en el curso, pero tenlo en cuenta en producción.
+### Con Redis caído, encolar espera: `usarCola`
+`conexionRedis` también aplica `null` a los `Queue`, que son productores. Con Redis caído, un `cola.add()` no falla: espera a que Redis vuelva. Sin un tope, `POST /asistente/tareas` quedaría colgado, y el listener del `PATCH` de productos no terminaría nunca.
+
+La guía de BullMQ recomienda otra configuración para los productores: `enableOfflineQueue: false` o un `maxRetriesPerRequest` bajo, para que el error llegue al tiro. Con `@nestjs/bullmq` 12 no se puede separar así. El `BullExplorer` crea cada worker con la conexión de su cola (`queueRef.opts.connection`), así que lo que le pongas al productor también lo recibe el worker. La única salida sería pasar `connection` en `@Processor`, pero el decorador se evalúa al importar el archivo, antes de que `ConfigModule` lea el `.env`.
+
+Por eso el tope va en el código que usa la cola, en `colas.module.ts`:
+
+```ts
+const ESPERA_REDIS_MS = 2_000;
+const REDIS_NO_RESPONDE = 'Las colas no están disponibles: Redis no responde. Intenta en unos segundos.';
+
+// Usa la cola (encolar, leer un job) sin dejar el request colgado si Redis no está.
+// La conexión es una sola: cada worker hereda la de su cola y necesita maxRetriesPerRequest: null.
+// Con eso, si Redis está caído, cola.add() espera a que vuelva. Aquí, 2 s como máximo y luego 503.
+export async function usarCola<T>(cola: Queue, accion: () => Promise<T>): Promise<T> {
+  let plazo: NodeJS.Timeout | undefined;
+  const tiempoAgotado = new Promise<never>((_, rechazar) => {
+    plazo = setTimeout(() => rechazar(new ServiceUnavailableException(REDIS_NO_RESPONDE)), ESPERA_REDIS_MS);
+  });
+  try {
+    // Si Redis no conectó desde el arranque, la acción ni se intenta.
+    await Promise.race([cola.waitUntilReady(), tiempoAgotado]);
+    // Si se cayó después, el comando queda esperando en ioredis y puede completarse cuando vuelva.
+    return await Promise.race([accion(), tiempoAgotado]);
+  } finally {
+    clearTimeout(plazo);
+  }
+}
+```
+
+Son dos carreras (`Promise.race`) contra el mismo temporizador de 2 s:
+- La primera espera `cola.waitUntilReady()`. Si Redis no estaba al arrancar, la conexión nunca queda lista y la acción ni se intenta: el job no aparece más tarde.
+- La segunda corre la acción. Si Redis se cayó después de conectar, ioredis guarda el comando en su cola offline y lo manda cuando Redis vuelve. El request ya respondió 503, pero el job puede quedar encolado igual. En una tarea del asistente, eso significa que puede correr aunque el cliente vio el error.
+
+BullMQ trae la opción `skipWaitingForReady` para no esperar la conexión. La probé y no sirve aquí: si Redis no estaba al arrancar, la cola queda rota aunque Redis vuelva después.
+
+Lo usan `TareasService.crear()` y `estado()` (6.4) y `alCambiarTexto` (6.3). El test `test/redis-caido.spec.ts` (6.9) lo prueba con `REDIS_URL=redis://localhost:6399`, un puerto donde no hay nada.
 
 ### `conexionRedis` y la URL
 `new URL('rediss://default:clave@host:6380/2')` entrega `protocol: 'rediss:'`, `hostname`, `port`, `username`, `password` y `pathname: '/2'`. De ahí sale la db (`2`) y el `tls: {}`. Un objeto `tls` vacío activa TLS con las opciones por defecto de Node, que verifican el certificado.
@@ -94,6 +132,7 @@ Una trampa: `URL` deja la clave codificada. Con `redis://default:p%40ss@host`, `
 
 ### Errores típicos
 - `ECONNREFUSED 127.0.0.1:6379` al arrancar: Redis no está arriba. `docker compose up -d`.
+- `503` con `Las colas no están disponibles: Redis no responde`: Redis se cayó o `REDIS_URL` apunta a otro lado. Es `usarCola` cortando a los 2 s.
 - Un error de módulo no encontrado para `ioredis`: falta instalarlo. Es dependencia peer opcional de BullMQ 6.
 - `IMPORTANT! Eviction policy is allkeys-lru. It should be "noeviction"`: lo imprime BullMQ al conectarse a un Redis que puede borrar llaves cuando se llena la memoria. Con eso se pueden perder jobs. En un Redis administrado, cambia `maxmemory-policy` a `noeviction`.
 - Jobs que desaparecen al recrear el contenedor: el compose del curso no le define volumen ni activa AOF a Redis. En desarrollo no importa; en producción, revisa la persistencia de tu proveedor.
@@ -101,4 +140,5 @@ Una trampa: `URL` deja la clave codificada. Con `redis://default:p%40ss@host`, `
 ### Para leer más
 - https://docs.bullmq.io/guide/connections
 - https://docs.bullmq.io/guide/going-to-production
+- https://docs.bullmq.io/patterns/failing-fast-when-redis-is-down
 - https://docs.nestjs.com/techniques/queues
