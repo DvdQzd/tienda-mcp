@@ -15,7 +15,7 @@
 2. **`.env.example`** y `.env`: las dos variables con su comentario. Con el mock da lo mismo el valor; poner por ejemplo `1` y `5` para ver números.
 3. **`TrazasService.costo(entrada, salida)`**: `(entrada × precioEntrada + salida × precioSalida) / 1.000.000`, o `null` si falta alguno de los dos precios. `registrar()` lo usa al insertar.
 4. **`TrazasService.resumen(dias)`**: agrupa por `operacion`, `origen` y `modelo` con llamadas, errores, cortadas, tokens, `costo_usd` y `percentile_cont` para `p50_ms` y `p95_ms`. Una segunda consulta con `unnest(herramientas)` cuenta las herramientas más usadas. Al final, un total con llamadas, errores y costo.
-5. **`ObservabilidadController`**: `GET /observabilidad/resumen?dias=7` (`dias` entre 1 y 90, por defecto 7), con la misma revisión de `x-staff-key`.
+5. **`ObservabilidadController`**: `GET /observabilidad/resumen?dias=7` (`dias` entre 1 y 90, por defecto 7, también con `?dias=` vacío), con la misma revisión de `x-staff-key`.
 6. Reiniciar el servidor (para que lea el `.env`), hacer un par de preguntas y pedir el resumen:
    ```bash
    curl -s "localhost:3000/observabilidad/resumen?dias=7" -H "x-staff-key: $STAFF_API_KEY"
@@ -67,6 +67,13 @@ const opcional = <T extends z.ZodType>(schema: T) =>
 Sin el `preprocess`, `PRECIO_ENTRADA_USD_MILLON=` (vacío) llegaría como `''`, y `z.coerce.number()` lo convertiría en `0`. Tendrías un costo de 0 que parece real. Con el helper, vacío es `undefined`, y `costo()` devuelve `null` si falta cualquiera de los dos precios. `null` significa "no sabemos"; `0` significaría "fue gratis".
 
 El costo se calcula al insertar y queda fijo. Si mañana cambias el precio, las filas viejas no se recalculan. Es lo correcto para saber cuánto costó cada mes, y es la razón de que las filas de 8.2 queden en `null` para siempre.
+
+### `?dias=` vacío
+La query del controlador tiene el mismo problema que el `.env`. `?dias=` vacío llega como `''`, `z.coerce.number()` lo convierte en 0 y `min(1)` respondería 400. Por eso `dias` y `limite` usan `vacioEsNoEnviado`, el helper del pipe (2.4). Hace lo mismo que `opcional()`, pero sin agregar `.optional()`: aquí el valor por defecto lo pone `.default(7)` (`.default(50)` en `limite`).
+
+```ts
+const resumenSchema = z.object({ dias: vacioEsNoEnviado(z.coerce.number().int().min(1).max(90).default(7)) });
+```
 
 ### Percentiles: p50 y p95
 El percentil 95 (p95) es el valor bajo el cual queda el 95% de las mediciones. El p50 es la mediana: la mitad tarda menos, la mitad tarda más.

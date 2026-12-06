@@ -51,7 +51,7 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
    Respuesta esperada: `{"respuesta":"[mock] Recibí tu pregunta: «¿Tienen polerones grises?». Configura AI_PROVIDER para usar un modelo real.","uso":{"entrada":37,"salida":14}}`
 
 6. Demo, pregunta de puros espacios (`-d '{"pregunta":"   "}'`): responde `400` con `"message":["pregunta: Too small: expected string to have >=1 characters"]`.
-7. El mismo pipe sirve para la query. En `productos.controller.ts`, `stock-bajo` valida el umbral con `z.object({ umbral: z.coerce.number().int().min(0).optional() })` y `@Query(new ZodValidationPipe(umbralSchema))`. Demo: `curl -i 'localhost:3000/productos/stock-bajo?umbral=abc'` responde `400` (antes devolvía `[]`, porque `Number('abc')` es `NaN`).
+7. El mismo pipe sirve para la query. En `productos.controller.ts`, `stock-bajo` valida el umbral con `z.object({ umbral: vacioEsNoEnviado(z.coerce.number().int().min(0).optional()) })` y `@Query(new ZodValidationPipe(umbralSchema))`. `vacioEsNoEnviado` vive junto al pipe: convierte `''` en `undefined`, así `?umbral=` vacío usa el 5 por defecto. Demo: `curl -i 'localhost:3000/productos/stock-bajo?umbral=abc'` responde `400` (antes devolvía `[]`, porque `Number('abc')` es `NaN`).
 
 ## Decir sí o sí
 - Validamos con el mismo Zod que usamos para el `.env` y para las herramientas MCP: una sola forma de validar en todo el proyecto.
@@ -62,7 +62,7 @@ curl -X POST localhost:3000/asistente/preguntar -H 'content-type: application/js
 - Este endpoint es público y cada pregunta cuesta tokens. El límite por IP llega en el módulo 8.
 
 ## Cierre
-- El `curl` responde `200` con el eco del mock y el uso; la pregunta vacía, `400`; `umbral=abc`, `400`.
+- El `curl` responde `200` con el eco del mock y el uso; la pregunta vacía, `400`; `umbral=abc`, `400`; `umbral=` vacío, lo mismo que sin umbral.
 - "Con el mock la respuesta llega al tiro, pero un modelo real se puede demorar varios segundos. En la próxima lección la mandamos por partes."
 
 ## A fondo
@@ -114,7 +114,16 @@ En Nest, un `@Post()` responde 201 Created por defecto. 201 dice que se creó un
 
 Antes el controlador hacía `umbral ? Number(umbral) : undefined`. Con `abc`, `stockBajo(NaN)` filtraba `p.stock <= NaN`, que siempre es `false`, y devolvía `[]`.
 
-Ojo con un caso borde del código actual: `?umbral=` (vacío). Express lo entrega como `''`, `Number('')` es 0 y la respuesta trae solo los productos sin stock (hoy, `POL-BLA-M`). Antes, el string vacío caía en el valor por defecto de 5. No lo cambiamos en el código: queda anotado.
+Ojo con `?umbral=` (vacío). Express lo entrega como `''`, y `Number('')` es 0, no `NaN`. Con `z.coerce.number()` solo, la respuesta traería solo los productos sin stock (hoy, `POL-BLA-M`). Antes, el string vacío caía en el valor por defecto de 5. Por eso el schema envuelve el número con `vacioEsNoEnviado`, en `src/common/zod-validation.pipe.ts`:
+
+```ts
+export const vacioEsNoEnviado = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema);
+```
+
+`z.preprocess` corre antes que el schema de adentro. `''` pasa a `undefined`, `.optional()` lo acepta y `stockBajo(umbral = 5)` usa su valor por defecto. Es la misma regla del `.env` de la 1.5: `VARIABLE=` vacía cuenta como no definida. `'abc'` no es vacío, sigue hasta `z.coerce.number()` y responde 400 como antes. Un espacio (`?umbral=%20`) no es `''`: `Number(' ')` es 0. Lo dejamos así, igual que en el `.env`.
+
+Se podría hacer en el pipe, solo para la query: Nest le pasa `metadata.type` (`'body'` o `'query'`). Preferimos el helper porque queda a la vista: el schema de cada campo dice que vacío es no enviado.
 
 ### Errores típicos
 - Olvidar `-H 'content-type: application/json'` en curl. Con `-d`, curl manda `application/x-www-form-urlencoded`. Express lo parsea como formulario, el JSON entero queda como nombre de un campo y la respuesta es `pregunta: Invalid input: expected string, received undefined`.
