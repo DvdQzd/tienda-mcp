@@ -52,6 +52,23 @@ describe('ProductosService (Postgres)', () => {
     expect((await productos.buscar('basica blanco')).map((p) => p.sku)).toEqual(['POL-BLA-M', 'POL-BLA-S']);
   });
 
+  it('buscar no mezcla polera con polerón: compara palabras completas', async () => {
+    ({ app } = await crearApp());
+    const productos = app.get(ProductosService);
+    const resumen = async (texto: string) => {
+      const encontrados = await productos.buscar(texto);
+      return { categorias: [...new Set(encontrados.map((p) => p.categoria))], total: encontrados.length };
+    };
+    const poleras = { categorias: ['polera'], total: (await productos.filtrar({ categoria: 'polera' })).length };
+    const polerones = { categorias: ['poleron'], total: (await productos.filtrar({ categoria: 'poleron' })).length };
+
+    for (const texto of ['polera', 'poleras', 'Poleras']) expect(await resumen(texto)).toEqual(poleras);
+    for (const texto of ['polerón', 'polerones', 'poleron', 'Poleron']) expect(await resumen(texto)).toEqual(polerones);
+    const negras = await productos.buscar('poleras negras');
+    expect(negras.map((p) => p.sku)).toEqual(expect.arrayContaining(['POL-NEG-L', 'POL-NEG-M']));
+    expect(negras.every((p) => p.categoria === 'polera' && p.color === 'negro')).toBe(true);
+  });
+
   it('ajustarStock no permite dejar el stock negativo, ni con ajustes simultáneos', async () => {
     ({ app } = await crearApp());
     const productos = app.get(ProductosService);
