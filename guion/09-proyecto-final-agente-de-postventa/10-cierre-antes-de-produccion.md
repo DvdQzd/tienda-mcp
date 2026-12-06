@@ -14,7 +14,7 @@
    ```bash
    npm test
    ```
-   Resultado: 130 tests en verde (107 de los módulos anteriores y 23 de `test/postventa.spec.ts`).
+   Resultado: 144 tests en verde (121 de los módulos anteriores y 23 de `test/postventa.spec.ts`).
 3. La lista de verificación, punto por punto:
    - Variables de entorno completas y precios del modelo configurados (`PRECIO_ENTRADA_USD_MILLON`, `PRECIO_SALIDA_USD_MILLON`). `TRUST_PROXY` según haya o no un proxy delante.
    - OAuth con `OAUTH_STORE=postgres` y `EQUIPO_GITHUB` con las personas correctas.
@@ -33,7 +33,7 @@
 - Ese es el cierre del curso.
 
 ## Cierre
-- `npm test` con 130 tests en verde: el código queda igual a la rama `modulo-09`.
+- `npm test` con 144 tests en verde: el código queda igual a la rama `modulo-09`.
 - «Con esto tienes un backend con IA que puedes defender frente a tu equipo: qué hace el modelo, qué decide el código y cómo lo mides».
 
 ## A fondo

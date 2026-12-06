@@ -1,6 +1,6 @@
 # Módulo 4 · Tool calling
 
-Al terminar, el asistente consulta el catálogo y el stock por su cuenta, corrige sus propios errores, se detiene a tiempo, y solo el equipo de la tienda puede pedirle que modifique el stock. Código final: rama `modulo-04`, con 34 tests pasando. Duración total: unos 76 minutos.
+Al terminar, el asistente consulta el catálogo y el stock por su cuenta, corrige sus propios errores, se detiene a tiempo, y solo el equipo de la tienda puede pedirle que modifique el stock. Código final: rama `modulo-04`, con 42 tests pasando. Duración total: unos 76 minutos.
 
 **Diagrama:** loop de tool calling · máximo 5 vueltas.
 

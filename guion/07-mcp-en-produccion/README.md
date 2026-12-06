@@ -1,6 +1,6 @@
 # Módulo 7 · MCP en producción
 
-Al terminar, el servidor MCP exige login con GitHub (OAuth 2.1 con registro dinámico del cliente y PKCE), cada usuario ve solo las herramientas de su rol, `ajustar_stock` llega a MCP solo para el equipo, hay un resource y un prompt, y la app está lista para desplegarse con Docker y un `GET /salud`. Código final: rama `modulo-07` (parte de `modulo-06`), con 71 tests pasando (62 del módulo 6 + 9 nuevos). Duración total: unos 85 minutos.
+Al terminar, el servidor MCP exige login con GitHub (OAuth 2.1 con registro dinámico del cliente y PKCE), cada usuario ve solo las herramientas de su rol, `ajustar_stock` llega a MCP solo para el equipo, hay un resource y un prompt, y la app está lista para desplegarse con Docker y un `GET /salud`. Código final: rama `modulo-07` (parte de `modulo-06`), con 83 tests pasando (62 del módulo 6 + 9 nuevos). Duración total: unos 85 minutos.
 
 ## Flujo OAuth de un cliente MCP
 

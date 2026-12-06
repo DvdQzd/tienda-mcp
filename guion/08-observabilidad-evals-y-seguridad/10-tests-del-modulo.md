@@ -15,7 +15,7 @@
    - `test/helpers.ts`: el `TRUNCATE` agrega `trazas_llm` y `ajustes_stock`, así cada test parte sin trazas ni ajustes registrados.
    - `test/herramientas.spec.ts`: el helper `pedirYAprobar()` pide el ajuste, comprueba `esperando_aprobacion` y aprueba (con `aprobaciones: [...]`). Los dos tests de `ajustar_stock` vuelven a pasar.
    - `test/mcp-produccion.spec.ts`: un test nuevo con el cliente MCP del módulo 7. El mismo ajuste con la misma `claveIdempotencia`, dos veces, resta una sola vez. La misma clave con otra cantidad vuelve con `isError`. En `ajustes_stock` queda una fila con referencia `mcp:persona-del-equipo:venta-0001-abc`.
-2. **`observabilidad.spec.ts`** (15 tests): la redacción (tapa email, RUT y tarjeta; el celular en cinco formatos con `it.each`, de `+56 9 8765 4321` a `987654321`; no toca SKUs, precios ni tallas; vista previa corta), la traza del chat con request id, herramientas, tokens y costo (`(20 × 1 + 10 × 5) / 1.000.000` = 0,00007 dólares), el id generado cuando no viene, el error del proveedor registrado, `tarea:<id>` en las tareas y `/observabilidad` (resumen, filtros y 403).
+2. **`observabilidad.spec.ts`** (16 tests): la redacción (tapa email, RUT y tarjeta; el celular en cinco formatos con `it.each`, de `+56 9 8765 4321` a `987654321`; no toca SKUs, precios ni tallas; vista previa corta), la traza del chat con request id, herramientas, tokens y costo (`(20 × 1 + 10 × 5) / 1.000.000` = 0,00007 dólares), el id generado cuando no viene, el error del proveedor registrado, `tarea:<id>` en las tareas y `/observabilidad` (resumen, filtros y 403). Uno más revisa que `?dias=` y `?limite=` vacíos usan su valor por defecto y que un texto responde 400.
 3. **`seguridad.spec.ts`** (13 tests): aprobación humana (pendiente sin cambiar el stock, rechazo con motivo, una sola vez → 409, sin clave → 403, aprobación inventada → 409, body inválido → 400), la tarea que se rechaza sola, los dos de inyección de prompts, el límite (20 en `200`, el 21 en `429` sin llamar al modelo) y tres de las reglas nuevas de 8.8:
    - con dos acciones pendientes, una pregunta nueva da 409, aprobar solo una da 409, y aprobar las dos juntas aplica los dos ajustes;
    - la misma llamada a `ajustar_stock` ejecutada dos veces (mismo `toolCallId`) suma una sola vez y deja una fila en `ajustes_stock`;
@@ -26,7 +26,7 @@
    ```bash
    npm test
    ```
-   Esperado: 13 archivos y **107 tests** en verde (71 que venían del módulo 7 y 36 nuevos).
+   Esperado: 15 archivos y **121 tests** en verde (83 que venían del módulo 7 y 38 nuevos).
 
 ## Decir sí o sí
 - Los tests verifican el mecanismo con modelos falsos (`MockLanguageModelV4`): que la traza se guarde, que la aprobación sirva una vez, que el límite corte. Los evals miden la calidad con modelos reales. Se necesitan los dos.
@@ -34,7 +34,7 @@
 - Sobre la carrera: al agregar trazas cambiaron los tiempos y un test de tareas empezó a fallar de vez en cuando. El bug existía desde el módulo 6 (se leía el job antes que su estado) y se arregló leyendo primero el estado. Un test que falla "a veces" casi siempre es un bug de verdad.
 
 ## Cierre
-- `npm test` con los 107 tests en verde. El código final es la rama `modulo-08`.
+- `npm test` con los 121 tests en verde. El código final es la rama `modulo-08`.
 - En el módulo 9 juntamos todo en un proyecto final: un agente de postventa con trazas, límites, aprobación de una persona y sus propios evals de red team.
 
 ## A fondo

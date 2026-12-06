@@ -22,7 +22,7 @@
    - Usa los filtros que entiende el modelo y devuelve `PLN-GRI-L` y `PLN-GRI-XL`.
    - El schema que recibe el modelo solo tiene los colores del catálogo: `"enum":["negro","blanco","gris","azul"]`.
    - Si el modelo responde `???` dos veces, la API responde 200 con `entendido: false`, `productos: []` y una `sugerencia`.
-5. Terminal: `npm test`. Resultado: `Test Files  5 passed (5)` y `Tests  23 passed (23)` (los 13 del módulo 2 más 10 nuevos).
+5. Terminal: `npm test`. Resultado: `Test Files  5 passed (5)` y `Tests  30 passed (30)` (los 20 del módulo 2 más 10 nuevos).
 
 ## Decir sí o sí
 - `MockLanguageModelV4` acepta un arreglo de respuestas: la primera llamada recibe la primera, la segunda la segunda. Así se prueba el camino «mala y después buena» sin un modelo real.
@@ -31,7 +31,7 @@
 - Estos tests no gastan tokens y corren en segundos, igual que los del módulo 2.
 
 ## Cierre
-- Comprobación: `npm test` con 23 tests en verde y `npx tsc --noEmit` sin errores. El código queda igual a la rama `modulo-03`.
+- Comprobación: `npm test` con 30 tests en verde y `npx tsc --noEmit` sin errores. El código queda igual a la rama `modulo-03`.
 - Siguiente: hasta ahora el modelo devuelve datos y el código decide qué hacer con ellos. En el módulo 4 el modelo pide ejecutar herramientas (tool calling), y otra vez es el código el que decide cuáles existen y las ejecuta.
 
 ## A fondo

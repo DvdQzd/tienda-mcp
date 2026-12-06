@@ -36,7 +36,7 @@
 - `doGenerateCalls` guarda lo que recibió el modelo en cada llamada: así se prueba qué herramientas vio y qué error leyó.
 
 ## Cierre
-- `npm test` muestra `Test Files  6 passed (6)` y `Tests  34 passed (34)` (23 del módulo 3 + 9 de `herramientas.spec.ts` + 1 de `env.spec.ts` + 1 de la búsqueda).
+- `npm test` muestra `Test Files  6 passed (6)` y `Tests  42 passed (42)` (30 del módulo 3 + 9 de `herramientas.spec.ts` + 1 de `env.spec.ts` + 2 de la búsqueda).
 - "El asistente ya consulta, corrige, se detiene y respeta permisos. En el módulo 5 los productos pasan a Postgres sin tocar estas herramientas."
 
 ## A fondo

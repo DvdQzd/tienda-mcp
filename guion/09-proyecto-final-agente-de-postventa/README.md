@@ -1,6 +1,6 @@
 # Módulo 9 · Proyecto final: agente de postventa
 
-Al terminar, el cliente consulta su pedido demostrando que es suyo (número + correo), pide un cambio o una devolución, la política se aplica en el código, la solicitud queda pendiente (una por pedido), el equipo la resuelve desde Claude por MCP o por REST y el cliente recibe el aviso por una cola. Todo con trazas, límites y evals. Formato: guiado paso a paso, igual que los módulos anteriores. Punto de partida: rama `modulo-08`. Código final: rama `modulo-09`, con 130 tests pasando (23 nuevos en `test/postventa.spec.ts`). Duración total: unos 102 minutos.
+Al terminar, el cliente consulta su pedido demostrando que es suyo (número + correo), pide un cambio o una devolución, la política se aplica en el código, la solicitud queda pendiente (una por pedido), el equipo la resuelve desde Claude por MCP o por REST y el cliente recibe el aviso por una cola. Todo con trazas, límites y evals. Formato: guiado paso a paso, igual que los módulos anteriores. Punto de partida: rama `modulo-08`. Código final: rama `modulo-09`, con 144 tests pasando (23 nuevos en `test/postventa.spec.ts`). Duración total: unos 102 minutos.
 
 **El modelo conversa; el código y una persona deciden.**
 

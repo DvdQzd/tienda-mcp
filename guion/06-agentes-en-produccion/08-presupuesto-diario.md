@@ -9,6 +9,7 @@
 - `docker compose up -d` y `npm run start:dev`.
 - `.env` con `AI_PROVIDER=mock` (sirve igual: el mock informa tokens aproximados).
 - Abiertos: `src/config/env.ts`, `src/llm/llm.service.ts` y `src/tareas/tareas.controller.ts`.
+- Después de grabar, borrar la fila de hoy en `uso_diario` (paso 8) para que el presupuesto no siga agotado en las lecciones siguientes.
 
 ## En pantalla
 1. `env.ts`: `PRESUPUESTO_TOKENS_DIARIO` como entero positivo opcional, con un `z.preprocess` que convierte `''` en `undefined`. Así, si en el `.env` queda `PRESUPUESTO_TOKENS_DIARIO=` vacío, significa "sin tope" y no falla la validación. Agregarla a `.env.example`.

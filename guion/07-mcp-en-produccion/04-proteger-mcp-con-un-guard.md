@@ -43,7 +43,7 @@
 - Sin `GITHUB_CLIENT_ID`, el guard deja pasar: es el modo de desarrollo local. Por eso, en local, el transporte solo acepta pedidos sin `Origin` (Claude Code, el Inspector, curl) o desde páginas de `localhost`: una página cualquiera abierta en tu navegador no puede llamar a tu `/mcp` abierto. En producción protege OAuth.
 
 ## Cierre
-- `npx tsc --noEmit` sin errores, el `curl` del paso 8 da 401 y `npm test` sigue en verde con los 62 tests del módulo 6 (ninguno llama a `/mcp` todavía). En la próxima lección el guard, además de dejar pasar, decide qué rol tiene cada usuario.
+- `npx tsc --noEmit` sin errores, el `curl` del paso 8 da 401 y `npm test` sigue en verde con los 74 tests del módulo 6 (ninguno llama a `/mcp` todavía). En la próxima lección el guard, además de dejar pasar, decide qué rol tiene cada usuario.
 
 ## A fondo
 

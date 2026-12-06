@@ -21,9 +21,10 @@
    - **Vectorización por cola (2):** tres ediciones seguidas terminan con el vector del último texto. Si el proveedor falla una vez, el reintento a los 2 s termina vectorizando.
 4. En `asistente.spec.ts`, el test de validación suma `GET /asistente/tareas/123` → 404 (los ids son uuid).
 5. Crear `test/redis-caido.spec.ts`, con la app apuntando a `redis://localhost:6399`, donde no hay Redis. Dos tests: `POST /asistente/tareas` responde 503 en menos de 4 s, y un `PATCH` de producto responde 200 y el listener deja su warning en vez de quedar esperando.
-6. Correr la suite:
+6. Crear `test/conexion-redis.spec.ts`, dos tests de `conexionRedis` sin levantar la app: una clave con `%40` y `%25` llega decodificada (`p@ss%word`), y `rediss://.../4` activa TLS y lee la db 4, mientras `redis://localhost:6379` queda en la db 0, sin TLS ni credenciales.
+7. Correr la suite:
    ```bash
-   npm test   # → 62 tests en verde
+   npm test   # → 74 tests en verde
    ```
 
 ## Decir sí o sí
@@ -34,7 +35,7 @@
 - El modelo de los tests es un `MockLanguageModelV4` con respuestas en orden (`llamar(...)` y después `texto(...)`): el test decide qué "responde" el modelo.
 
 ## Cierre
-- `npm test` muestra 62 tests pasando, los 53 del 5b más los 9 nuevos. Es el estado de la rama `modulo-06`.
+- `npm test` muestra 74 tests pasando: los 61 del 5b más 13 nuevos (9 de `produccion.spec.ts`, 2 de `redis-caido.spec.ts` y 2 de `conexion-redis.spec.ts`). Es el estado de la rama `modulo-06`.
 - "El asistente ya está listo para producción. En el módulo 7 le toca al servidor MCP: login con GitHub, roles y deploy."
 
 ## A fondo

@@ -1,6 +1,6 @@
 # Módulo 5a · Postgres, pgvector y RAG sobre documentos
 
-Al terminar, los productos viven en Postgres con TypeORM y migraciones, el stock se ajusta sin carreras, y el asistente responde preguntas sobre las políticas de la tienda citando el documento. Código final: rama `modulo-05a` (punto de partida: `modulo-04`), con 41 tests pasando contra Postgres real. Duración total: unos 90 minutos.
+Al terminar, los productos viven en Postgres con TypeORM y migraciones, el stock se ajusta sin carreras, y el asistente responde preguntas sobre las políticas de la tienda citando el documento. Código final: rama `modulo-05a` (punto de partida: `modulo-04`), con 49 tests pasando contra Postgres real. Duración total: unos 90 minutos.
 
 Las primeras tres lecciones mueven el catálogo a Postgres; las seis siguientes arman el RAG sobre las políticas de `docs/politicas/`.
 

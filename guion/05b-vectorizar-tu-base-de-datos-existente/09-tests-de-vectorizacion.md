@@ -26,7 +26,7 @@
    ```bash
    npm test
    ```
-   → `Test Files  8 passed (8)` y `Tests  53 passed (53)`.
+   → `Test Files  8 passed (8)` y `Tests  61 passed (61)`.
 
 ## Decir sí o sí
 - Se prueba que la segunda corrida del backfill no llama al proveedor, que una caída a la mitad se recupera y que un cambio de precio no gasta tokens. Esos son los bugs que cuestan plata en producción.
@@ -34,7 +34,7 @@
 - Para algo asíncrono, `vi.waitFor` reintenta la aserción hasta que se cumple: nada de `sleep` largos adivinando cuánto se demora.
 
 ## Cierre
-- `npm test` con los 53 tests en verde (41 del 5a + 12 nuevos).
+- `npm test` con los 61 tests en verde (49 del 5a + 12 nuevos).
 - "El catálogo ya se busca por significado y se mantiene solo. Pero si el proveedor se cae, el evento se pierde hasta el próximo backfill: en el módulo 6 la vectorización pasa a una cola con reintentos."
 
 ## A fondo
@@ -136,7 +136,7 @@ Sin esto, cada `app.init()` lanzaría un backfill en segundo plano. Correría en
 - **El conteo de llamadas no calza por pocas**: hay un backfill en segundo plano (revisa `setup.ts`), o el `modelId` del espía no es el del mock.
 - **`vi.waitFor` se vence a los 1000 ms**: el evento no se emitió (el texto no cambió) o el listener falló. Mira el log `No se pudo vectorizar ...`.
 - **Fallas al correr un archivo solo, pero no la suite (o al revés)**: dependencia del estado que dejó otro test, como las políticas ya indexadas.
-- **`Tests 52 passed` en vez de 53**: el test nuevo está con `it.skip` o el archivo no calza con `test/**/*.spec.ts`.
+- **`Tests 60 passed` en vez de 61**: el test nuevo está con `it.skip` o el archivo no calza con `test/**/*.spec.ts`.
 
 ### Para leer más
 - https://vitest.dev/api/vi.html

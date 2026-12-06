@@ -27,7 +27,7 @@ export default defineConfig({
 ```
 
 4. `test/llm.service.spec.ts` (2 tests): `new LlmService(modeloFijo('¡Hola!'))`, sin Nest. Un test revisa el texto y el uso; el otro usa `modelo.doGenerateCalls` para comprobar que las instrucciones llegan como mensaje `system`.
-5. `test/asistente.spec.ts` (7 tests), la función clave:
+5. `test/asistente.spec.ts` (14 tests), la función clave:
 
 ```typescript
 // Levanta la app completa reemplazando solo el modelo. Ningún test llama a una API real.
@@ -54,7 +54,7 @@ async function crearApp(modelo: MockLanguageModelV4): Promise<INestApplication> 
 - Estos tests son rápidos, gratis y siempre dan lo mismo: se pueden correr en cada cambio.
 
 ## Cierre
-- `npm test`: 3 archivos y 13 tests en verde (2 de `LlmService`, 7 del asistente y de la API, 4 de `validarEnv`).
+- `npm test`: 3 archivos y 20 tests en verde (2 de `LlmService`, 14 del asistente y de la API, 4 de `validarEnv`).
 - "Todo funciona sin gastar un peso. En la última lección del módulo lo conectamos a un modelo de verdad."
 
 ## A fondo

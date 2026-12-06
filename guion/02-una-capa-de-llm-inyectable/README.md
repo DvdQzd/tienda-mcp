@@ -1,6 +1,6 @@
 # Módulo 2 · Una capa de LLM inyectable
 
-Al terminar, la app habla con cualquier proveedor detrás de un solo service, responde completo o en streaming, traduce los errores del proveedor y tiene tests que no gastan tokens. Código final: rama `modulo-02`, con 13 tests pasando. Duración total: unos 74 minutos.
+Al terminar, la app habla con cualquier proveedor detrás de un solo service, responde completo o en streaming, traduce los errores del proveedor y tiene tests que no gastan tokens. Código final: rama `modulo-02`, con 20 tests pasando. Duración total: unos 74 minutos.
 
 Prerrequisitos de conocimiento: módulos, providers y controladores de Nest a nivel básico, `async`/`await` y promesas, y lo visto en el módulo 1 (`ConfigService` y la validación del `.env` con Zod).
 

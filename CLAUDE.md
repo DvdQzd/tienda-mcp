@@ -45,7 +45,7 @@ Cada rama tiene que seguir pasando sus tests después de propagar. La cantidad d
 
 | Rama | 02 | 03 | 04 | 05a | 05b | 06 | 07 | 08 | 09 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tests | 13 | 23 | 34 | 41 | 53 | 62 | 71 | 107 | 130 |
+| Tests | 20 | 30 | 42 | 49 | 61 | 74 | 83 | 121 | 144 |
 
 `modulo-01` e `inicio` no tienen tests. Ojo: un `it.each` cuenta una vez por caso. Si tu cambio altera un número, actualiza en el mismo cambio el `README.md` del módulo, la lección de tests del módulo, las lecciones siguientes que citan el total y la sección «Revisión del 1 de diciembre» de `guion/README.md`.
 
