@@ -75,15 +75,13 @@ export class AsistenteController {
     const resultado = await this.llm.transmitir({ instrucciones: INSTRUCCIONES, pregunta }, corte.signal);
 
     // Recorremos el stream nosotros mismos: si el proveedor falla ANTES del primer
-    // texto, todavía podemos responder con el status correcto (el filtro se encarga).
+    // texto, todavía podemos responder con el status correcto. Si falla después,
+    // el error va como último fragmento, con el mismo código (el filtro se encarga).
     for await (const parte of resultado.stream) {
       if (parte.type === 'error') throw parte.error;
-      // Un timeout llega como 'abort' (no como 'error'). Si no fue el cliente el que cortó
-      // y todavía no mandamos texto, respondemos 504 en vez de un 200 vacío.
-      if (parte.type === 'abort' && !corte.signal.aborted) {
-        if (!res.headersSent) return responderTimeout(res);
-        break;
-      }
+      // Un timeout llega como 'abort' (no como 'error'). Si no fue el cliente el que cortó,
+      // respondemos 504 en vez de un 200 vacío o de un texto cortado sin aviso.
+      if (parte.type === 'abort' && !corte.signal.aborted) return responderTimeout(res);
       if (parte.type === 'text-delta') {
         if (!res.headersSent) res.status(200).type('text/plain; charset=utf-8');
         res.write(parte.text);
