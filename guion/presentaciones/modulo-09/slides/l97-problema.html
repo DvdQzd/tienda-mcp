@@ -1,0 +1,9 @@
+<section id="l97-problema" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="antetitulo">LA PREGUNTA INCÓMODA</p>
+<h2 class="frase entra">Guardar en la base y avisar por otro sistema son dos escrituras.</h2>
+<p class="bajada entra" style="--i:1">Si Redis falla justo entre medio, el add de BullMQ no falla: espera. El request queda colgado, y si el proceso muere, el aviso se pierde.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>La solicitud se guarda en Postgres y después se encola el aviso en Redis. Con la configuración que exige BullMQ (maxRetriesPerRequest: null), el add espera a que Redis vuelva. Sin una transacción que una las dos escrituras, algún día una falla y la otra no. Puente: la forma estándar de unirlas es la bandeja de pendientes, el patrón outbox.</aside>
+</section>

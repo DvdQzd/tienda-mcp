@@ -1,0 +1,15 @@
+<section id="l92-pedidos" lang="es">
+<p class="antetitulo">SRC/POSTVENTA/PEDIDOS.SEED.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Cada pedido de demo es un caso de la política</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">TM-1001</p><h3>Hace 5 días</h3><p class="tarjeta-texto">Dentro de plazo: puede cambiar o devolver.</p><p class="mono chico suave">ana@example.com</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">TM-1002</p><h3>En oferta, hace 20 días</h3><p class="tarjeta-texto">Cambio sí. Devolución no, salvo falla.</p><p class="mono chico suave">bruno@example.com</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">TM-1003</p><h3>Hace 45 días</h3><p class="tarjeta-texto">Fuera de todos los plazos, salvo falla.</p><p class="mono chico suave">carla@example.com</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">TM-1004</p><h3>Despachado</h3><p class="tarjeta-texto">Todavía en camino: no hay cambios ni devoluciones.</p><p class="mono chico suave">diego@example.com</p></div>
+</div>
+<p class="entra suave" style="--i:4; margin-top:48px">Las fechas de entrega se recalculan desde hoy en cada arranque: el demo funciona cualquier día.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>sembrar() agrega los que faltan y, a los que ya existen, les vuelve a poner la fecha de entrega y el estado de hoy. Si no, a los pocos días TM-1001 quedaría fuera de plazo y el demo cambiaría solo. NUMEROS_DEMO exporta los cuatro números: los usan los evals en la 9.9. onApplicationBootstrap() siembra solo con SEMBRAR_DATOS_DEMO=true; en una tienda real va en false, porque estos números y correos salen en el curso. Antes, reglas.ts con solo las tres funciones de fechas (diasEntre, hoyEnChile, haceDias): se explican en la 9.4. Al arrancar, en el log: «Pedidos de demo: 4 nuevos».</aside>
+</section>

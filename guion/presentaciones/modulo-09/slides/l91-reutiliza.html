@@ -1,0 +1,17 @@
+<section id="l91-reutiliza" lang="es">
+<p class="antetitulo">SIN TECNOLOGÍA NUEVA</p>
+<h2 class="titulo" style="margin-bottom:40px">Lo que se reutiliza del curso</h2>
+<table class="entra" style="font-size:26px">
+<tr><th style="width:34%">Pieza</th><th style="width:24%">Dónde</th><th style="width:42%">Qué aporta</th></tr>
+<tr><td class="mono">LlmService.conversar</td><td class="mono">src/llm</td><td>Trazas y presupuesto diario</td></tr>
+<tr><td class="mono">ConversacionesService</td><td class="mono">src/conversaciones</td><td>La memoria</td></tr>
+<tr><td class="mono">buscar_politicas</td><td class="mono">src/documentos</td><td>RAG sobre las políticas</td></tr>
+<tr><td class="mono">ColasModule</td><td class="mono">src/colas</td><td>BullMQ: se suma la cola notificaciones</td></tr>
+<tr><td class="mono">McpAccesoGuard</td><td class="mono">src/mcp</td><td>OAuth con GitHub y el rol equipo</td></tr>
+<tr><td class="mono">ThrottlerGuard</td><td class="mono">@nestjs/throttler</td><td>Límite por IP</td></tr>
+<tr><td class="mono">Evals</td><td class="mono">src/evals</td><td>Casos, red team y juez</td></tr>
+</table>
+<p class="entra suave" style="--i:1; margin-top:40px">Lo nuevo vive en <span class="mono">src/postventa/</span>: entidades, reglas.ts, service, herramientas, agente, controlador, MCP y worker de avisos.</p>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Abrir cada carpeta un segundo. El proyecto final no agrega tecnología nueva: junta lo del curso en un caso real. Lo único nuevo es el dominio (pedidos y solicitudes). Funciona porque cada pieza se diseñó detrás de un service con una interfaz pequeña: si cada módulo hubiera llamado a generateText directo, habría que repetir trazas, presupuesto y manejo de errores. Es un segundo agente, separado del asistente de la tienda: un agente por trabajo.</aside>
+</section>

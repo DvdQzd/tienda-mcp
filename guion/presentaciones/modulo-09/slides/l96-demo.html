@@ -1,0 +1,16 @@
+<section id="l96-demo" lang="es">
+<p class="antetitulo">LA DEMO · POST /POSTVENTA/CHAT</p>
+<h2 class="titulo" style="margin-bottom:0">Dos turnos con Ana</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><div><p style="font-size:30px">«Hola, quiero devolver la polera negra del pedido TM-1001»</p><p class="suave chico">El agente pide el correo.</p></div></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><div><p style="font-size:30px">«Mi correo es ana@example.com», con el conversacionId</p><p class="suave chico">Consulta el pedido, crea la solicitud y explica que queda pendiente, con las condiciones.</p></div></div>
+</div>
+<div class="tarjetas dos" style="margin-top:56px">
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">EN LA RESPUESTA</p><p class="tarjeta-texto">conversacionId, respuesta, completa, pasos y uso. Mostrar los pasos.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">CON UN MODELO REAL</p><p class="tarjeta-texto">El mock siempre llama a la primera herramienta. Los tests usan respuestas fijas.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Primer curl sin conversacionId; el segundo con el conversacionId de la respuesta. El aviso «Recibimos tu solicitud» quedó encolado, pero todavía nadie lo procesa. Tests: bloque describe('POST /postventa/chat'), 2 tests con MockLanguageModelV4. npx vitest run test/postventa.spec.ts: 14 tests en verde. Con 6 pasos sin terminar, la respuesta queda completa: false. Puente: «La solicitud quedó pendiente y el aviso está esperando en la cola. Vamos a mandarlo».</aside>
+</section>

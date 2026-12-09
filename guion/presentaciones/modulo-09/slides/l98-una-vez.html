@@ -1,0 +1,19 @@
+<section id="l98-una-vez" class="oscuro" lang="es">
+<p class="antetitulo">POSTVENTA.SERVICE.TS · RESOLVER()</p>
+<h2 class="titulo" style="margin-bottom:0">Una sola resolución gana</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:960px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">UPDATE</span> solicitudes_postventa<br>&#160;&#160;&#160;<span class="c-key">SET</span> estado = $2, nota = $3,<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;resuelta_en = <span class="c-fn">now</span>(), resuelta_por = $4<br>&#160;<span class="c-key">WHERE</span> id = $1 <span class="c-key">AND</span> estado = <span class="c-str">'pendiente'</span><br><span class="c-key">RETURNING</span> id</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Si actualizó:</b> registrarAviso en la misma transacción.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>Si no:</b> 409 si existe, 404 si no.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>Rechazar</b> exige una nota: el cliente la recibe.</p></div>
+</div>
+</div>
+<p class="entra mono" style="--i:4; margin-top:56px; font-size:26px; color:var(--coral)">409 · La solicitud ya fue resuelta</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Antes del UPDATE: si id no es un UUID, 404; rechazar sin nota, BadRequestException. Comentar el const [filas] = await m.query(...): con Postgres, TypeORM devuelve [filas, cantidad] para un UPDATE, por eso se desarma así. Al final, avisar(id, 'aprobada' | 'rechazada'), con el mismo tope de 2 segundos. El UPDATE condicionado impide que dos personas resuelvan la misma solicitud, aunque una use Claude y la otra REST. Demo: después de aprobar la de Ana en Claude, intentar resolverla por REST con {"aprobar":false,"nota":"Prueba"}: 409. Un rechazo sin motivo solo genera otra consulta.</aside>
+</section>

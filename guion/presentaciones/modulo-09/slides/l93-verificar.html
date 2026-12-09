@@ -1,0 +1,18 @@
+<section id="l93-verificar" class="oscuro" lang="es">
+<p class="antetitulo">POSTVENTA.SERVICE.TS · BUSCARPEDIDO()</p>
+<h2 class="titulo" style="margin-bottom:0">Número y correo, o nada</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:960px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">const</span> pedido = <span class="c-key">await</span> this.pedidos.<span class="c-fn">findOne</span>({<br>&#160;&#160;where: { numero: numero.<span class="c-fn">trim</span>().<span class="c-fn">toUpperCase</span>() },<br>&#160;&#160;relations: { items: <span class="c-key">true</span> },<br>});<br><span class="c-key">if</span> (!pedido || pedido.email.<span class="c-fn">toLowerCase</span>()<br>&#160;&#160;&#160;&#160;!== email.<span class="c-fn">trim</span>().<span class="c-fn">toLowerCase</span>()) <span class="c-key">return null</span>;<br><span class="c-key">return</span> pedido;</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>null</b> si no existe o si el correo no coincide.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>Mismo mensaje:</b> nadie averigua qué pedidos existen.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>resumen():</b> sin el correo ni ids internos.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>El mensaje es PEDIDO_NO_ENCONTRADO: «No encontré un pedido con ese número y correo. Revisa que estén bien escritos.». resumen(pedido) arma a mano número, estado, entregadoEn, diasDesdeLaEntrega, total y productos: hacer notar lo que no está. En la herramienta consultar_pedido, si no hay pedido devuelve { encontrado: false, mensaje: PEDIDO_NO_ENCONTRADO }, no un error: «No encontré el pedido» es una respuesta válida que el modelo tiene que comunicar. Registrar PostventaService y PostventaHerramientas en providers, y PostventaService en exports.</aside>
+</section>

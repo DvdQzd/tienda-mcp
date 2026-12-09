@@ -1,0 +1,13 @@
+<section id="l98-quien" lang="es">
+<p class="antetitulo">DOS PUERTAS PARA EL EQUIPO</p>
+<h2 class="titulo" style="margin-bottom:0">Quién resolvió lo dice el token, no el modelo</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">REST · X-STAFF-KEY</p><h3>Clave compartida</h3><p class="tarjeta-texto">Queda «equipo (clave compartida)»: solo se sabe que fue el equipo. Sin el header, 403.</p><p class="mono chico">POST /postventa/solicitudes/:id/resolver</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">MCP · ROL EQUIPO</p><h3>OAuth con GitHub</h3><p class="tarjeta-texto">resuelta_por sale de ctx.getUser(), nunca de un argumento del modelo.</p><p class="mono chico">solicitudes_postventa · resolver_solicitud</p></div>
+</div>
+<p class="entra" style="--i:2; margin-top:48px; font-weight:600; color:var(--coral-osc)">Sin el rol, las herramientas del equipo ni siquiera aparecen en la lista.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Por eso la puerta recomendada es MCP con OAuth. En el controlador: GET /postventa/solicitudes?estado=pendiente y POST /postventa/solicitudes/:id/resolver, los dos con x-staff-key revisado por AccesoService (exigirEquipo); el schema exige nota cuando aprobar es false. En postventa.mcp.ts: solicitudes_postventa con readOnlyHint: true y resolver_solicitud con destructiveHint: true. 404, 409 y el rechazo sin nota vuelven como isError: true, no como excepción. Registrar PostventaMcp en controllers. Demo en Claude: «¿qué solicitudes de postventa hay pendientes?» y «aprueba la de Ana con la nota: te enviamos la etiqueta hoy». Claude pide permiso para resolver_solicitud: aprobarlo una vez. En psql: la de Ana aprobada con tu usuario de GitHub en resuelta_por, la de Bruno pendiente, y tres correos.</aside>
+</section>

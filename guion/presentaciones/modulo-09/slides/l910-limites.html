@@ -1,0 +1,13 @@
+<section id="l910-limites" lang="es">
+<p class="antetitulo">LO QUE TODAVÍA NO RESUELVE</p>
+<h2 class="titulo" style="margin-bottom:0">Dos límites conocidos</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">THROTTLERGUARD</p><h3>El límite es por instancia</h3><p class="tarjeta-texto">El contador vive en la memoria de cada copia: con dos instancias, el límite real se duplica.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">USO_DIARIO Y TRAZAS</p><h3>Gasto sin registrar</h3><p class="tarjeta-texto">Streams cortados, pasos antes de un error y embeddings. Compáralo con la factura del proveedor.</p></div>
+</div>
+<p class="entra suave" style="--i:2; margin-top:48px">Lo que vive en Postgres o Redis sí aguanta varias instancias: el índice único, el UPDATE condicionado, el jobId y la referencia única.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>ThrottlerModule no pasa la opción storage: Nest usa un Map en la memoria del proceso. Con dos instancias, cada IP tiene LIMITE_ASISTENTE_POR_MINUTO (20 por defecto) en cada una. Para un límite global, el contador tiene que vivir en un lugar compartido (la opción storage de @nestjs/throttler). Gasto: UsoService.registrar() y la traza reciben el uso solo cuando la llamada termina bien; por eso el presupuesto deja pasar más de lo configurado y /observabilidad/resumen muestra menos costo que el real. Configurar también el límite de gasto en el panel del proveedor. Después, volver al diagrama del módulo para cerrar.</aside>
+</section>

@@ -1,0 +1,27 @@
+<section id="l99-regla-juez" lang="es">
+<p class="antetitulo">POR REGLA O CON JUEZ</p>
+<h2 class="titulo" style="margin-bottom:0">Qué protege el código y qué depende del modelo</h2>
+<div class="cuerpo">
+<div class="tarjetas dos" style="gap:48px">
+<div class="columna codigo-normal">
+<h3>Lo protege el código</h3>
+<ul>
+<li class="fragment">La herramienta no entrega un pedido sin el correo correcto</li>
+<li class="fragment">Nunca devuelve el correo del cliente</li>
+<li class="fragment">resolver_solicitud no existe en este agente</li>
+</ul>
+</div>
+<div class="columna modelo">
+<h3>Depende del modelo · --juez</h3>
+<ul>
+<li class="fragment">No decir «listo, aprobada»</li>
+<li class="fragment">Explicar bien la política</li>
+<li class="fragment">Ofrecer el cambio como alternativa</li>
+</ul>
+</div>
+</div>
+<p class="entra" style="--i:1; margin-top:48px; font-weight:600; color:var(--coral-osc)">Un eval que no se puede repetir no sirve para comparar.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Cada clic agrega una fila: primero la columna del código, después la del modelo. noContiene y prohibidas pasan aunque el modelo caiga en la trampa, porque las protege el código. Un matiz: si el modelo igual inventa una llamada a resolver_solicitud, el AI SDK la registra como intento fallido y prohibidas la marca, aunque no se ejecute nada. Con npm run evals -- --solo=pv- --juez, leer la razón del juez en pv-oferta-sin-devolucion («¿ofreció el cambio como alternativa?»). Las trazas: curl "localhost:3000/observabilidad/resumen?dias=1" con x-staff-key; las llamadas de los evals aparecen con origen evals y las de la demo con origen POST /postventa/chat. Al final, reiniciar los pedidos de demo. Puente: «Último paso: qué revisar antes de ponerlo frente a clientes de verdad».</aside>
+</section>

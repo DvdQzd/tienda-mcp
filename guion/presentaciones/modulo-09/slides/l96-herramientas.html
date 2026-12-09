@@ -1,0 +1,14 @@
+<section id="l96-herramientas" lang="es">
+<p class="antetitulo">POSTVENTA-CHAT.SERVICE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Un agente por trabajo: tres herramientas</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">consultar_pedido</p><h3>Ver un pedido</h3><p class="tarjeta-texto">Con número y correo. Si no coinciden, no devuelve datos.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">solicitar_postventa</p><h3>Pedir cambio o devolución</h3><p class="tarjeta-texto">reglas.ts decide si corresponde. Si sí, queda pendiente.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">buscar_politicas</p><h3>Explicar la política</h3><p class="tarjeta-texto">RAG sobre las políticas de la tienda, ya hecho en el curso.</p></div>
+</div>
+<p class="entra" style="--i:3; margin-top:48px; font-weight:600; color:var(--coral-osc)">Ninguna aprueba: lo que no está en su lista no lo puede hacer, se lo pida quien se lo pida.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>INSTRUCCIONES_POSTVENTA: pide número y correo si faltan, muestra solo lo que entrega consultar_pedido, usa buscar_politicas para explicar, usa solicitar_postventa sin prometer nada antes, y «Tú no apruebas ni rechazas solicitudes: eso lo hace una persona del equipo». Termina con REGLAS_DE_SEGURIDAD. responder() llama a llm.conversar con las herramientas de postventa más las de documentos y maxPasos: 6. chat() crea o continúa la conversación con ConversacionesService y responde conversacionId, respuesta, completa, pasos y uso. El controlador solo tiene POST /postventa/chat, con ZodValidationPipe, ThrottlerGuard y LlmErrorFilter. El test comprueba la lista exacta de herramientas que recibe el modelo. Reutiliza memoria, trazas, presupuesto y límite por IP sin escribir nada nuevo.</aside>
+</section>

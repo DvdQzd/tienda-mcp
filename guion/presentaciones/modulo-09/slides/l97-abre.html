@@ -1,0 +1,10 @@
+<section id="l97-abre" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="leccion-num">9.7</p>
+<h2 class="frase entra">Avisar al cliente en segundo plano</h2>
+<p class="bajada entra" style="--i:1">Procesar la cola notificaciones con plantillas fijas, y garantizar que un aviso nunca se duplique y nunca se pierda, aunque Redis falle.</p>
+<p class="leccion-meta entra" style="--i:2">14 min · worker de BullMQ y patrón outbox · 17 tests en verde</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Parte del código de la 9.6, con docker compose up -d y la solicitud de Ana (TM-1001) creada en la 9.6, con su aviso todavía en la cola. Si se borró, crearla de nuevo con el chat (requiere un proveedor real). Abiertos: postventa.service.ts (solicitar y avisar) y una terminal con psql. Se crea src/postventa/procesador-notificaciones.ts con @Processor(COLA_NOTIFICACIONES, { concurrency: 4 }).</aside>
+</section>

@@ -1,0 +1,14 @@
+<section id="l97-no-duplica" lang="es">
+<p class="antetitulo">PROCESADOR-NOTIFICACIONES.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Un correo con plantilla, una sola vez</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">PLANTILLAS</p><h3>Sin IA</h3><p class="tarjeta-texto">Asunto y cuerpo fijos por evento. Más barato, más rápido y no inventa nada.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">BULLMQ</p><h3>jobId fijo</h3><p class="tarjeta-texto">Por solicitud y evento: si se encola dos veces, el segundo se ignora.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">POSTGRES</p><h3>referencia única</h3><p class="tarjeta-texto">ON CONFLICT DO NOTHING, por si el worker reintenta después de guardar.</p></div>
+</div>
+<p class="entra suave" style="--i:3; margin-top:48px">En la bandeja: «Recibimos tu solicitud de devolución (pedido TM-1001)»</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>PLANTILLAS tiene una función por evento: creada, aprobada y rechazada. El tipo pasa por TIPO ({ cambio: 'cambio', devolucion: 'devolución' }): el valor del enum no lleva tilde, el correo sí. Lo único libre es la nota que escribe el equipo. enviar(): un SELECT con JOIN pedidos para sacar el correo; si la solicitud ya no existe, no hace nada. Después el INSERT INTO notificaciones con referencia `${solicitudId}-${evento}`. @OnWorkerEvent('failed') deja un log con el intento. Registrar ProcesadorNotificaciones en providers, reiniciar la app y mostrar en psql que el aviso que esperaba desde la 9.6 salió solo: ana@example.com con este asunto. La cola desacopla: si el envío falla se intenta hasta 3 veces en total.</aside>
+</section>

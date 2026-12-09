@@ -1,0 +1,26 @@
+<section id="l97-outbox" lang="es">
+<p class="antetitulo">LA BANDEJA DE PENDIENTES · OUTBOX</p>
+<h2 class="titulo" style="margin-bottom:0">El aviso se anota en la misma transacción</h2>
+<div class="cuerpo">
+<!-- marco 0,0,440,520 · S 40,70 · A 40,350 · avisar 560,70 · relevo 560,350 · cola 1020,70 · worker 1380,70 -->
+<div style="position:relative; width:1664px; height:520px">
+<div style="position:absolute; left:0; top:0; width:440px; height:520px; border:3px dashed #8A93A0; border-radius:20px; box-sizing:border-box"></div>
+<p class="etiqueta" style="position:absolute; left:0; top:16px; width:440px">UNA TRANSACCIÓN</p>
+<div class="caja" style="position:absolute; left:40px; top:70px; width:360px; height:130px"><p class="caja-tit">Solicitud</p><p class="caja-sub">pendiente</p></div>
+<div class="caja marca" style="position:absolute; left:40px; top:350px; width:360px; height:130px"><p class="caja-tit">Aviso pendiente</p><p class="caja-sub">avisos_pendientes</p></div>
+<div class="caja" style="position:absolute; left:560px; top:70px; width:340px; height:130px"><p class="caja-tit">avisar()</p><p class="caja-sub">espera 2 s máximo</p></div>
+<p class="etiqueta" style="position:absolute; left:560px; top:216px; width:340px">si no alcanza: log, sin 500</p>
+<div class="caja" style="position:absolute; left:560px; top:350px; width:340px; height:130px"><p class="caja-tit">Relevo</p><p class="caja-sub">cada minuto</p></div>
+<div class="caja" style="position:absolute; left:1020px; top:70px; width:280px; height:130px"><p class="caja-tit">Cola</p><p class="caja-sub">notificaciones</p></div>
+<div class="caja" style="position:absolute; left:1380px; top:70px; width:284px; height:130px"><p class="caja-tit">Worker</p><p class="caja-sub">INSERT + DELETE</p></div>
+<p class="etiqueta" style="position:absolute; left:1300px; top:216px; width:364px">correo y fin del pendiente, en una transacción</p>
+<x-connector x1="400" y1="135" x2="560" y2="135" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="900" y1="135" x2="1020" y2="135" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="135" x2="1380" y2="135" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="400" y1="415" x2="560" y2="415" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="900" y1="415" x2="1160" y2="200" route="hv" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Migración 1764540000007-avisos-pendientes.ts: tabla avisos_pendientes con referencia como llave, solicitud_id (ON DELETE CASCADE), evento y creado_en. Registrarla en opciones.ts y sumarla al TRUNCATE de test/helpers.ts. solicitar() pasa a this.db.transaction: la solicitud y registrarAviso(m, id, 'creada') se guardan juntas, o ninguna. El add sale a encolar(); avisar() lo espera como máximo ESPERA_COLA_MS (2 segundos, con Promise.race) y, si no alcanza, deja un log y no lanza: la solicitud ya quedó guardada, y un 500 haría creer que no. reencolarPendientes(): si el job no existe lo encola, si falló sus 3 intentos lo reintenta. Corre al arrancar y cada minuto (setInterval con unref(), bandera relevando); onModuleDestroy() hace clearInterval. Demo: docker compose stop redis y un chat de Bruno: «Quiero cambiar el polerón azul del pedido TM-1002 por talla L, mi correo es bruno@example.com». Responde a los ~2 segundos, el log dice «No se pudo encolar el aviso …; queda pendiente», y avisos_pendientes tiene una fila. docker compose start redis, esperar hasta un minuto y el correo aparece. 17 tests en verde. Puente: «El cliente ya sabe que recibimos su solicitud. Ahora alguien del equipo tiene que resolverla».</aside>
+</section>

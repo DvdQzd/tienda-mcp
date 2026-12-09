@@ -1,0 +1,19 @@
+<section id="l92-indice" class="oscuro" lang="es">
+<p class="antetitulo">1764540000005-POSTVENTA.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Una sola solicitud pendiente por pedido</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:900px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">CREATE UNIQUE INDEX</span> solicitudes_una_pendiente<br>&#160;&#160;<span class="c-key">ON</span> solicitudes_postventa (pedido_numero)<br>&#160;&#160;<span class="c-key">WHERE</span> estado = <span class="c-str">'pendiente'</span></p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Parcial:</b> solo cuenta las filas pendientes.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>En la base:</b> se cumple aunque lleguen dos a la vez. Un if no lo garantiza.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>Migraciones:</b> el esquema no sale de las entidades.</p></div>
+</div>
+</div>
+<p class="entra mono" style="--i:4; margin-top:56px; font-size:24px; color:var(--coral)">duplicate key value violates unique constraint "solicitudes_una_pendiente"</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Probarlo en vivo con el INSERT de la lección en psql (TM-1001, cambio, POL-NEG-M, 'prueba'): la primera vez entra; la segunda falla con este error. Después, DELETE FROM solicitudes_postventa. En las entidades, entregadoEn es string | null: una columna date llega como 'YYYY-MM-DD'. synchronize: false, como en todo el curso. Cierre: npx tsc --noEmit sin errores y SELECT numero, estado, entregado_en FROM pedidos muestra los cuatro. Puente: «Ya hay pedidos. Ahora, ¿cómo sabe el agente que el pedido es tuyo?».</aside>
+</section>

@@ -1,0 +1,13 @@
+<section id="l95-duplicados" lang="es">
+<p class="antetitulo">SIN DUPLICADOS</p>
+<h2 class="titulo" style="margin-bottom:0">Pedir dos veces no crea dos solicitudes</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">EL CASO NORMAL · FINDONEBY</p><h3>Ya hay una pendiente</h3><p class="tarjeta-texto">Se devuelve esa solicitud con yaExiste: true, su tipo, sus SKUs y cuándo se creó.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">DOS A LA VEZ · 23505</p><h3>Decide el índice</h3><p class="tarjeta-texto">Postgres deja pasar un solo INSERT. El otro recibe 23505 y se responde con la que ganó.</p></div>
+</div>
+<p class="entra" style="--i:2; margin-top:48px; font-weight:600; color:var(--coral-osc)">La herramienta no tiene lógica propia: valida con Zod y llama al service.</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>En postventa.herramientas.ts: DEFINICIONES_POSTVENTA.solicitar_postventa (número, correo, tipo, skus, motivo y falla con default(false)), y la herramienta en paraAiSdk(), que solo llama a solicitar(). La misma regla vale para REST, MCP o el agente. falla la marca el modelo según lo que cuenta el cliente; por eso la solicitud igual queda pendiente para una persona. Test nuevo: «si la política no lo permite, no crea nada y devuelve la razón» (TM-1002, devolución de un producto en oferta). npx vitest run test/postventa.spec.ts: 12 tests en verde. Puente: «Ya hay herramientas. Falta el agente que las use conversando con el cliente».</aside>
+</section>

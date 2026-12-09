@@ -1,0 +1,10 @@
+<section id="l95-abre" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="leccion-num">9.5</p>
+<h2 class="frase entra">Crear la solicitud</h2>
+<p class="bajada entra" style="--i:1">Que solicitar() verifique, evalúe y deje una sola solicitud pendiente por pedido, y que el agente tenga la herramienta solicitar_postventa.</p>
+<p class="leccion-meta entra" style="--i:2">10 min · cola notificaciones · 12 tests en verde</p>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Parte del código de la 9.4, con docker compose up -d. Abiertos: postventa.service.ts, src/colas/colas.module.ts y postventa.herramientas.ts. Primero, en colas.module.ts: export const COLA_NOTIFICACIONES = 'notificaciones' y sumarla a BullModule.registerQueue. En el service: los tipos EventoSolicitud, DatosNotificacion y NuevaSolicitud, y en el constructor el repositorio de SolicitudPostventa y @InjectQueue(COLA_NOTIFICACIONES).</aside>
+</section>

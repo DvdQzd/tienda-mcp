@@ -1,0 +1,18 @@
+<section id="l94-hoy" class="oscuro" lang="es">
+<p class="antetitulo">SRC/POSTVENTA/REGLAS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">«Hoy» es la fecha de Chile</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-com">// "Hoy" en Chile, no en la zona del servidor</span><br><span class="c-key">export function</span> <span class="c-fn">hoyEnChile</span>(ahora = <span class="c-key">new</span> Date()): string {<br>&#160;&#160;<span class="c-key">return new</span> Intl.<span class="c-fn">DateTimeFormat</span>(<span class="c-str">'en-CA'</span>, {<br>&#160;&#160;&#160;&#160;timeZone: <span class="c-str">'America/Santiago'</span>,<br>&#160;&#160;}).<span class="c-fn">format</span>(ahora);<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Función pura:</b> recibe hoy y se prueba sin base ni modelo.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>1 de diciembre, 02:00 UTC:</b> en Santiago es 30 de noviembre.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>Los bordes:</b> 10 y 11 días, 30 y 31.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>En el código, el return va en una sola línea; aquí está partido para que quepa. El servidor en la nube suele estar en UTC, y un día cambia el resultado en el borde del plazo. diasEntre trabaja con fechas sin horas ('YYYY-MM-DD' a medianoche UTC), así el horario de verano no afecta la resta. Tests en el bloque «Reglas de cambios y devoluciones»: el it.each con 10 y 11 días, 30 y 31, oferta con devolución y oferta con cambio; más falla, «ofrece el cambio», pedido en camino o SKU ajeno, y «hoy» en Chile. npx vitest run test/postventa.spec.ts -t "Reglas": 10 tests (6 filas del it.each y 4 sueltos). El archivo completo: 11. Puente: «Tenemos la regla. Ahora la usamos para crear la solicitud de verdad, sin duplicados».</aside>
+</section>

@@ -1,0 +1,17 @@
+<section id="l910-lista" lang="es">
+<p class="antetitulo">LISTA DE VERIFICACIÓN</p>
+<h2 class="titulo" style="margin-bottom:0">Antes de ponerlo frente a clientes</h2>
+<div class="cuerpo">
+<div class="pasos" style="gap:20px">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto">Precios del modelo configurados y <span class="mono">TRUST_PROXY</span> según haya un proxy delante.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto"><span class="mono">OAUTH_STORE=postgres</span> y <span class="mono">EQUIPO_GITHUB</span> con las personas correctas.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><span class="mono">PRESUPUESTO_TOKENS_DIARIO</span> y <span class="mono">LIMITE_ASISTENTE_POR_MINUTO</span>.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><p class="paso-texto">Evals sobre el umbral: <span class="mono">npm run evals -- --umbral=0.8</span></p></div>
+<div class="paso entra" style="--i:4"><p class="paso-num">5</p><p class="paso-texto">Cuánto se guardan trazas y conversaciones: hoy no se borran solas.</p></div>
+<div class="paso entra" style="--i:5"><p class="paso-num">6</p><p class="paso-texto">Un proveedor de correo real, guardando si cada correo se envió.</p></div>
+<div class="paso entra" style="--i:6"><p class="paso-num">7</p><p class="paso-texto"><span class="mono">SEMBRAR_DATOS_DEMO=false</span>: los pedidos de demo salen en este curso.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Punto por punto. 1: PRECIO_ENTRADA_USD_MILLON y PRECIO_SALIDA_USD_MILLON; sin precio, trazas_llm guarda tokens pero no costo. TRUST_PROXY: 1 detrás de un proxy, 0 si la app queda expuesta directo. 2: con OAUTH_STORE=memoria, cada deploy obliga a reconectar Claude. EQUIPO_GITHUB es la lista de quién puede aprobar devoluciones. 3: LIMITE_ASISTENTE_POR_MINUTO también aplica a /postventa/chat, que es público. 4: --umbral=0.8 termina con código 1 bajo el 80%; correrlo antes de cambiar de modelo o de prompt. 5: mensajes guarda lo que escriben los clientes, incluidos correos. 6: sin estado por correo o llave de idempotencia, un reintento puede repetir o saltarse el correo. 7: los pedidos TM-1001 a TM-1004 y sus correos están publicados en el curso.</aside>
+</section>

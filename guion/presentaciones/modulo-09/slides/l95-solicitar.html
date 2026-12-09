@@ -1,0 +1,15 @@
+<section id="l95-solicitar" lang="es">
+<p class="antetitulo">POSTVENTA.SERVICE.TS · SOLICITAR()</p>
+<h2 class="titulo" style="margin-bottom:0">Verificar, evaluar y recién después guardar</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><div><p class="mono" style="font-size:26px">buscarPedido(numero, email)</p><p class="suave chico">Si no hay pedido: NotFoundException(PEDIDO_NO_ENCONTRADO).</p></div></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><div><p class="mono" style="font-size:26px">evaluarSolicitud({ ..., hoy: hoyEnChile() })</p><p class="suave chico">Si no corresponde: { creada: false, ...evaluacion }, sin escribir nada.</p></div></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><div><p class="mono" style="font-size:26px">findOneBy({ pedidoNumero, estado: 'pendiente' })</p><p class="suave chico">Si ya hay una, yaExiste(existente): se informa esa, no la nueva.</p></div></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><div><p class="mono" style="font-size:26px">save(...) dentro de un try</p><p class="suave chico">Si Postgres responde 23505, dos llegaron a la vez: se devuelve la que ganó.</p></div></div>
+<div class="paso entra" style="--i:4"><p class="paso-num">5</p><div><p class="mono" style="font-size:26px">avisar(id, 'creada')</p><p class="suave chico">Y la respuesta con siguientePaso.</p></div></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>avisar(solicitudId, evento) encola 'enviar' con jobId `${solicitudId}-${evento}`, 3 intentos y backoff exponencial. «Quién procesa esta cola lo vemos en la 9.7; por ahora los avisos esperan en Redis». yaExiste devuelve yaExiste: true y solicitudPendiente: { tipo, skus, creadaEn }: si el cliente ya pidió un cambio y ahora pide una devolución, el agente tiene que decirle que hay un cambio pendiente. El 23505 es el índice único de la 9.2. Si la política no lo permite, la herramienta devuelve la razón y, si la hay, la alternativa («todavía se puede pedir un cambio»), para que el modelo las explique.</aside>
+</section>

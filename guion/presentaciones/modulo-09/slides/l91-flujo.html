@@ -1,0 +1,28 @@
+<section id="l91-flujo" lang="es">
+<p class="antetitulo">EL FLUJO DEL MÓDULO</p>
+<h2 class="titulo" style="margin-bottom:0">Dos filas: el cliente pide, el equipo resuelve</h2>
+<div class="cuerpo">
+<!-- fila 1 top 50 h 130 · fila 2 top 380 h 130 · cajas de 356 con 80 de separación: 0, 436, 872, 1308 -->
+<div style="position:relative; width:1664px; height:540px">
+<p class="etiqueta" style="position:absolute; left:0; top:0; width:1664px; text-align:left">CLIENTE · POST /postventa/chat</p>
+<div class="caja" style="position:absolute; left:0; top:50px; width:356px; height:130px"><p class="caja-tit">Pedido + correo</p><p class="caja-sub">lo dice el cliente</p></div>
+<div class="caja" style="position:absolute; left:436px; top:50px; width:356px; height:130px"><p class="caja-tit">Agente postventa</p><p class="caja-sub">solicitar_postventa</p></div>
+<div class="caja marca" style="position:absolute; left:872px; top:50px; width:356px; height:130px"><p class="caja-tit">reglas.ts decide</p><p class="caja-sub">evaluarSolicitud</p></div>
+<div class="caja" style="position:absolute; left:1308px; top:50px; width:356px; height:130px"><p class="caja-tit">Solicitud</p><p class="caja-sub">pendiente</p></div>
+<p class="etiqueta" style="position:absolute; left:0; top:250px; width:1664px">una pendiente por pedido</p>
+<p class="etiqueta" style="position:absolute; left:0; top:330px; width:1664px; text-align:left">EQUIPO · EN CLAUDE POR MCP O POR REST</p>
+<div class="caja marca" style="position:absolute; left:0; top:380px; width:356px; height:130px"><p class="caja-tit">Una persona</p><p class="caja-sub">resuelve</p></div>
+<div class="caja" style="position:absolute; left:436px; top:380px; width:356px; height:130px"><p class="caja-tit">Aprobada o rechazada</p><p class="caja-sub">+ aviso pendiente</p></div>
+<div class="caja" style="position:absolute; left:872px; top:380px; width:356px; height:130px"><p class="caja-tit">Cola</p><p class="caja-sub">notificaciones</p></div>
+<div class="caja" style="position:absolute; left:1308px; top:380px; width:356px; height:130px"><p class="caja-tit">Correo</p><p class="caja-sub">plantilla, sin IA</p></div>
+<x-connector x1="356" y1="115" x2="436" y2="115" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="792" y1="115" x2="872" y2="115" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1228" y1="115" x2="1308" y2="115" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="356" y1="445" x2="436" y2="445" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="792" y1="445" x2="872" y2="445" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1228" y1="445" x2="1308" y2="445" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 9 · Agente de postventa</p><p class="num"></p></div>
+<aside>Es el diagrama del README del módulo. Las dos cajas verdes son las que deciden: reglas.ts (dentro de solicitar_postventa) y una persona del equipo (resolver_solicitud por MCP o POST /postventa/solicitudes/:id/resolver). El modelo conversa y explica, pero ninguna decisión depende de lo que responda. Si reglas.ts dice que no corresponde, no se crea nada y el agente recibe la razón. La aprobación o el rechazo y su aviso pendiente se guardan en la misma transacción. Al crearse la solicitud también sale un aviso «Recibimos tu solicitud» por la misma cola. Después abrir docs/politicas/cambios-y-devoluciones.md: 30 días corridos para cambios, 10 para devoluciones, ofertas sin devolución de dinero, fallas siempre. «Esto es lo que vamos a convertir en código».</aside>
+</section>
