@@ -6,6 +6,7 @@ Un archivo por lección, una carpeta por módulo. Cada lección tiene lo que se 
 
 | Módulo | Lecciones | Código |
 | --- | --- | --- |
+| [Video gratis · Tu API NestJS como servidor MCP](00-video-gratis-mcp/README.md) | 4 partes | `inicio` → `video-mcp` |
 | [1 · Cuándo usar IA en un backend](01-cuando-usar-ia-en-un-backend/README.md) | 5 | `modulo-01` |
 | [2 · Una capa de LLM inyectable](02-una-capa-de-llm-inyectable/README.md) | 8 | `modulo-02` |
 | [3 · Salida estructurada](03-salida-estructurada/README.md) | 6 | `modulo-03` |
@@ -22,7 +23,7 @@ Un archivo por lección, una carpeta por módulo. Cada lección tiene lo que se 
 Todo el curso construye un solo proyecto: el asistente de la tienda en el repo privado [DvdQzd/tienda-mcp](https://github.com/DvdQzd/tienda-mcp), que crece módulo a módulo.
 
 - **Una rama por módulo:** `modulo-01`, `modulo-02`, etc. Marcan cómo queda el código al terminar cada módulo. El alumno que se pierde hace checkout de la rama anterior y sigue desde ahí.
-- **La rama `inicio`** queda como el punto de partida del video gratuito de MCP. El servidor MCP de la rama `modulo-01` se presenta en el módulo 1 como adelanto, y en el módulo 7 se completa con auth y deploy.
+- **La rama `inicio`** queda como el punto de partida del video gratuito de MCP, y **la rama `video-mcp`** es cómo queda el código al terminar ese video. El servidor MCP de la rama `modulo-01` se presenta en el módulo 1 como adelanto, y en el módulo 7 se completa con auth y deploy.
 - **Proveedor de IA:** Vercel AI SDK, para cambiar entre Claude, OpenAI o Gemini con una variable de entorno. También hay un modelo de prueba (`mock`) para que el curso funcione sin API key y para los tests.
 - **Formato de cada lección:** 5–14 minutos, una sola idea, y termina con el código compilando. Cada lección tiene un objetivo, lo que se muestra en pantalla y los puntos que tienes que decir sí o sí.
 

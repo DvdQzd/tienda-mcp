@@ -18,6 +18,7 @@ Cada rama es cómo queda el código al terminar ese módulo.
 | Rama | Contenido |
 | --- | --- |
 | `inicio` | Solo la API REST: punto de partida del video gratis de MCP |
+| `video-mcp` | `inicio` más el servidor MCP: cómo queda el código al terminar el video gratis (guion en `guion/00-video-gratis-mcp/`) |
 | `modulo-01` a `modulo-04` | Módulos 1 a 4 |
 | `modulo-05a`, `modulo-05b` | Módulo 5, partido en dos |
 | `modulo-06` a `modulo-09` | Módulos 6 a 9 |
@@ -71,7 +72,7 @@ No las cambies sin preguntarle a David. Las explica [guion/README.md](guion/READ
 - Trazas en una tabla de Postgres (`trazas_llm`), no en OpenTelemetry.
 - Vercel AI SDK, para cambiar de proveedor con `AI_PROVIDER` y `AI_MODEL`. Solo `src/llm/` conoce al proveedor.
 - El modelo `mock` existe para grabar sin key y para los tests. No lo quites ni lo reemplaces.
-- `engines.node` es `^22.22.3 || ^24.15.0 || >=26.0.0` en `modulo-01` a `modulo-09` y en `main`. Es el piso que pide el CLI de Nest 12. (`inicio` no tiene `engines`.)
+- `engines.node` es `^22.22.3 || ^24.15.0 || >=26.0.0` en `modulo-01` a `modulo-09` y en `main`. Es el piso que pide el CLI de Nest 12. (`inicio` y `video-mcp` no tienen `engines`.)
 - Desde `modulo-07`, `package.json` tiene un `overrides` para que `@rekog/mcp-nest-auth` use el `@nestjs/config` del proyecto. La librería declara `@nestjs/config ^4.0.4`; esa copia anidada pedía Nest 10 u 11 y daba `ERESOLVE` en cada `npm install`. Como solo importa `ConfigModule`, la versión 12 le sirve. Ver lección 7.3, «A fondo».
 - `npm install` no debe dejar warnings `ERESOLVE` ni `EBADENGINE`. Si aparecen, se investigan; no se tapan con `--force` ni `--legacy-peer-deps`.
 
