@@ -1,0 +1,21 @@
+<section id="l34-flujo" lang="es">
+<p class="antetitulo">POST /ASISTENTE/BUSCAR</p>
+<h2 class="titulo" style="margin-bottom:0">Cada uno hace lo suyo</h2>
+<div class="cuerpo">
+<!-- A 0,40,340,200  B 441  C 882  D 1324,340 -->
+<div style="position:relative; width:1664px; height:330px">
+<div class="caja entra" style="position:absolute; left:0px; top:40px; width:340px; height:200px"><p class="caja-tit">El cliente</p><p class="caja-sub">«¿tienen algo plomo?»</p></div>
+<div class="caja marca entra" style="position:absolute; left:441px; top:40px; width:340px; height:200px; --i:1"><p class="caja-tit">El modelo</p><p class="caja-sub">llm.extraer()</p></div>
+<div class="caja entra" style="position:absolute; left:882px; top:40px; width:340px; height:200px; --i:2"><p class="caja-tit">Los filtros</p><p class="caja-sub">color: "gris"<br>soloConStock: true</p></div>
+<div class="caja entra" style="position:absolute; left:1324px; top:40px; width:340px; height:200px; --i:3"><p class="caja-tit">El código</p><p class="caja-sub">filtrar()<br>PLN-GRI-L<br>PLN-GRI-XL</p></div>
+<p class="etiqueta entra" style="position:absolute; left:441px; top:270px; width:340px; --i:4">segundos, cuesta tokens</p>
+<p class="etiqueta entra" style="position:absolute; left:1324px; top:270px; width:340px; --i:4">microsegundos, exacto</p>
+<x-connector x1="340" y1="140" x2="441" y2="140" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="781" y1="140" x2="882" y2="140" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1222" y1="140" x2="1324" y2="140" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="fragment" style="margin-top:56px">La respuesta trae los filtros: sirven para depurar y para que el frontend muestre «buscando: polerón gris, talla L».</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>El ejemplo es el resultado esperado con un proveedor real. Toda la parte que tiene que ser exacta (precios, stock, orden) está en el paso barato y determinista: filtrar() compara, revisa stock y ordena por precio. Si se te olvida importar ProductosModule en AsistenteModule, Nest no levanta: no puede resolver ProductosService en el constructor del controlador. El clic muestra para qué sirven los filtros en la respuesta.</aside>
+</section>

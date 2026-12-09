@@ -1,0 +1,18 @@
+<section id="l32-codigo" class="oscuro" lang="es">
+<p class="antetitulo">SRC/LLM/LLM.SERVICE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">La primera versión de extraer()</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1100px 1fr; gap:56px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">const</span> resultado = <span class="c-key">await</span> <span class="c-fn">generateText</span>({<br>&#160;&#160;model: <span class="c-key">this</span>.modelo,<br>&#160;&#160;instructions: instrucciones,<br>&#160;&#160;messages: [{ role: <span class="c-str">'user'</span>, content: texto }],<br>&#160;&#160;output: Output.<span class="c-fn">object</span>({ schema }),<br>&#160;&#160;providerOptions: { openai: { strictJsonSchema: <span class="c-key">false</span> } },<br>&#160;&#160;maxRetries: <span class="c-key">2</span>,<br>&#160;&#160;timeout: <span class="c-key">30_000</span>,<br>});<br><span class="c-key">return</span> resultado.output <span class="c-key">as</span> z.infer&lt;S&gt;;</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>output:</b> el mismo generateText del módulo 2, con salida estructurada.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>messages:</b> en 3.5 sumamos mensajes a la conversación.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>providerOptions:</b> solo lo lee OpenAI.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Extracto del cuerpo de extraer(), que va dentro de LlmService después de transmitir(). OpenAI usa por defecto un modo estricto que exige todos los campos en required, y nuestros filtros son opcionales: por eso strictJsonSchema: false. Con Anthropic o Google esa clave no hace nada. El as z.infer&lt;S&gt; es un cast de TypeScript: la garantía viene de la validación de Zod. Comprobación: npx tsc --noEmit sin errores. Todavía nadie llama a extraer(); lo probamos con un endpoint en 3.4.</aside>
+</section>

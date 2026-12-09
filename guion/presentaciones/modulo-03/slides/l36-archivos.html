@@ -1,0 +1,13 @@
+<section id="l36-archivos" lang="es">
+<p class="antetitulo">DOS ARCHIVOS, DOS ALTURAS</p>
+<h2 class="titulo" style="margin-bottom:0">10 tests nuevos</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">TEST/EXTRAER.SPEC.TS</p><h3>5 tests unitarios</h3><p class="tarjeta-texto">new LlmService(modelo), sin Nest. Respuesta buena, schema enviado, corrección, fallo final y error del proveedor.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">TEST/BUSCAR.SPEC.TS</p><h3>2 + 3 tests</h3><p class="tarjeta-texto">filtrar() sin modelo. Después POST /asistente/buscar con la app completa y overrideProvider(LLM_MODEL).</p></div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">Los dos usan MockLanguageModelV4 de ai/test: no llaman a ningún proveedor ni gastan tokens.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>En extraer.spec.ts, el helper respuesta(text) arma lo que devolvería un proveedor con ese texto; el schema de prueba es chico: talla (enum S a XL) y precioMaxClp. El último test lanza un APICallError 401 y verifica que sale tal cual, sin pedir corrección. En buscar.spec.ts: el primer test de la API devuelve PLN-GRI-L y PLN-GRI-XL; el segundo busca "enum":["negro","blanco","gris","azul"] en responseFormat; el tercero responde ??? dos veces y espera 200 con entendido: false. Se reemplaza el modelo igual que en test/asistente.spec.ts del módulo 2.</aside>
+</section>

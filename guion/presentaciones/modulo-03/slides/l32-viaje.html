@@ -1,0 +1,23 @@
+<section id="l32-viaje" lang="es">
+<p class="antetitulo">LO QUE HACE OUTPUT.OBJECT</p>
+<h2 class="titulo" style="margin-bottom:0">El schema va y la respuesta vuelve validada</h2>
+<div class="cuerpo">
+<!-- fila 1 top 20: 0,400 · 520,480 · 1120,544 · fila 2 top 360 -->
+<div style="position:relative; width:1664px; height:500px">
+<div class="caja entra" style="position:absolute; left:0px; top:20px; width:400px; height:140px"><p class="caja-tit">Schema de Zod</p><p class="caja-sub">z.object(...)</p></div>
+<div class="caja entra" style="position:absolute; left:520px; top:20px; width:480px; height:140px; --i:1"><p class="caja-tit">JSON Schema</p><p class="caja-sub">toJSONSchema · draft 7</p></div>
+<div class="caja marca entra" style="position:absolute; left:1120px; top:20px; width:544px; height:140px; --i:2"><p class="caja-tit">El proveedor</p><p class="caja-sub">responseFormat: json</p></div>
+<div class="caja entra" style="position:absolute; left:1120px; top:360px; width:544px; height:140px; --i:3"><p class="caja-tit">Texto JSON</p><p class="caja-sub">lo que respondió</p></div>
+<div class="caja entra" style="position:absolute; left:520px; top:360px; width:480px; height:140px; --i:4"><p class="caja-tit">Zod valida</p><p class="caja-sub">el mismo schema</p></div>
+<div class="caja marca entra" style="position:absolute; left:0px; top:360px; width:400px; height:140px; --i:5"><p class="caja-tit">resultado.output</p><p class="caja-sub">validado y tipado</p></div>
+<x-connector x1="400" y1="90" x2="520" y2="90" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1000" y1="90" x2="1120" y2="90" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1392" y1="160" x2="1392" y2="360" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1120" y1="430" x2="1000" y2="430" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="520" y1="430" x2="400" y2="430" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="fragment" style="margin-top:48px">Si no es JSON o no cumple el schema, generateText lanza NoObjectGeneratedError en vez de devolver basura.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Decir sí o sí: el AI SDK convierte el schema de Zod en JSON Schema y se lo manda al proveedor; cuando vuelve la respuesta, la valida con el mismo schema. Además pone additionalProperties: false en cada objeto. Cada .describe() del schema viaja como description y el modelo lo lee como instrucción: «35 lucas = 35000» es documentación que también es prompt. El clic muestra qué pasa si no cumple: qué hacer con ese error es la lección 3.5.</aside>
+</section>

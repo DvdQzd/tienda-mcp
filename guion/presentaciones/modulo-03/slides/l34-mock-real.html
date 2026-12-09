@@ -1,0 +1,13 @@
+<section id="l34-mock-real" lang="es">
+<p class="antetitulo">«¿TIENEN ALGO PLOMO?»</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que aporta un modelo real</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">AI_PROVIDER=MOCK</p><h3>No sabe que plomo es gris</h3><p class="mono chico">filtros: { soloConStock: true }</p><p class="tarjeta-texto">Vuelven los 6 productos con stock.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">PROVEEDOR REAL</p><h3>Lee la descripción</h3><p class="mono chico">filtros: { color: "gris", ... }</p><p class="tarjeta-texto">Vuelven los polerones PLN-GRI-L y PLN-GRI-XL.</p></div>
+</div>
+<p class="fragment" style="margin-top:48px">«polera blanca talla M, aunque esté agotada»: con un modelo real, soloConStock: false y aparece POL-BLA-M, con stock 0.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Cambiar el .env al proveedor real y reiniciar npm run start:dev: el modo watch no relee el .env. Con un modelo real el resultado puede variar un poco entre corridas. Decir: el mock entiende solo palabras literales; la diferencia con el modelo real es justamente lo que aporta el modelo. Un mensaje sin filtros («hola») devuelve todo el catálogo con stock: el modelo no falló, no había nada que filtrar.</aside>
+</section>

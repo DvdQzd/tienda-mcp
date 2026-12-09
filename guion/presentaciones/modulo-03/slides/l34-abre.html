@@ -1,0 +1,10 @@
+<section id="l34-abre" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="leccion-num">3.4</p>
+<h2 class="frase entra">El modelo decide, el código ejecuta</h2>
+<p class="bajada entra" style="--i:1">Crear POST /asistente/buscar: el modelo convierte el mensaje en filtros y ProductosService.filtrar() busca con ellos, con código determinista.</p>
+<p class="leccion-meta entra" style="--i:2">10 min · primero con mock, después con un proveedor real</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Antes de grabar: el código como quedó al final de 3.3, sin Docker y dos .env listos para alternar (AI_PROVIDER=mock y un proveedor real con AI_MODEL y su key). Archivos abiertos: productos.service.ts, asistente.module.ts y asistente.controller.ts. Orden: filtrar() y la interfaz FiltrosProducto; importar ProductosModule en AsistenteModule (LlmModule es global); inyectar ProductosService en el controlador, INSTRUCCIONES_FILTROS y el endpoint buscar con @HttpCode(200).</aside>
+</section>

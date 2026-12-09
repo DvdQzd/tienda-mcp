@@ -1,0 +1,12 @@
+<section id="l31-regex" class="oscuro" lang="es">
+<p class="antetitulo">EL INTENTO INGENUO</p>
+<h2 class="titulo" style="margin-bottom:0">¿Cómo saco la talla de un párrafo?</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>const talla = (t) =&gt; /talla\s+(S|M|L|XL)\b/i.exec(t)?.[1];<br><br>talla(<span class="c-str">'polerón gris talla L'</span>);&#160;&#160;&#160;<span class="c-com">// 'L'</span><br>talla(<span class="c-str">'tallita L'</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c-com">// undefined</span><br>talla(<span class="c-str">'¿la L te queda?'</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c-com">// undefined</span><br>talla(<span class="c-str">'talla l, o si no la M'</span>);&#160;&#160;<span class="c-com">// 'l' (en minúscula, y se perdió la M)</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Y todavía faltan «plomo», «35 lucas», «35 mil», «$35.000» y «cualquiera menos negro».</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Hacerlo en vivo en el REPL de Node. Cada caso falla por una razón distinta: «tallita» tiene letras en medio; en «¿la L te queda?» no aparece la palabra talla; con el flag i vuelve la l minúscula, y exec se queda con la primera coincidencia. Decir: parsear el texto del modelo con regex es una pelea perdida. El modelo ya entiende todo eso; solo le falta entregarlo en un formato que el código pueda leer.</aside>
+</section>

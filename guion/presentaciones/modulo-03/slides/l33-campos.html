@@ -1,0 +1,14 @@
+<section id="l33-campos" lang="es">
+<p class="antetitulo">CAMPO POR CAMPO</p>
+<h2 class="titulo" style="margin-bottom:0">Cada regla tiene un motivo</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">Z.ENUM</p><h3>Del catálogo</h3><p class="tarjeta-texto">opciones() saca categorías, colores y tallas de PRODUCTOS.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">.OPTIONAL()</p><h3>Puede faltar</h3><p class="tarjeta-texto">Lo que la persona no dijo no viene, y no se filtra por eso.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">.INT().POSITIVE()</p><h3>Pesos enteros</h3><p class="tarjeta-texto">Un precio entero y mayor que 0.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">.DEFAULT(TRUE)</p><h3>Zod lo completa</h3><p class="tarjeta-texto">Si el modelo no manda soloConStock, queda en true.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>soloConStock solo es false si la persona pide ver lo agotado. El default actúa cuando el campo falta, no cuando viene null. Las descripciones son instrucciones: «plomo es gris», «35 lucas = 35000», «buzo o hoodie es poleron». Ahí va el conocimiento de la tienda. Comprobación: npx tsc --noEmit sin errores; el schema todavía no se usa.</aside>
+</section>

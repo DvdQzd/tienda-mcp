@@ -1,0 +1,14 @@
+<section id="l35-estrategia" lang="es">
+<p class="antetitulo">LA ESTRATEGIA</p>
+<h2 class="titulo" style="margin-bottom:0">Corregir una vez, después plan B</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto"><b>Pedir corrección una vez.</b> Se le devuelve al modelo su respuesta con el error. Con reintentos = 1, máximo dos llamadas.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto"><b>Si sigue mal, ExtraccionFallidaError.</b> Un error nuestro: el modelo respondió, pero ni corrigiendo cumplió el formato.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><b>El controlador responde 200.</b> Con entendido: false y una sugerencia, en vez de un 500.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:56px">Solo se corrige NoObjectGeneratedError. Un error de API key, de red o un 429 se relanza y llega al filtro del módulo 2.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Antes de LlmService va la clase ExtraccionFallidaError, con override name y respuestaDelModelo. En la clase, private readonly logger = new Logger(LlmService.name). Un error de API key o de red no se arregla pidiéndole otra cosa al modelo. Por qué 200 y no 500 o 502: la API funcionó, solo no entendió la búsqueda; entendido: false le deja al frontend decidir qué mostrar.</aside>
+</section>

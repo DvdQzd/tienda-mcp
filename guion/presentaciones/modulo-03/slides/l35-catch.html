@@ -1,0 +1,12 @@
+<section id="l35-catch" class="oscuro" lang="es">
+<p class="antetitulo">EL CATCH DE EXTRAER()</p>
+<h2 class="titulo" style="margin-bottom:0">Su respuesta, el error y otra vuelta</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>} <span class="c-key">catch</span> (error) {<br>&#160;&#160;<span class="c-key">if</span> (!NoObjectGeneratedError.<span class="c-fn">isInstance</span>(error)) <span class="c-key">throw</span> error;<br>&#160;&#160;<span class="c-key">const</span> causa = error.cause <span class="c-key">instanceof</span> Error ? error.cause.message : error.message;<br>&#160;&#160;<span class="c-key">const</span> motivo = causa.<span class="c-fn">slice</span>(<span class="c-key">0</span>, <span class="c-key">500</span>); <span class="c-com">// acotado: va al log y de vuelta al modelo</span><br>&#160;&#160;<span class="c-key">this</span>.logger.<span class="c-fn">warn</span>(<span class="c-str">`Salida inválida (intento ${intento + 1}): ${motivo}`</span>);<br>&#160;&#160;<span class="c-key">if</span> (intento &gt;= reintentos) {<br>&#160;&#160;&#160;&#160;<span class="c-key">throw new</span> <span class="c-fn">ExtraccionFallidaError</span>(motivo, error.text);<br>&#160;&#160;}<br>&#160;&#160;<span class="c-key">if</span> (error.text) mensajes.<span class="c-fn">push</span>({ role: <span class="c-str">'assistant'</span>, content: error.text });<br>&#160;&#160;mensajes.<span class="c-fn">push</span>({ role: <span class="c-str">'user'</span>, content: <span class="c-str">`Esa respuesta no cumple el formato pedido…`</span> });<br>}</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">maxRetries: 2 repite la misma llamada ante errores de red. La corrección es una llamada nueva y se paga completa.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Extracto del catch dentro del for de extraer(); el try tiene el mismo generateText de 3.2, con messages: mensajes. error.cause es un TypeValidationError (JSON válido que no cumple el schema) o un JSONParseError (ni siquiera es JSON); error.text es lo que respondió el modelo. El mensaje del asistente solo se agrega si hubo texto: un mensaje vacío no es válido en todos los proveedores. El pedido completo termina en: «Responde de nuevo solo con el objeto correcto.»</aside>
+</section>

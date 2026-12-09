@@ -1,0 +1,14 @@
+<section id="l32-mock" lang="es">
+<p class="antetitulo">SRC/LLM/MODELO-MOCK.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El mock lee el schema como un proveedor</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">SI ES ENUM</p><h3>La palabra exacta</h3><p class="tarjeta-texto">Elige el valor que aparece tal cual en el texto, en minúsculas y sin tildes.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">SI ES NÚMERO</p><h3>El primer número</h3><p class="tarjeta-texto">Y lo multiplica por 1000 si después dice «lucas» o «mil».</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">SI NO</p><h3>El default</h3><p class="tarjeta-texto">Usa el valor por defecto del schema, si lo tiene.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">Es muy básico a propósito: no entiende «plomo» ni plurales como «polerones».</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Output.object hace que el AI SDK le mande al modelo responseFormat: { type: 'json', schema }, con el JSON Schema ya generado. En doGenerate, si piden JSON, el mock responde JSON.stringify(rellenarSchema(...)); si no, responder() de siempre. Primero extraer la lectura del último mensaje del usuario a ultimaPregunta(). El bloque de PropiedadSchema, rellenarSchema() y normalizar() se copia de la rama modulo-03, no se tipea en cámara. El mock sirve para seguir el curso sin API key y muestra, por contraste, qué aporta un modelo real. Puente: en 3.3 armamos el schema de verdad, con los valores del catálogo.</aside>
+</section>

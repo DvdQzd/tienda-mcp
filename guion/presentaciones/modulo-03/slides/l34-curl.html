@@ -1,0 +1,11 @@
+<section id="l34-curl" class="oscuro" lang="es">
+<p class="antetitulo">AI_PROVIDER=MOCK</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>curl -X POST localhost:3000/asistente/buscar -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;-d <span class="c-str">'{"pregunta":"Busco un polerón gris talla L por menos de 35 lucas"}'</span><br><br><span class="c-com"># filtros</span><br>{ categoria: <span class="c-str">"poleron"</span>, color: <span class="c-str">"gris"</span>, talla: <span class="c-str">"L"</span>,<br>&#160;&#160;precioMaxClp: <span class="c-key">35000</span>, soloConStock: <span class="c-key">true</span> }<br><br><span class="c-com"># productos</span><br><span class="c-str">PLN-GRI-L</span></p>
+</div>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal, con npm run start:dev corriendo y AI_PROVIDER=mock. La respuesta completa es { entendido: true, filtros, productos }. Con el mock, «polerón» calza con poleron porque normaliza tildes, y «35 lucas» da 35000.</aside>
+</section>

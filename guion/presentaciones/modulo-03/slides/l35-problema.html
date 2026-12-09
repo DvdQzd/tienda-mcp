@@ -1,0 +1,12 @@
+<section id="l35-problema" class="oscuro" lang="es">
+<p class="antetitulo">EL PROBLEMA</p>
+<h2 class="titulo" style="margin-bottom:0">Una respuesta mala sale como 502</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>curl -X POST localhost:3000/asistente/buscar -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;-d <span class="c-str">'{"pregunta":"polerón de 0 lucas"}'</span><br><br><span class="c-com"># 502</span><br>{ statusCode: <span class="c-key">502</span>, message: <span class="c-str">"El proveedor de IA no respondió correctamente."</span> }</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">El mock arma precioMaxClp: 0 y el schema pide un número positivo. El proveedor no está caído: respondió, pero mal.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Mostrarlo en la terminal. El AI SDK lanzó NoObjectGeneratedError, que es un AISDKError, y el LlmErrorFilter del módulo 2 lo trató como si el proveedor estuviera caído. No lo está. Después, en llm.service.ts: sumar Logger al import de @nestjs/common, NoObjectGeneratedError y type ModelMessage al de 'ai', y reintentos?: number a la interfaz Extraccion.</aside>
+</section>

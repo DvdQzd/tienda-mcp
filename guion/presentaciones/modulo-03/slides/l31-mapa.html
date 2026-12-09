@@ -1,0 +1,26 @@
+<section id="l31-mapa" lang="es">
+<p class="antetitulo">EL MAPA DEL MÓDULO</p>
+<h2 class="titulo" style="margin-bottom:0">Qué pasa en POST /asistente/buscar</h2>
+<div class="cuerpo">
+<!-- fila 1: A 0,40,320,140  B 400  C 800  D 1200,464 · fila 2: E 800,380  F 1200,380 -->
+<div style="position:relative; width:1664px; height:520px">
+<div class="caja entra" style="position:absolute; left:0px; top:40px; width:320px; height:140px"><p class="caja-tit">La pregunta</p><p class="caja-sub">{ pregunta }</p></div>
+<div class="caja entra" style="position:absolute; left:400px; top:40px; width:320px; height:140px; --i:1"><p class="caja-tit">El schema</p><p class="caja-sub">con el catálogo</p></div>
+<div class="caja marca entra" style="position:absolute; left:800px; top:40px; width:320px; height:140px; --i:2"><p class="caja-tit">extraer()</p><p class="caja-sub">Output.object</p></div>
+<div class="caja entra" style="position:absolute; left:1200px; top:40px; width:464px; height:140px; --i:3"><p class="caja-tit">filtrar()</p><p class="caja-sub">200 · entendido: true</p></div>
+<div class="caja entra" style="position:absolute; left:800px; top:380px; width:320px; height:140px; --i:4"><p class="caja-tit">Pide corregir</p><p class="caja-sub">una sola vez</p></div>
+<div class="caja entra" style="position:absolute; left:1200px; top:380px; width:464px; height:140px; --i:5"><p class="caja-tit">Plan B</p><p class="caja-sub">200 · entendido: false</p></div>
+<p class="etiqueta" style="position:absolute; left:1120px; top:60px; width:80px">sí</p>
+<p class="etiqueta" style="position:absolute; left:560px; top:262px; width:320px; text-align:right">no cumple</p>
+<p class="etiqueta" style="position:absolute; left:1040px; top:262px; width:240px; text-align:left">corregida</p>
+<x-connector x1="320" y1="110" x2="400" y2="110" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="720" y1="110" x2="800" y2="110" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1120" y1="110" x2="1200" y2="110" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="900" y1="180" x2="900" y2="380" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1020" y1="380" x2="1020" y2="180" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1120" y1="450" x2="1200" y2="450" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Es el diagrama del README del módulo, recorrido rápido: el schema se arma con los datos del catálogo, extraer() le pide al modelo el objeto, filtrar() busca con código, y hay un plan B si el modelo no cumple. Cada caja es una lección: el schema en 3.3, extraer() en 3.2, filtrar() en 3.4, la corrección y el plan B en 3.5. Un error del proveedor (API key, red, 429) no entra en este camino: lo sigue traduciendo el LlmErrorFilter del módulo 2.</aside>
+</section>

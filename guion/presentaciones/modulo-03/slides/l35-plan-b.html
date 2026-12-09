@@ -1,0 +1,14 @@
+<section id="l35-plan-b" class="oscuro" lang="es">
+<p class="antetitulo">EL MISMO CURL, DE NUEVO</p>
+<h2 class="titulo" style="margin-bottom:0">200 con el plan B</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com"># 200</span><br>{ <span class="c-str">"entendido"</span>: <span class="c-key">false</span>, <span class="c-str">"filtros"</span>: <span class="c-key">null</span>, <span class="c-str">"productos"</span>: [],<br>&#160;&#160;<span class="c-str">"sugerencia"</span>: <span class="c-str">"No entendí la búsqueda. Prueba con algo como \"polerón gris talla L\"."</span> }</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p><span class="c-com"># terminal del servidor</span><br>WARN [LlmService] Salida inválida (intento 1): ... Too small: expected number to be &gt;0<br>WARN [LlmService] Salida inválida (intento 2): ... Too small: expected number to be &gt;0</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Antes, en el controlador: importar ExtraccionFallidaError junto a LlmService y envolver la llamada en try/catch; si el error no es ExtraccionFallidaError, se relanza. Con el mock el segundo intento falla igual: lee el último mensaje del usuario, que trae el JSON anterior con el 0. Un modelo real normalmente corrige con el mensaje de error. Después, repetir el curl bueno de 3.4: sigue devolviendo PLN-GRI-L, sin warnings. Puente: en 3.6 dejamos todo esto cubierto con tests, sin gastar tokens.</aside>
+</section>

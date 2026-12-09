@@ -1,0 +1,12 @@
+<section id="l36-arreglo" class="oscuro" lang="es">
+<p class="antetitulo">TEST/EXTRAER.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Mala y después buena</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-key">const</span> modelo = <span class="c-key">new</span> <span class="c-fn">MockLanguageModelV4</span>({<br>&#160;&#160;doGenerate: [<span class="c-fn">respuesta</span>(<span class="c-str">'{"talla":"XXL"}'</span>), <span class="c-fn">respuesta</span>(<span class="c-str">'{"talla":"XL"}'</span>)],<br>});<br><span class="c-key">const</span> filtros = <span class="c-key">await new</span> <span class="c-fn">LlmService</span>(modelo).<span class="c-fn">extraer</span>({ schema, texto: <span class="c-str">'talla XXL'</span> });<br><br><span class="c-fn">expect</span>(filtros).<span class="c-fn">toEqual</span>({ talla: <span class="c-str">'XL'</span> });<br><span class="c-key">const</span> segundaLlamada = modelo.doGenerateCalls[<span class="c-key">1</span>].prompt;<br><span class="c-fn">expect</span>(segundaLlamada.<span class="c-fn">at</span>(-<span class="c-key">2</span>)).<span class="c-fn">toMatchObject</span>({ role: <span class="c-str">'assistant'</span> });<br><span class="c-fn">expect</span>(JSON.<span class="c-fn">stringify</span>(segundaLlamada.<span class="c-fn">at</span>(-<span class="c-key">1</span>))).<span class="c-fn">toContain</span>(<span class="c-str">'no cumple el formato'</span>);</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">doGenerate con un arreglo: la primera llamada recibe la primera respuesta, la segunda la segunda. doGenerateCalls guarda lo que el AI SDK le mandó al modelo.</p>
+</div>
+<div class="pie"><p>Módulo 3 · Salida estructurada</p><p class="num"></p></div>
+<aside>Es el test clave: «si la primera respuesta no cumple, le pide corregir y usa la segunda». XXL no está en el enum, así que la primera respuesta falla y extraer() pide corrección. El penúltimo mensaje de la segunda llamada es del assistant y el último trae el pedido de corrección; el texto va anidado dentro de content, por eso JSON.stringify y toContain. Si el arreglo es más corto que las llamadas, generateText falla con un TypeError.</aside>
+</section>
