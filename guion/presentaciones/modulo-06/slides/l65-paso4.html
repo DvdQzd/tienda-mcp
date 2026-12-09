@@ -1,0 +1,15 @@
+<section id="l65-paso4" lang="es">
+<p class="antetitulo">LA TAREA FALLA EN EL PASO 4 DE 5</p>
+<h2 class="titulo" style="margin-bottom:0">¿Y si BullMQ la reintenta desde el principio?</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto mono">buscar_productos</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto mono">consultar_stock</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><span class="mono">ajustar_stock</span>: el stock ya cambió.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral-osc)">4</p><p class="paso-texto">El proveedor responde error.</p></div>
+</div>
+<p class="fragment" style="margin-top:48px; font-weight:600; color:var(--coral-osc)">Reintentar desde el paso 1 vuelve a ajustar el stock.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Preguntar antes del clic: ¿qué pasa si BullMQ la reintenta desde el principio? Por eso la tarea queda failed con el motivo, y repetirla lo decide una persona. En este módulo, una tarea creada con la clave del equipo puede ajustar stock sin que nadie lo confirme; en el módulo 8 las tareas en segundo plano dejan de poder hacerlo.</aside>
+</section>

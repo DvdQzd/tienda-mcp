@@ -1,0 +1,13 @@
+<section id="l62-esperar" lang="es">
+<p class="antetitulo">CUANDO REDIS NO RESPONDE</p>
+<h2 class="titulo" style="margin-bottom:0">Esperar a Redis tiene dos caras</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">LOS WORKERS</p><h3>Esperan que vuelva</h3><p class="tarjeta-texto">Con maxRetriesPerRequest: null, un corte de Redis no bota errores.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">USARCOLA</p><h3>Encolar no se cuelga</h3><p class="tarjeta-texto">Encolar también espera. usarCola corta a los 2 s y responde 503.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">MAIN.TS</p><h3>Apagado ordenado</h3><p class="tarjeta-texto">Con enableShutdownHooks(), Ctrl+C o SIGTERM esperan los jobs en curso y cierran Redis y Postgres.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>usarCola(cola, accion) corre la acción con un tope de 2 s y, si Redis no responde, lanza ServiceUnavailableException. La usan la 6.3 y la 6.4. app.enableShutdownHooks() va justo después de NestFactory.create: sin eso, el proceso muere de golpe. Cierre: npm run build compila y npm run start:dev arranca sin ECONNREFUSED (si aparece, falta docker compose up -d). Puente: «Las colas ya están. En la siguiente les damos el primer trabajo: la vectorización del 5b».</aside>
+</section>

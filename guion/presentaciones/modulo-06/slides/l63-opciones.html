@@ -1,0 +1,18 @@
+<section id="l63-opciones" class="oscuro" lang="es">
+<p class="antetitulo">THIS.COLA.ADD('SINCRONIZAR', { SKU }, { … })</p>
+<h2 class="titulo" style="margin-bottom:0">Las opciones del job</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1180px 1fr; gap:48px; align-items:center">
+<div class="codigo entra">
+<p>{<br>&#160;&#160;deduplication: { id: <span class="c-str">`producto:${sku}`</span>, keepLastIfActive: <span class="c-key">true</span> },<br>&#160;&#160;attempts: <span class="c-key">5</span>,<br>&#160;&#160;backoff: { type: <span class="c-str">'exponential'</span>, delay: <span class="c-key">2_000</span> },<br>&#160;&#160;removeOnComplete: <span class="c-key">true</span>,<br>&#160;&#160;removeOnFail: { age: <span class="c-key">7</span> * <span class="c-key">24</span> * <span class="c-key">3600</span> },<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto">Como mucho uno corriendo y uno esperando.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto">Espera 2, 4, 8 y 16 s.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto">Los fallidos quedan una semana.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>El add va dentro de usarCola, en un try/catch que deja un warning si Redis no responde. Deduplicación: mientras el job espera, otras ediciones del mismo producto no crean jobs nuevos; si llega una edición mientras corre, keepLastIfActive agenda uno más para cuando termine. Si se agotan los 5 intentos o Redis no responde, el producto queda pendiente y lo arregla el backfill del 5b (VECTORIZAR_AL_ARRANCAR=true o npm run vectorizar). Desde ahora npm run vectorizar también necesita Redis.</aside>
+</section>

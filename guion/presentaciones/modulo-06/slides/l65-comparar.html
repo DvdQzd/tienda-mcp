@@ -1,0 +1,27 @@
+<section id="l65-comparar" lang="es">
+<p class="antetitulo">AT LEAST ONCE</p>
+<h2 class="titulo" style="margin-bottom:0">Solo se reintenta lo que da igual repetir</h2>
+<div class="cuerpo">
+<div class="tarjetas dos" style="gap:48px">
+<div class="columna modelo entra">
+<h3>Vectorización</h3>
+<ul>
+<li><span class="mono">attempts: 5</span> con backoff</li>
+<li><span class="mono">maxStalledCount</span> por defecto (1)</li>
+<li>Idempotente: el mismo producto da el mismo vector</li>
+</ul>
+</div>
+<div class="columna codigo-normal entra" style="--i:1">
+<h3>Tarea del agente</h3>
+<ul>
+<li><span class="mono">attempts: 1</span>, queda failed</li>
+<li><span class="mono">maxStalledCount: 0</span></li>
+<li>Repetirla lo decide una persona</li>
+</ul>
+</div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">Los reintentos seguros van adentro: <span class="mono">maxRetries: 2</span> repite solo la llamada al modelo que falló, sin volver a ejecutar herramientas.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>BullMQ puede correr un job más de una vez: at least once. maxRetries: 2 está en conversar() y cubre, por ejemplo, un 429 o un 5xx del proveedor. attempts: 1 cubre los errores, pero no un proceso que muere a mitad de camino: un kill -9, una caída de la máquina o una plataforma que se cansa de esperar. BullMQ ve el job como stalled y, con maxStalledCount: 1, lo reencola una vez. Con 0, una tarea cortada queda failed. Ctrl+C y el modo watch sí esperan, por enableShutdownHooks(). Puente: «Las tareas no tienen memoria. En la siguiente le damos memoria al chat».</aside>
+</section>

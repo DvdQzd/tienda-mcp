@@ -1,0 +1,12 @@
+<section id="l67-compactar" class="oscuro" lang="es">
+<p class="antetitulo">CONVERSACIONES.SERVICE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Compactar los resultados viejos</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-key">function</span> <span class="c-fn">compactar</span>(mensaje: ModelMessage): ModelMessage {<br>&#160;&#160;<span class="c-key">if</span> (mensaje.role !== <span class="c-str">'tool'</span>) <span class="c-key">return</span> mensaje;<br>&#160;&#160;<span class="c-key">return</span> {<br>&#160;&#160;&#160;&#160;...mensaje,<br>&#160;&#160;&#160;&#160;content: mensaje.content.<span class="c-fn">map</span>((parte) =&gt;<br>&#160;&#160;&#160;&#160;&#160;&#160;parte.type === <span class="c-str">'tool-result'</span> ? { ...parte, output: RESULTADO_OMITIDO } : parte,<br>&#160;&#160;&#160;&#160;),<br>&#160;&#160;};<br>}</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">En <span class="mono">historial()</span>: <span class="mono">.slice(inicio).map(compactar)</span>.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>RESULTADO_OMITIDO es { type: 'text', value: '(resultado de una consulta anterior, omitido para ahorrar tokens)' }. No borra el mensaje tool: una llamada sin resultado haría que el proveedor rechace la conversación. Repetir las dos preguntas en una conversación nueva: uso.entrada de la segunda baja.</aside>
+</section>

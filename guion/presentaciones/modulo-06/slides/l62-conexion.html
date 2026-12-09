@@ -1,0 +1,18 @@
+<section id="l62-conexion" class="oscuro" lang="es">
+<p class="antetitulo">SRC/COLAS/COLAS.MODULE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">La conexión sale de REDIS_URL</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1080px 1fr; gap:56px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">export function</span> <span class="c-fn">conexionRedis</span>(url: string) {<br>&#160;&#160;<span class="c-key">const</span> u = <span class="c-key">new</span> URL(url);<br>&#160;&#160;<span class="c-key">return</span> {<br>&#160;&#160;&#160;&#160;host: u.hostname,<br>&#160;&#160;&#160;&#160;port: Number(u.port || <span class="c-key">6379</span>),<br>&#160;&#160;&#160;&#160;username: <span class="c-fn">decodeURIComponent</span>(u.username) || undefined,<br>&#160;&#160;&#160;&#160;password: <span class="c-fn">decodeURIComponent</span>(u.password) || undefined,<br>&#160;&#160;&#160;&#160;db: Number(u.pathname.slice(<span class="c-key">1</span>) || <span class="c-key">0</span>),<br>&#160;&#160;&#160;&#160;maxRetriesPerRequest: <span class="c-key">null</span>,<br>&#160;&#160;&#160;&#160;tls: u.protocol === <span class="c-str">'rediss:'</span> ? {} : undefined,<br>&#160;&#160;};<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>null:</b> el worker espera a Redis en vez de fallar.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>rediss://</b> activa TLS.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>/1 al final:</b> la db. Los tests usan la 1.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>maxRetriesPerRequest: null es obligatorio para los workers: si Redis se cae un rato, el worker espera a que vuelva. Los Redis administrados de las plataformas de deploy suelen exigir TLS. decodeURIComponent: la URL deja la clave codificada (p%40ss) y Redis espera el texto real (p@ss). En test/setup.ts, REDIS_URL apunta a redis://localhost:6379/1: los tests nunca tocan las colas de desarrollo.</aside>
+</section>

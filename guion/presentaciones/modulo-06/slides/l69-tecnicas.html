@@ -1,0 +1,14 @@
+<section id="l69-tecnicas" lang="es">
+<p class="antetitulo">HELPERS.TS Y LOS SPECS NUEVOS</p>
+<h2 class="titulo" style="margin-bottom:0">Probar colas sin depender de la suerte</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto"><b>flushdb() en la db 1</b> antes de cada crearApp(): ningún job pasa de un test al siguiente.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto"><b>vi.waitFor</b> en vez de un sleep fijo: hasta 5 s, revisando cada 50 ms.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><b>MockLanguageModelV4</b> con respuestas en orden: el test decide qué responde el modelo.</p></div>
+</div>
+<p class="entra" style="--i:3; margin-top:48px; font-weight:600; color:var(--coral-osc)">npm test: 74 tests. Los 61 del 5b, 9 de produccion, 2 de redis-caido y 2 de conexion-redis.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Si Redis no está, crearApp falla al tiro con «Redis no responde en redis://localhost:6379/1 (¿docker compose up -d?)». El TRUNCATE suma conversaciones, mensajes y uso_diario. redis-caido.spec.ts apunta a redis://localhost:6399: POST /asistente/tareas responde 503 en menos de 4 s, y un PATCH responde 200 con el warning del listener. conexion-redis.spec.ts: %40 y %25 llegan como p@ss%word, y rediss://.../4 activa TLS y lee la db 4. Los workers corren dentro de la app de test, igual que en desarrollo.</aside>
+</section>

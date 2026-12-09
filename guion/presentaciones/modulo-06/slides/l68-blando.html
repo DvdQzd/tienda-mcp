@@ -1,0 +1,13 @@
+<section id="l68-blando" lang="es">
+<p class="antetitulo">DECIR SÍ O SÍ</p>
+<h2 class="titulo" style="margin-bottom:0">Sirve para cuidar la billetera</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">TOPE BLANDO</p><h3>Se puede pasar un poco</h3><p class="tarjeta-texto">Se revisa antes de cada llamada, y varias requests simultáneas pueden pasar juntas.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">SOLO EL LLM</p><h3>Sin embeddings</h3><p class="tarjeta-texto">Los embeddings no pasan por UsoService.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">CURRENT_DATE</p><h3>La zona horaria</h3><p class="tarjeta-texto">Sin configurarla, el día cambiaría a las 20:00 o 21:00 de Chile.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Una tarea de 10 pasos se revisa solo al principio. La fecha es la del servidor de Postgres, y el contenedor viene en UTC. UsoService es @Optional() para seguir probando LlmService sin base: llm.service.spec.ts lo crea con new LlmService(modelo). Puente: «Falta probar todo esto sin depender de la suerte con los tiempos de las colas».</aside>
+</section>

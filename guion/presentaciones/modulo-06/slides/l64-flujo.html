@@ -1,0 +1,22 @@
+<section id="l64-flujo" lang="es">
+<p class="antetitulo">POST Y GET /ASISTENTE/TAREAS</p>
+<h2 class="titulo" style="margin-bottom:0">El cliente no espera al modelo</h2>
+<div class="cuerpo">
+<!-- A 0,195,300,150  B 440,0,520,150  C 440,390,520,150  D 1100,0,564,150  E 1100,390,564,150 -->
+<div style="position:relative; width:1664px; height:540px">
+<div class="caja entra" style="position:absolute; left:0; top:195px; width:300px; height:150px"><p class="caja-tit">Cliente</p><p class="caja-sub">guarda el id</p></div>
+<div class="caja entra" style="position:absolute; left:440px; top:0; width:520px; height:150px; --i:1"><p class="caja-tit">POST /asistente/tareas</p><p class="caja-sub">202 · id y waiting</p></div>
+<div class="caja entra" style="position:absolute; left:1100px; top:0; width:564px; height:150px; --i:2"><p class="caja-tit">Cola tareas-agente</p><p class="caja-sub">Redis · jobId uuid</p></div>
+<div class="caja marca entra" style="position:absolute; left:1100px; top:390px; width:564px; height:150px; --i:3"><p class="caja-tit">ProcesadorTareas</p><p class="caja-sub">concurrency: 2</p></div>
+<div class="caja entra" style="position:absolute; left:440px; top:390px; width:520px; height:150px; --i:4"><p class="caja-tit">GET /asistente/tareas/:id</p><p class="caja-sub">estado, pasos, resultado</p></div>
+<p class="etiqueta" style="position:absolute; left:1400px; top:240px; width:264px">updateProgress</p>
+<x-connector x1="300" y1="240" x2="440" y2="75" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="300" y1="300" x2="440" y2="465" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="960" y1="75" x2="1100" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1382" y1="150" x2="1382" y2="390" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="960" y1="430" x2="1100" y2="120" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>El POST responde { id, estado: 'waiting' } y encola con cola.add('conversar', datos, { jobId: randomUUID(), attempts: 1, removeOnComplete y removeOnFail de 24 horas }). El worker llama a llm.conversar() con maxPasos: 10, timeoutMs: 120_000 y alTerminarPaso: (pasos) =&gt; job.updateProgress({ pasos }). El progreso sale de onStepEnd en conversar(). El GET lee el job con getJob y getState: waiting o active con pasos, después completed con resultado o failed con error. Pasado un día, el job se borra y el GET responde 404.</aside>
+</section>

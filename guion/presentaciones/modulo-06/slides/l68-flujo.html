@@ -1,0 +1,24 @@
+<section id="l68-flujo" lang="es">
+<p class="antetitulo">USOSERVICE</p>
+<h2 class="titulo" style="margin-bottom:0">Verificar antes, registrar después</h2>
+<div class="cuerpo">
+<!-- A 0,0,300,150  B 400,0,340,150  C 840,0,380,150  D 1320,0,344,150  F 400,330,1264,150 -->
+<div style="position:relative; width:1664px; height:480px">
+<div class="caja entra" style="position:absolute; left:0; top:0; width:300px; height:150px"><p class="caja-tit">Chat o tarea</p><p class="caja-sub">/asistente/*</p></div>
+<div class="caja entra" style="position:absolute; left:400px; top:0; width:340px; height:150px; --i:1"><p class="caja-tit">verificar()</p><p class="caja-sub">al tope: 429</p></div>
+<div class="caja entra" style="position:absolute; left:840px; top:0; width:380px; height:150px; --i:2"><p class="caja-tit">El modelo</p><p class="caja-sub">generateText</p></div>
+<div class="caja entra" style="position:absolute; left:1320px; top:0; width:344px; height:150px; --i:3"><p class="caja-tit">registrar()</p><p class="caja-sub">tokens reales</p></div>
+<div class="caja marca entra" style="position:absolute; left:400px; top:330px; width:1264px; height:150px; --i:4"><p class="caja-tit">uso_diario</p><p class="caja-sub">una fila por día · fecha = current_date</p></div>
+<p class="etiqueta" style="position:absolute; left:590px; top:221px; width:200px">SELECT</p>
+<p class="etiqueta" style="position:absolute; left:1270px; top:221px; width:200px">UPSERT</p>
+<x-connector x1="300" y1="75" x2="400" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="740" y1="75" x2="840" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1220" y1="75" x2="1320" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="570" y1="330" x2="570" y2="150" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1492" y1="150" x2="1492" y2="330" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave entra" style="--i:5; margin-top:40px">El UPSERT es atómico: dos requests al mismo tiempo no se pisan el contador.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>registrar() es un solo INSERT ... ON CONFLICT (fecha) DO UPDATE que suma tokens_entrada y tokens_salida; si el uso viene en cero, no escribe. En LlmService, UsoService va con @Optional(): verificar antes y registrar después en generar, transmitir (dentro de onEnd), conversar y cada intento de extraer. transmitir pasa a ser async: en /stream va await this.llm.transmitir(...) o no compila. tareas.controller.ts verifica antes de encolar, y el worker vuelve a verificar al llamar al modelo.</aside>
+</section>

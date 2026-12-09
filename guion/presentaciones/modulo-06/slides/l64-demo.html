@@ -1,0 +1,11 @@
+<section id="l64-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Pedir, consultar, consultar otra vez</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>curl -X POST localhost:3000/asistente/tareas -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;-d <span class="c-str">'{"pregunta":"Revisa el stock bajo y arma un resumen para reponer"}'</span><br><span class="c-str">{ "id": "3f6c1a2e-…", "estado": "waiting" }</span><br><br>curl localhost:3000/asistente/tareas/&lt;id&gt;<br><span class="c-com"># repetir: active con pasos → completed con resultado</span><br><br>curl -i localhost:3000/asistente/tareas/1<br><span class="c-com"># 404: los ids son uuid</span></p>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal. El POST responde 202 al instante. El GET pasa de waiting o active a completed, con pasos y resultado.texto. Un id que no es uuid responde 404 sin ir a Redis, por el ParseUUIDPipe con errorHttpStatusCode: 404.</aside>
+</section>

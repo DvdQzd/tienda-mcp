@@ -1,0 +1,12 @@
+<section id="l66-chat" class="oscuro" lang="es">
+<p class="antetitulo">ASISTENTE.CONTROLLER.TS · CHAT</p>
+<h2 class="titulo" style="margin-bottom:0">Leer, conversar, guardar</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-key">const</span> id = conversacionId ?? (<span class="c-key">await</span> <span class="c-key">this</span>.conversaciones.<span class="c-fn">crear</span>());<br><span class="c-key">const</span> historial = conversacionId ? <span class="c-key">await</span> <span class="c-key">this</span>.conversaciones.<span class="c-fn">historial</span>(id) : [];<br><span class="c-key">const</span> mensajeUsuario: ModelMessage = { role: <span class="c-str">'user'</span>, content: pregunta };<br><br><span class="c-key">const</span> resultado = <span class="c-key">await</span> <span class="c-key">this</span>.llm.<span class="c-fn">conversar</span>({<br>&#160;&#160;mensajes: [...historial, mensajeUsuario],<br>&#160;&#160;<span class="c-com">// instrucciones, herramientas y maxPasos: 5, como antes</span><br>});<br><span class="c-key">await</span> <span class="c-key">this</span>.conversaciones.<span class="c-fn">agregar</span>(id, [mensajeUsuario, ...resultado.mensajesNuevos]);</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">En el AI SDK 7 cada paso trae sus mensajes: mensajesNuevos junta <span class="mono">steps[].response.messages</span>.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>chatSchema = preguntaSchema.extend({ conversacionId: z.uuid().optional() }). La respuesta suma conversacionId. En llm.service.ts, pregunta pasa a ser opcional, se agrega mensajes?: ModelMessage[] y generateText recibe messages: mensajes ?? [{ role: 'user', content: pregunta ?? '' }]. Las tareas no tienen memoria: ResultadoTarea es Omit&lt;RespuestaConHerramientas, 'mensajesNuevos'&gt; y el worker descarta mensajesNuevos.</aside>
+</section>

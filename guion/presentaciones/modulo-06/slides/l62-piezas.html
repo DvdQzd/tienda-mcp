@@ -1,0 +1,14 @@
+<section id="l62-piezas" lang="es">
+<p class="antetitulo">NPM I @NESTJS/BULLMQ BULLMQ IOREDIS</p>
+<h2 class="titulo" style="margin-bottom:0">Tres piezas para las colas</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">REDIS 7</p><h3>Guarda los jobs</h3><p class="tarjeta-texto">Los jobs sobreviven a un reinicio de la app. Se levanta con docker compose.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">BULLMQ</p><h3>Maneja las colas</h3><p class="tarjeta-texto">Declara ioredis como dependencia opcional: hay que instalarlo aparte o la app no arranca.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">@NESTJS/BULLMQ</p><h3>Lo conecta con Nest</h3><p class="tarjeta-texto">ColasModule es global: cualquier service inyecta una cola con @InjectQueue.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">Dos colas: <span class="mono">vectorizacion</span> y <span class="mono">tareas-agente</span>. REDIS_URL va en env.ts, con <span class="mono">redis://localhost:6379</span> por defecto.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Lo de ioredis me pasó al escribir el módulo: BullMQ 6 lo declara como peer opcional. En colas.module.ts: las constantes COLA_VECTORIZACION y COLA_TAREAS, BullModule.forRootAsync que lee REDIS_URL desde ConfigService, registerQueue con las dos colas y exports: [BullModule]. ColasModule va en app.module.ts justo después de DatabaseModule. Agregar REDIS_URL también a .env.example.</aside>
+</section>

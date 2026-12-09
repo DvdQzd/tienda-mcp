@@ -1,0 +1,13 @@
+<section id="l61-estado" lang="es">
+<p class="antetitulo">AL TERMINAR EL MÓDULO</p>
+<h2 class="titulo" style="margin-bottom:0">El estado sale del proceso de Node</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">POSTGRES</p><h3>Memoria y gasto</h3><p class="tarjeta-texto">Las tablas conversaciones, mensajes y uso_diario.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">REDIS</p><h3>Los trabajos</h3><p class="tarjeta-texto">Los jobs pendientes, en curso y terminados de las colas vectorizacion y tareas-agente.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">EL PROCESO</p><h3>Nada que perder</h3><p class="tarjeta-texto">Un deploy, un Ctrl+C o el modo watch lo terminan en cualquier momento.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Hoy, en modulo-05b, tres cosas viven solo en el proceso: la conversación (no vive en ninguna parte), la vectorización pendiente (el @OnEvent) y el trabajo en curso de un pedido largo (la conexión HTTP del cliente). Al terminar, el proceso queda sin nada que no se pueda reconstruir.</aside>
+</section>

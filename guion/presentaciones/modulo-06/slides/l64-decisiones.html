@@ -1,0 +1,14 @@
+<section id="l64-decisiones" lang="es">
+<p class="antetitulo">DECIR SÍ O SÍ</p>
+<h2 class="titulo" style="margin-bottom:0">Cuatro decisiones de la tarea</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">202 ACCEPTED</p><h3>Se procesa después</h3><p class="tarjeta-texto">El cliente guarda el id y consulta cuando quiere.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">CONCURRENCY: 2</p><h3>Una perilla</h3><p class="tarjeta-texto">Cuida los límites del proveedor y el presupuesto. Se cuenta por proceso.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">JOBID</p><h3>Un uuid, no 1, 2, 3</h3><p class="tarjeta-texto">Quien tiene el id ve la tarea: no puede ser adivinable.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">EQUIPO</p><h3>Permiso al encolar</h3><p class="tarjeta-texto">La API lo decide con x-staff-key. El worker no ve headers.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Con dos instancias de la app son cuatro tareas a la vez. La tarea tiene más margen que el chat: 10 pasos y 2 minutos, contra 5 pasos y 60 segundos, porque nadie está mirando la pantalla. equipo va en los datos del job. Puente: «La tarea tiene attempts: 1 y la vectorización tiene 5. En la siguiente vemos por qué».</aside>
+</section>

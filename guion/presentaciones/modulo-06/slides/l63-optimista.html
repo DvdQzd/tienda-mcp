@@ -1,0 +1,15 @@
+<section id="l63-optimista" lang="es">
+<p class="antetitulo">VECTORIZARYGUARDAR()</p>
+<h2 class="titulo" style="margin-bottom:0">Escritura optimista</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto">El worker lee LIN-BEI-M y le pide el vector al proveedor.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto">Mientras espera, alguien edita la descripción.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto">El UPDATE exige el sku y el texto tal como se leyó: no toca ninguna fila.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><p class="paso-texto">El job que agendó keepLastIfActive calcula el vector bueno.</p></div>
+</div>
+<p class="entra" style="--i:4; margin-top:48px; font-weight:600; color:var(--coral-osc)">Un vector que describe algo que ya no existe se descarta.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>En el editor: tx.update(Producto, producto.sku, ...) cambia a un where con sku, nombre, descripcion, categoria y color tal como se leyeron. Demo: PATCH a LIN-BEI-M con x-staff-key y después GET /productos/vectorizacion, que muestra "pendientes": 0. Después, otro PATCH para devolver la descripción original; también encola y pendientes vuelve a 0. La falla y el reintento se ven en el test de la 6.9. Puente: «Vectorizar es fácil de reintentar. Un agente que conversa con herramientas, no tanto».</aside>
+</section>

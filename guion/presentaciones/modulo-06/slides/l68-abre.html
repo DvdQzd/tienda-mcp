@@ -1,0 +1,10 @@
+<section id="l68-abre" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="leccion-num">6.8</p>
+<h2 class="frase entra">Presupuesto diario</h2>
+<p class="bajada entra" style="--i:1">Contar los tokens del día y responder 429 sin llamar al modelo cuando se llega al tope.</p>
+<p class="leccion-meta entra" style="--i:2">10 min · src/llm/uso.service.ts</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Antes de grabar: la tabla uso_diario ya existe (la creó la migración de la 6.6). .env con AI_PROVIDER=mock: sirve igual, el mock informa tokens aproximados. Abiertos: env.ts, llm.service.ts y tareas.controller.ts. Primero, en env.ts, PRESUPUESTO_TOKENS_DIARIO como entero positivo opcional, con un z.preprocess que convierte '' en undefined: vacío significa sin tope. Después de grabar, borrar la fila de hoy en uso_diario.</aside>
+</section>

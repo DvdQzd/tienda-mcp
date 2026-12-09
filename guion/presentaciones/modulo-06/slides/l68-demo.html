@@ -1,0 +1,12 @@
+<section id="l68-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO · PRESUPUESTO_TOKENS_DIARIO=100000</p>
+<h2 class="titulo" style="margin-bottom:0">Con el día gastado, 429</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com"># simular un día gastado</span><br>INSERT INTO uso_diario VALUES (current_date, <span class="c-key">100000</span>, <span class="c-key">0</span>) ON CONFLICT (fecha) ...<br><br>curl -i -X POST localhost:3000/asistente/chat -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;-d <span class="c-str">'{"pregunta":"hola"}'</span><br><span class="c-str">429 · Se agotó el presupuesto diario del asistente (100000 tokens). Vuelve mañana.</span><br><br><span class="c-com"># POST /asistente/tareas → 429 también</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Al terminar: <span class="mono">DELETE FROM uso_diario WHERE fecha = current_date</span>.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Antes de la demo, la zona horaria de Postgres: ALTER DATABASE tienda SET timezone TO 'America/Santiago', y reiniciar la app. Poner PRESUPUESTO_TOKENS_DIARIO=100000 en el .env y reiniciar. Lámina de respaldo: la salida real se ve en la terminal. Al terminar, borrar la fila o dejar la variable vacía.</aside>
+</section>

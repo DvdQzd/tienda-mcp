@@ -1,0 +1,26 @@
+<section id="l66-mensajes" lang="es">
+<p class="antetitulo">SELECT ID, ROL, … FROM MENSAJES</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que queda en la tabla mensajes</h2>
+<div class="cuerpo">
+<!-- 5 cajas de 296 x 180 en x = 0, 342, 684, 1026, 1368 · top 70 -->
+<div style="position:relative; width:1664px; height:250px">
+<p class="etiqueta" style="position:absolute; left:0; top:0; width:1322px">turno 1</p>
+<p class="etiqueta" style="position:absolute; left:1368px; top:0; width:296px">turno 2</p>
+<div class="caja entra" style="position:absolute; left:0; top:70px; width:296px; height:180px"><p class="caja-tit">user</p><p class="caja-sub">¿Tienen polerones grises?</p></div>
+<div class="caja entra" style="position:absolute; left:342px; top:70px; width:296px; height:180px; --i:1"><p class="caja-tit">assistant</p><p class="caja-sub">llama a buscar_productos</p></div>
+<div class="caja entra" style="position:absolute; left:684px; top:70px; width:296px; height:180px; --i:2"><p class="caja-tit">tool</p><p class="caja-sub">el resultado</p></div>
+<div class="caja entra" style="position:absolute; left:1026px; top:70px; width:296px; height:180px; --i:3"><p class="caja-tit">assistant</p><p class="caja-sub">el texto de la respuesta</p></div>
+<div class="caja marca entra" style="position:absolute; left:1368px; top:70px; width:296px; height:180px; --i:4"><p class="caja-tit">user</p><p class="caja-sub">¿Y en talla L?</p></div>
+<x-connector x1="296" y1="160" x2="342" y2="160" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="638" y1="160" x2="684" y2="160" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="980" y1="160" x2="1026" y2="160" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1322" y1="160" x2="1368" y2="160" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<div class="pasos" style="margin-top:64px">
+<div class="paso entra" style="--i:5"><p class="paso-num">1</p><p class="paso-texto">Todo va en <span class="mono">contenido jsonb</span>: la forma la define el AI SDK.</p></div>
+<div class="paso entra" style="--i:6"><p class="paso-num">2</p><p class="paso-texto">Se mandan los últimos 20, y la ventana empieza en un mensaje del usuario.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Demo: un POST /asistente/chat sin id, copiar el conversacionId y mandar «¿Y en talla L?» con ese id. Después, en psql: SELECT id, rol, left(contenido::text, 90) FROM mensajes ORDER BY id. La base no valida el jsonb: se trata como un dato opaco. Si la ventana se corta entre una llamada a herramienta y su resultado, el proveedor rechaza la conversación. historial() lee con id DESC, los da vuelta y corta en el primer user.</aside>
+</section>

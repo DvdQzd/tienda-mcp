@@ -1,0 +1,24 @@
+<section id="l63-flujo" lang="es">
+<p class="antetitulo">DEL PATCH AL VECTOR</p>
+<h2 class="titulo" style="margin-bottom:0">El evento encola, el worker vectoriza</h2>
+<div class="cuerpo">
+<!-- A 0,0,440,150  B 612,0,440,150  C 1224,0,440,150  D 1224,330,440,150  E 612,330,440,150  F 0,330,440,150 -->
+<div style="position:relative; width:1664px; height:480px">
+<div class="caja entra" style="position:absolute; left:0; top:0; width:440px; height:150px"><p class="caja-tit">PATCH /productos</p><p class="caja-sub">cambia el texto</p></div>
+<div class="caja entra" style="position:absolute; left:612px; top:0; width:440px; height:150px; --i:1"><p class="caja-tit">alCambiarTexto</p><p class="caja-sub">@OnEvent · solo encola</p></div>
+<div class="caja entra" style="position:absolute; left:1224px; top:0; width:440px; height:150px; --i:2"><p class="caja-tit">Cola vectorizacion</p><p class="caja-sub">Redis · job con el SKU</p></div>
+<div class="caja marca entra" style="position:absolute; left:1224px; top:330px; width:440px; height:150px; --i:3"><p class="caja-tit">ProcesadorVectorizacion</p><p class="caja-sub">concurrency: 4</p></div>
+<div class="caja entra" style="position:absolute; left:612px; top:330px; width:440px; height:150px; --i:4"><p class="caja-tit">Proveedor</p><p class="caja-sub">embeddings · puede fallar</p></div>
+<div class="caja entra" style="position:absolute; left:0; top:330px; width:440px; height:150px; --i:5"><p class="caja-tit">Postgres</p><p class="caja-sub">UPDATE optimista</p></div>
+<p class="etiqueta" style="position:absolute; left:1464px; top:211px; width:200px">5 intentos</p>
+<x-connector x1="440" y1="75" x2="612" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1052" y1="75" x2="1224" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1444" y1="150" x2="1444" y2="330" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1224" y1="405" x2="1052" y2="405" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="612" y1="405" x2="440" y2="405" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave entra" style="--i:6; margin-top:40px">El job lleva solo el SKU: el worker lee el texto actual al correr.</p>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>La API responde igual de rápido y el trabajo corre en un worker que reintenta si el proveedor falla. No importa qué edición creó el job. ProcesadorVectorizacion es @Processor(COLA_VECTORIZACION, { concurrency: 4 }) y extends WorkerHost; process(job) llama a sincronizar(job.data.sku), y un @OnWorkerEvent('failed') deja un warning con attemptsMade/attempts. Va en los providers de productos.module.ts.</aside>
+</section>

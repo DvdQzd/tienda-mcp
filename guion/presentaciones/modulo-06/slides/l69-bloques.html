@@ -1,0 +1,14 @@
+<section id="l69-bloques" lang="es">
+<p class="antetitulo">TEST/PRODUCCION.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">9 tests en cuatro bloques</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">MEMORIA · 2</p><h3>Contexto y 404</h3><p class="tarjeta-texto">La segunda pregunta llega con la conversación y el resultado viejo compactado.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">COSTOS · 2</p><h3>Tokens y 429</h3><p class="tarjeta-texto">Cada llamada suma 10 de entrada y 5 de salida. Con el día gastado, 429.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">TAREAS · 3</p><h3>202, permiso, falla</h3><p class="tarjeta-texto">Sin clave, el modelo no recibe ajustar_stock. Si falla, la tarea queda failed.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">COLA · 2</p><h3>Último texto</h3><p class="tarjeta-texto">Tres ediciones dejan el vector del último texto. Una falla se reintenta a los 2 s.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 6 · Agentes en producción</p><p class="num"></p></div>
+<aside>Memoria: está «omitido para ahorrar tokens» y no está PLN-GRI-XL. Costos: el chat responde 429 sin llamar al modelo y POST /asistente/tareas también. Tareas: el 202 y el resultado después, con esperarTarea() sobre vi.waitFor. Vectorización por cola: el test del reintento es el único lento, porque espera el backoff de 2 s; tiene su propio timeout de 15 s. En asistente.spec.ts, el test de validación suma GET /asistente/tareas/123 → 404.</aside>
+</section>
