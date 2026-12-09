@@ -1,0 +1,12 @@
+<section id="l81-silencio" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Un 200 que no contesta nada</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ curl -s -X POST localhost:3000/asistente/chat -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;&#160;&#160;-d <span class="c-str">'{"pregunta":"¿Puedo cambiar una polera si me quedó chica?"}'</span><br><span class="c-com"># 200, y una respuesta que no contesta: usó buscar_productos, no buscar_politicas</span><br><br><span class="c-com"># el log del servidor</span><br>tool buscar_productos ok</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Ni qué se preguntó, ni cuánto costó, ni cuánto tardó, ni a qué request pertenece.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Correr el curl en vivo y mostrar los logs: lo único que quedó es tool buscar_productos ok. Decir: un asistente en producción falla en silencio. Responde con un 200 y algo que suena bien, y ningún monitor de errores lo detecta. Preguntar en voz alta: si esto pasara con un modelo real a las 3 de la mañana, ¿cómo te enterarías?</aside>
+</section>

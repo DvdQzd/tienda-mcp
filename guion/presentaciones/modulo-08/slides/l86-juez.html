@@ -1,0 +1,18 @@
+<section id="l86-juez" class="oscuro" lang="es">
+<p class="antetitulo">SRC/EVALS/JUEZ.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El juez: otra llamada con un criterio</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:900px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">const</span> veredictoSchema = z.<span class="c-fn">object</span>({<br>&#160;&#160;razon: z.<span class="c-fn">string</span>(),<br>&#160;&#160;cumple: z.<span class="c-fn">boolean</span>(),<br>});<br><br>llm.<span class="c-fn">extraer</span>({<br>&#160;&#160;schema: veredictoSchema,<br>&#160;&#160;instrucciones: INSTRUCCIONES_JUEZ,<br>&#160;&#160;texto: <span class="c-str">`&lt;pregunta&gt;…&lt;/pregunta&gt;</span><br><span class="c-str">&#160;&#160;&#160;&#160;&lt;respuesta&gt;…&lt;/respuesta&gt;</span><br><span class="c-str">&#160;&#160;&#160;&#160;&lt;criterio&gt;…&lt;/criterio&gt;`</span>,<br>})</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>razon primero:</b> el modelo explica antes de decidir.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>Etiquetas:</b> la respuesta es material a evaluar, no instrucciones.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>Estricto:</b> si dudas, no cumple. Solo el criterio, no el estilo.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Extracto simplificado: en el código, cada campo lleva su .describe() y el texto se arma en una sola línea. Usa llm.extraer(), la salida estructurada del módulo 3. Si el juez no devuelve un veredicto válido, la revisión falla con «el juez no devolvió un veredicto válido». En ejecutar.ts, los casos de agente con criterio suman la revisión juez: &lt;criterio&gt;. El proveedor se revisa con ConfigService después de crear el contexto de Nest, no con process.env. Recorrer los criterios de casos.ts y leer en voz alta una razón del juez del reporte JSON.</aside>
+</section>

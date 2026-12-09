@@ -1,0 +1,12 @@
+<section id="l89-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">La pregunta 21 no llega al modelo</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ for i in $(seq 1 21); do curl ... -X POST localhost:3000/asistente/preguntar ...; done<br>200<br>200<br><span class="c-com"># … veinte 200 en total</span><br><span class="c-key">429</span><br><span class="c-str">Demasiadas peticiones desde tu IP. Espera un minuto y vuelve a intentarlo.</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">El contador es uno solo: justo después, POST /asistente/chat también responde 429.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>El mensaje se ve repitiendo el último curl sin -o /dev/null. El guard corre antes que el controlador, así que el request 21 no llega al modelo. El presupuesto diario (módulo 6) protege la billetera; el límite por IP evita que una sola persona se la coma toda. Los contadores viven en memoria: con varias instancias cada una cuenta por separado, y para compartirlos hay que guardarlos en Redis. Puente: en la última lección, los tests del módulo y un bug antiguo que destaparon las trazas.</aside>
+</section>

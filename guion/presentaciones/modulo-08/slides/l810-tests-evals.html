@@ -1,0 +1,13 @@
+<section id="l810-tests-evals" lang="es">
+<p class="antetitulo">DOS COSAS DISTINTAS</p>
+<h2 class="titulo" style="margin-bottom:0">Tests y evals</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">TESTS · npm test</p><h3>El mecanismo</h3><p class="tarjeta-texto">Modelos falsos (MockLanguageModelV4) fuerzan el peor caso. Corren en cada cambio y son gratis.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">EVALS · npm run evals</p><h3>La calidad</h3><p class="tarjeta-texto">Modelos reales y casos que sabemos juzgar. Cuestan tokens: se corren al cambiar prompts, herramientas o modelo.</p></div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">Se necesitan los dos.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Los tests verifican que la traza se guarde, que la aprobación sirva una vez y que el límite corte. Ajustes a lo que existía: el TRUNCATE de test/helpers.ts suma trazas_llm y ajustes_stock; test/herramientas.spec.ts usa pedirYAprobar() y los dos tests de ajustar_stock vuelven a pasar; test/mcp-produccion.spec.ts suma un test con claveIdempotencia: el mismo ajuste dos veces resta una sola vez.</aside>
+</section>

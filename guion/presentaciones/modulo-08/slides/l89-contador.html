@@ -1,0 +1,18 @@
+<section id="l89-contador" class="oscuro" lang="es">
+<p class="antetitulo">APP.MODULE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Un solo contador por IP</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p>ThrottlerModule.<span class="c-fn">forRootAsync</span>({<br>&#160;&#160;inject: [ConfigService],<br>&#160;&#160;useFactory: (config) =&gt; ({<br>&#160;&#160;&#160;&#160;throttlers: [{<br>&#160;&#160;&#160;&#160;&#160;&#160;ttl: <span class="c-key">60_000</span>,<br>&#160;&#160;&#160;&#160;&#160;&#160;limit: config.<span class="c-fn">get</span>(<span class="c-str">'LIMITE_ASISTENTE_POR_MINUTO'</span>),<br>&#160;&#160;&#160;&#160;}],<br>&#160;&#160;&#160;&#160;generateKey: (_contexto, ip) =&gt; <span class="c-str">`ia:${ip}`</span>,<br>&#160;&#160;}),<br>})</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Sin generateKey</b>, cada ruta cuenta aparte y los límites se suman.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>ThrottlerGuard</b> en el asistente, las tareas y /documentos/buscar.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>TRUST_PROXY=1:</b> un proxy delante. Expuesta directo, 0.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Extracto simplificado: el código también define errorMessage con el texto en español del 429. AsistenteController lleva @UseGuards(ThrottlerGuard) en la clase; TareasController también, con @SkipThrottle() en GET /asistente/tareas/:id, porque consultar el estado no cuesta nada. /documentos/buscar es pública y cada búsqueda paga un embedding. En configurar-app.ts, trust proxy pasa a leer TRUST_PROXY: con la app expuesta directo y TRUST_PROXY=1, cualquiera manda su X-Forwarded-For y se salta el límite.</aside>
+</section>

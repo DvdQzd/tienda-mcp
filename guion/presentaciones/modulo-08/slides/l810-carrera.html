@@ -1,0 +1,9 @@
+<section id="l810-carrera" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="antetitulo">LA CARRERA EN TAREASSERVICE.ESTADO()</p>
+<h2 class="frase entra">Un test que falla «a veces» casi siempre es un bug de verdad.</h2>
+<p class="bajada entra" style="--i:1">Se leía el job y después su estado. Ahora se lee primero getJobState(id): el estado solo avanza.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Al agregar trazas cambiaron los tiempos y un test de tareas empezó a fallar de vez en cuando. El bug existía desde el módulo 6: si la tarea terminaba entre las dos lecturas, la respuesta decía completed con un job leído antes de tener resultado. Leyendo primero el estado, el job leído después ya trae lo que corresponde. Cerrar con npm test: 121 en verde.</aside>
+</section>

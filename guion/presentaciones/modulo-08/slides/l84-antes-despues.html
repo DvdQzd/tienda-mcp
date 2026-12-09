@@ -1,0 +1,12 @@
+<section id="l84-antes-despues" class="oscuro" lang="es">
+<p class="antetitulo">VISTA_PREVIA</p>
+<h2 class="titulo" style="margin-bottom:0">Antes y después de redactar</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com"># antes</span><br>Soy ana.perez@gmail.com, RUT 12.345.678-K, cel +56 9 8765 4321. ¿Tienen polerones?<br><br><span class="c-com"># después</span><br>Soy <span class="c-str">[email]</span>, RUT <span class="c-str">[rut]</span>, cel <span class="c-str">[telefono]</span>. ¿Tienen polerones?</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">PATRONES en orden: [email], [tarjeta], [rut] y [telefono]. La tarjeta va antes que el teléfono para que no quede a medias.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Mostrar primero el curl con datos personales y su traza: el correo, el RUT y el celular salen tal cual. El celular chileno se reconoce con o sin +56 y con o sin espacios; el patrón no usa \b delante del 9, sino (?&lt;![\w+]) al inicio y (?!\d) al final. vistaPrevia() junta espacios, redacta y corta en 200 caracteres. En registrar(), el error también pasa por redactar() y se corta en 500: un error del proveedor puede traer el texto del cliente.</aside>
+</section>

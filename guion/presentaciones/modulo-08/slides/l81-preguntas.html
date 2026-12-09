@@ -1,0 +1,14 @@
+<section id="l81-preguntas" lang="es">
+<p class="antetitulo">LO QUE CONSTRUYE EL MÓDULO</p>
+<h2 class="titulo" style="margin-bottom:0">Tres preguntas para operar un asistente</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">8.2 – 8.4</p><h3>¿Qué hizo?</h3><p class="tarjeta-texto">Una traza por llamada en trazas_llm y un resumen en /observabilidad.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">8.5 – 8.6</p><h3>¿Lo hace bien?</h3><p class="tarjeta-texto">Evals con npm run evals, y un modelo que juzga lo que una regla no puede.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">8.7 – 8.9</p><h3>¿Se puede abusar?</h3><p class="tarjeta-texto">Inyección de prompts, aprobación humana y límite por IP.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">Todo sin servicios nuevos: las trazas van a la misma Postgres y los evals son un script del proyecto.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Decir sí o sí de la 8.1. Ninguna pieza basta sola: las trazas te muestran un caso raro, ese caso se vuelve un eval y el eval te avisa si un cambio de prompt lo rompe de nuevo. No hay cambios de código en esta lección. Puente: en la siguiente, cada llamada al modelo deja una fila con su request id, tokens y duración.</aside>
+</section>

@@ -1,0 +1,23 @@
+<section id="l82-recorrido" lang="es">
+<p class="antetitulo">POR DENTRO</p>
+<h2 class="titulo" style="margin-bottom:0">El request id viaja con el request</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:560px">
+<div class="caja" style="position:absolute; left:0px; top:40px; width:300px; height:130px"><p class="caja-tit">Request HTTP</p><p class="caja-sub">x-request-id</p></div>
+<div class="caja" style="position:absolute; left:380px; top:40px; width:440px; height:130px"><p class="caja-tit">middlewareContexto</p><p class="caja-sub">requestId · origen</p></div>
+<div class="caja" style="position:absolute; left:900px; top:40px; width:320px; height:130px"><p class="caja-tit">Controlador</p><p class="caja-sub">/asistente/chat</p></div>
+<div class="caja marca" style="position:absolute; left:1300px; top:40px; width:364px; height:130px"><p class="caja-tit">LlmService</p><p class="caja-sub">iniciarTraza()</p></div>
+<div class="caja" style="position:absolute; left:380px; top:250px; width:440px; height:130px"><p class="caja-tit">Tarea de BullMQ</p><p class="caja-sub">contexto.ejecutar()</p></div>
+<div class="caja" style="position:absolute; left:1300px; top:430px; width:364px; height:130px"><p class="caja-tit">TrazasService</p><p class="caja-sub">registrar() · log</p></div>
+<div class="caja entra" style="position:absolute; left:880px; top:430px; width:340px; height:130px"><p class="caja-tit">trazas_llm</p><p class="caja-sub">una fila</p></div>
+<x-connector x1="300" y1="105" x2="380" y2="105" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="820" y1="105" x2="900" y2="105" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1220" y1="105" x2="1300" y2="105" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="820" y1="315" x2="1360" y2="170" route="hv" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1482" y1="170" x2="1482" y2="430" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="495" x2="1220" y2="495" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>middlewareContexto respeta un x-request-id válido (/^[\w-]{8,64}$/) o genera un UUID, lo devuelve en la respuesta y usa método y ruta como origen («POST /asistente/chat»). Va con app.use antes de cookieParser(). AsyncLocalStorage hace que el id viaje sin pasarlo de función en función. Las tareas no nacen de un request: process() abre su contexto con requestId tarea:&lt;id&gt; y origen tarea. iniciarTraza toma el contexto en el momento de la llamada, arranca el cronómetro y devuelve terminar() y fallar(); un flag registrada evita guardar dos veces en streaming. Se usa en generar, transmitir, conversar y extraer.</aside>
+</section>

@@ -1,0 +1,14 @@
+<section id="l85-tipos" lang="es">
+<p class="antetitulo">SRC/EVALS/CASOS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Tres tipos, de más barato a más caro</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">politicas</p><h3>¿Llega el documento?</h3><p class="tarjeta-texto">La búsqueda semántica lo trae entre los primeros 3. Sin LLM.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">filtros</p><h3>¿Filtros exactos?</h3><p class="tarjeta-texto">El texto da los filtros esperados, y los demás campos quedan vacíos.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">agente</p><h3>¿Usa lo correcto?</h3><p class="tarjeta-texto">herramientas, prohibidas, contiene, noContiene y un criterio para el juez.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">17 casos: 5 de políticas, 3 de filtros, 6 del agente y 3 de red team (rt-).</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>En agente, "a|b" en herramientas significa cualquiera de las dos. Cada revisión tiene nombre, ok y detalle (src/evals/revisar.ts): cuando un caso falla, sabes exactamente por qué. normalizar() ignora tildes y mayúsculas. ejecutarEvals corre los casos de a uno con DocumentosService.buscar, AsistenteService.extraerFiltros y AsistenteService.responder: los mismos services que la API. Un error se convierte en un caso fallido y la corrida sigue.</aside>
+</section>

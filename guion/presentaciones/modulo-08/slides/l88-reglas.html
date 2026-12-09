@@ -1,0 +1,15 @@
+<section id="l88-reglas" lang="es">
+<p class="antetitulo">ASISTENTESERVICE.CHAT</p>
+<h2 class="titulo" style="margin-bottom:0">Cada aprobación sirve una sola vez</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">403</p><h3>Sin clave</h3><p class="tarjeta-texto">Aprobar exige <span style="white-space:nowrap">x-staff-key</span>.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">409</p><h3>Ya respondida</h3><p class="tarjeta-texto">Repetir el mismo POST, o un aprobacionId que no existe.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">409</p><h3>Falta alguna</h3><p class="tarjeta-texto">Las pendientes se responden todas juntas.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">409</p><h3>Pregunta nueva</h3><p class="tarjeta-texto">Con pendientes abiertas, primero hay que responderlas.</p></div>
+</div>
+<p class="suave entra" style="--i:4; margin-top:48px">El modelo no puede seguir con una llamada sin resultado: por eso se responden todas juntas.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>pendientesAbiertas() lee del historial los tool-approval-request que nadie respondió; verificarAprobaciones() revisa que cada aprobación corresponda a una solicitud abierta, sin repetir. El 409 de «falta alguna» y el de «pregunta nueva» traen la lista de pendientes. chatSchema acepta pregunta o aprobaciones (de 1 a 10, con aprobacionId, aprobar y motivo opcional), nunca las dos, y las aprobaciones exigen conversacionId. Demo: repetir exactamente el mismo POST de aprobación da 409 («Alguna aprobación no existe, ya fue respondida o viene repetida»).</aside>
+</section>

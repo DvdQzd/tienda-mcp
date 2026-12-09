@@ -1,0 +1,12 @@
+<section id="l83-costo" class="oscuro" lang="es">
+<p class="antetitulo">TRAZASSERVICE.COSTO</p>
+<h2 class="titulo" style="margin-bottom:0">El costo, con el precio del .env</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>costo(entrada: number, salida: number): number | <span class="c-key">null</span> {<br>&#160;&#160;<span class="c-key">const</span> precioEntrada = <span class="c-key">this</span>.config.<span class="c-fn">get</span>(<span class="c-str">'PRECIO_ENTRADA_USD_MILLON'</span>, ...);<br>&#160;&#160;<span class="c-key">const</span> precioSalida = <span class="c-key">this</span>.config.<span class="c-fn">get</span>(<span class="c-str">'PRECIO_SALIDA_USD_MILLON'</span>, ...);<br>&#160;&#160;<span class="c-key">if</span> (precioEntrada === <span class="c-key">undefined</span> || precioSalida === <span class="c-key">undefined</span>) <span class="c-key">return null</span>;<br>&#160;&#160;<span class="c-key">return</span> (entrada * precioEntrada + salida * precioSalida) / <span class="c-key">1_000_000</span>;<br>}</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">El precio es configuración: si cambias de AI_MODEL, cambia también. Sin precio, null, mejor que un número inventado. Y el costo queda fijo al guardar.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>En src/config/env.ts: el helper opcional() (una variable vacía cuenta como no definida), PRESUPUESTO_TOKENS_DIARIO pasa a usarlo, y se agregan PRECIO_ENTRADA_USD_MILLON y PRECIO_SALIDA_USD_MILLON, números &gt;= 0 y opcionales. También en .env.example. Con el mock da lo mismo el valor: poner por ejemplo 1 y 5 para ver números. registrar() usa costo() al insertar.</aside>
+</section>

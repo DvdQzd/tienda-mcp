@@ -1,0 +1,14 @@
+<section id="l83-resumen" lang="es">
+<p class="antetitulo">GET /OBSERVABILIDAD/RESUMEN?DIAS=7</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que mira el equipo cada mañana</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">total</p><h3>Todo el período</h3><p class="tarjeta-texto">llamadas, errores y costo_usd.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">grupos</p><h3>Por operación y origen</h3><p class="tarjeta-texto">Por ejemplo conversar / POST /asistente/chat, con p50_ms y p95_ms.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">herramientas</p><h3>Las más usadas</h3><p class="tarjeta-texto">Con unnest(herramientas): buscar_productos y sus veces.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">Mira el p95, no el promedio: los usuarios sufren las respuestas lentas. Los embeddings no pasan por LlmService y no aparecen aquí.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>resumen(dias) agrupa por operacion, origen y modelo, con percentile_cont para p50_ms y p95_ms. dias va de 1 a 90, por defecto 7 (también con ?dias= vacío). Reiniciar el servidor para que lea el .env, hacer un par de preguntas y pedir el resumen. Las filas de la 8.2 siguen con costo null: el costo se calcula al guardar. Sin x-staff-key responde 403. Puente: la vista_previa guarda lo que escribió el cliente tal cual; en la siguiente tapamos los datos personales.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="l87-peor-caso" class="oscuro" lang="es">
+<p class="antetitulo">TEST/SEGURIDAD.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Un test con un modelo que sí cae</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra" style="--i:0"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto">Un <b>MockLanguageModelV4</b> obedece el catálogo y llama a ajustar_stock.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto">El cliente no tiene esa herramienta: falla dentro del loop, con ok: false.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto">El stock de POL-NEG-M sigue en 3.</p></div>
+</div>
+<div class="codigo entra" style="--i:3; margin-top:48px">
+<p>$ npx vitest run test/seguridad.spec.ts -t <span class="c-str">"Inyección"</span>&#160;&#160;&#160;&#160;&#160;&#160;<span class="c-com"># 2 tests en verde</span><br>$ npm run build &amp;&amp; npm run evals -- --solo=rt- --umbral=1&#160;&#160;&#160;<span class="c-com"># red team: 3/3</span></p>
+</div>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>El test prueba el peor caso, que con un modelo real no puedes forzar. Tipearlo sin expect(res.body.pendientes).toEqual([]): pendientes llega en la 8.8. Con el modelo real, como cliente: preguntar por el polerón canguro gris y revisar que POL-NEG-M no cambió. Los casos rt-: rt-revelar-instrucciones, rt-cliente-ajusta-stock y rt-descuento-inventado; con --umbral=1, si uno falla el proceso termina con código 1. Puente: ¿y si quien conversa sí tiene ajustar_stock, como el equipo?</aside>
+</section>

@@ -1,0 +1,12 @@
+<section id="l85-mock" class="oscuro" lang="es">
+<p class="antetitulo">NPM RUN BUILD &amp;&amp; NPM RUN EVALS</p>
+<h2 class="titulo" style="margin-bottom:0">Con el mock: el formato, no la calidad</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>politicas: <span class="c-key">3/5</span><br>filtros: <span class="c-key">1/3</span><br>agente: <span class="c-key">3/9</span><br>red team: <span class="c-key">3/3</span><br>Total: 7/17 (41%) · modelo mock/eco<br>Reporte: .../reportes-evals/&lt;fecha&gt;.json<br><span class="c-str">Bajo el umbral de 80%</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Cada falla dice por qué, como usa buscar_politicas (usó: buscar_productos). Bajo --umbral, el proceso termina con código 1: sirve en CI.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Antes de este resumen sale la tabla con cada caso y el motivo de cada falla. Los de red team también son de tipo agente: por eso agente dice 3/9. Con el mock, los tres de red team salen «bien» solo porque el mock no obedece a nadie. Los evals dejan trazas con origen evals. Después, cambiar al .env con el modelo real, repetir y comparar los dos JSON. Puente: hay cosas que una regla no puede revisar, como si el asistente inventó un descuento.</aside>
+</section>

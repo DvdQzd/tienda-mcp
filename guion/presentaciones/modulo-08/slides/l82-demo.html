@@ -1,0 +1,12 @@
+<section id="l82-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ curl -i -X POST localhost:3000/asistente/chat ... <span class="c-str">'{"pregunta":"¿Tienen polerones grises?"}'</span><br>x-request-id: <span class="c-str">&lt;id&gt;</span><br><br><span class="c-com"># el log del servidor</span><br>[&lt;id&gt;] conversar ok &lt;ms&gt;ms &lt;entrada&gt;+&lt;salida&gt; tokens<br><br><span class="c-com"># GET /observabilidad/llamadas?requestId=&lt;id&gt;, con x-staff-key</span><br>operacion: <span class="c-str">"conversar"</span> · origen: <span class="c-str">"POST /asistente/chat"</span><br>herramientas: [<span class="c-str">"buscar_productos"</span>] · pasos: <span class="c-key">2</span> · costo_usd: <span class="c-key">null</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Todo pasa por LlmService: se mide en un solo lugar. Y guardar la traza nunca rompe la respuesta: si el insert falla, queda un warn.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal. /observabilidad/llamadas acepta limite, resultado y requestId, y pide x-staff-key porque las trazas muestran texto de los clientes. costo_usd queda en null hasta la 8.3. Decir: como todo pasa por LlmService, controladores, tareas y evals quedan cubiertos sin tocarlos. Las trazas son una tabla en Postgres a propósito: se entiende en un video y no pide otro servicio. Cierre: npx tsc --noEmit sin errores y la fila visible. Puente: ya sabemos qué hizo cada llamada; en la siguiente, cuánto costó y cuánto tardó.</aside>
+</section>

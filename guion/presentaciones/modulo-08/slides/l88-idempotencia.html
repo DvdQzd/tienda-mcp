@@ -1,0 +1,12 @@
+<section id="l88-idempotencia" class="oscuro" lang="es">
+<p class="antetitulo">IDEMPOTENCIA</p>
+<h2 class="titulo" style="margin-bottom:0">La misma llamada nunca suma dos veces</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com">// productos.herramientas.ts: el id de la llamada es la llave</span><br>execute: <span class="c-key">async</span> ({ sku, cantidad, motivo }, { toolCallId }) =&gt;<br>&#160;&#160;<span class="c-key">this</span>.productos.<span class="c-fn">ajustarStock</span>(sku, cantidad, motivo, toolCallId),<br><br><span class="c-com">-- ProductosService.ajustarStock, dentro de una transacción</span><br>INSERT INTO ajustes_stock (referencia, sku, cantidad, motivo) VALUES ($1, $2, $3, $4)<br><span class="c-key">ON CONFLICT</span> (referencia) <span class="c-key">DO NOTHING</span> RETURNING id</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Sin fila insertada, ese ajuste ya se aplicó y el stock no se toca. En MCP la llave la manda el cliente: claveIdempotencia.</p>
+</div>
+<div class="pie"><p>Módulo 8 · Observabilidad y seguridad</p><p class="num"></p></div>
+<aside>Migración 1764540000006-ajustes-stock.ts: referencia text UNIQUE, sku, cantidad, motivo y creado_en (el número 0005 lo toma el módulo 9). Si insertó, aplica el UPDATE atómico de la 5a.3; si el stock no alcanza, el error deshace la transacción y el ajuste tampoco queda registrado. La misma referencia con otro SKU o cantidad lanza ConflictException. En MCP se guarda como mcp:&lt;usuario&gt;:&lt;claveIdempotencia&gt;, de 8 a 100 caracteres; sin clave, cada llamada ajusta de nuevo. En psql, SELECT referencia, sku, cantidad, motivo FROM ajustes_stock muestra una fila con el id de la llamada. Puente: ya nadie cambia datos sin permiso; falta que nadie se coma el presupuesto a punta de preguntas.</aside>
+</section>
