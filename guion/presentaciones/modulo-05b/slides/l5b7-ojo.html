@@ -1,0 +1,14 @@
+<section id="l5b7-ojo" lang="es">
+<p class="antetitulo">ANTES DE SEGUIR</p>
+<h2 class="titulo" style="margin-bottom:0">Cuatro cosas para recordar</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">EMBEDDING_MODELO</p><h3>Solo el modelo actual</h3><p class="tarjeta-texto">Comparar con vectores de otro modelo da distancias sin sentido, sin ningún error.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">DISTANCIA_MAXIMA</p><h3>0.85, para el mock</h3><p class="tarjeta-texto">«zapatillas» no devuelve nada. Con un modelo real hay que calibrarlo de nuevo.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">HNSW</p><h3>Filtra después</h3><p class="tarjeta-texto">Con filtros muy selectivos puede devolver menos resultados. Desde pgvector 0.8 hay escaneos iterativos.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">EL MOCK</p><h3>Bolsa de palabras</h3><p class="tarjeta-texto">Acerca textos que comparten palabras, no sinónimos. Un modelo real sí entiende «frío».</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>El filtro por embedding_modelo importa después de cambiar de modelo (5b.6): mientras el backfill avanza, esos productos no aparecen hasta que se re-vectoricen. Escaneos iterativos: hnsw.iterative_scan; revisa la documentación de tu versión. Con 59 filas lo más probable es que Postgres ni use el índice: EXPLAIN lo muestra. Cierre: npx tsc --noEmit sin errores. Puente: «La búsqueda está lista, pero nadie la usa todavía. En la próxima lección se la damos al asistente y al servidor MCP como herramienta».</aside>
+</section>

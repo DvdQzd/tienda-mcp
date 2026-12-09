@@ -1,0 +1,10 @@
+<section id="l5b9-abre" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="leccion-num">5b.9</p>
+<h2 class="frase entra">Tests de vectorización</h2>
+<p class="bajada entra" style="--i:1">Probar lo que cuesta plata si falla: que no se pague dos veces, que una caída a la mitad se recupere y que un cambio de precio no gaste tokens.</p>
+<p class="leccion-meta entra" style="--i:2">8 min · test/vectorizacion.spec.ts, 12 tests nuevos</p>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Antes de grabar: docker compose up -d (los tests usan la base tienda_test, que crea el mismo compose). No hace falta .env especial: test/setup.ts fuerza los modelos mock. Abiertos: test/setup.ts, test/helpers.ts, test/vectorizacion.spec.ts y test/buscar.spec.ts. Ajustes previos: setup.ts pone VECTORIZAR_AL_ARRANCAR = 'false'; crearApp({ vectorizarProductos: true }) corre backfill() después del seed; recomendar_productos entra en la lista de lectura de herramientas.spec.ts; buscar.spec.ts pasa de «exactamente estos SKU» a «contiene estos SKU y todos cumplen el filtro», y el enum de colores ahora tiene 7.</aside>
+</section>

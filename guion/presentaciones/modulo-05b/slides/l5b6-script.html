@@ -1,0 +1,14 @@
+<section id="l5b6-script" class="oscuro" lang="es">
+<p class="antetitulo">SRC/SCRIPTS/VECTORIZAR-PRODUCTOS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Nest sin HTTP, para el backfill grande</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-key">import</span> <span class="c-str">'./sin-vectorizar-al-arrancar'</span>;<br><span class="c-com">// …</span><br><span class="c-key">const</span> app = <span class="c-key">await</span> NestFactory.<span class="c-fn">createApplicationContext</span>(AppModule, { logger: [...] });<br><span class="c-key">const</span> resultado = <span class="c-key">await</span> vectorizacion.<span class="c-fn">backfill</span>({ tamanoLote: <span class="c-fn">Number</span>(process.argv[<span class="c-key">2</span>] ?? <span class="c-key">50</span>) });</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p>$ npm run build &amp;&amp; npm run vectorizar -- 10<br>Antes: { … pendientes: 59 }&#160;&#160;<span class="c-com"># y Lote 1 a Lote 6</span><br><span class="c-str">Resultado: { modelo: 'mock/bolsa-de-palabras-v2', procesados: 59, lotes: 6 }</span><br>Después: { … pendientes: 0 }</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>sin-vectorizar-al-arrancar.ts es una línea: process.env.VECTORIZAR_AL_ARRANCAR = 'false'. Se importa primero, antes de cargar AppModule, para que Nest no lance un segundo backfill en paralelo con el del script. Al final, app.close(). En package.json: "vectorizar": "node dist/scripts/vectorizar-productos.js". Detener la app antes de correrlo, para que no se mezclen los logs. Mientras el backfill no termina conviven vectores de dos modelos: corre el script apenas cambias el modelo, en un horario tranquilo. Al terminar, volver a dejar VECTORIZAR_AL_ARRANCAR=true. Puente: «Ahora sí: a buscar por significado, sin perder los filtros exactos».</aside>
+</section>

@@ -1,0 +1,15 @@
+<section id="l5b2-texto" class="oscuro" lang="es">
+<p class="antetitulo">SRC/PRODUCTOS/PRODUCTOS-VECTORIZACION.SERVICE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El texto y su hash</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-key">export function</span> <span class="c-fn">textoParaEmbedding</span>(<br>&#160;&#160;p: Pick&lt;Producto, <span class="c-str">'nombre'</span> | <span class="c-str">'categoria'</span> | <span class="c-str">'color'</span> | <span class="c-str">'descripcion'</span>&gt;,<br>): string {<br>&#160;&#160;<span class="c-key">return</span> <span class="c-str">`${p.nombre} (${p.categoria}, color ${p.color}). ${p.descripcion}`</span>;<br>}<br><br><span class="c-key">export function</span> <span class="c-fn">hashTexto</span>(texto: string, modelo: string): string {<br>&#160;&#160;<span class="c-key">return</span> <span class="c-fn">createHash</span>(<span class="c-str">'sha256'</span>).<span class="c-fn">update</span>(<span class="c-str">`${modelo}\n${texto}`</span>).<span class="c-fn">digest</span>(<span class="c-str">'hex'</span>);<br>}</p>
+</div>
+<div class="tarjetas dos entra" style="--i:1; margin-top:40px">
+<p class="paso-texto"><b>Pick:</b> el compilador no te deja meter el precio por accidente.</p>
+<p class="paso-texto"><b>hashTexto:</b> 64 caracteres que dicen qué texto y qué modelo produjeron el vector.</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Crear el archivo con solo estas dos funciones: la clase llega en la 5b.4. Probar sin levantar la app: npm run build y el node -e de la lección. Salida esperada: «Polerón polar (poleron, color azul). Abriga sin abultar.». El hash se guarda junto al vector y sirve en los tests de la 5b.9 para comprobar que el vector corresponde al texto actual. Puente: «Ya sabemos qué vamos a vectorizar. Ahora hay que hacerle espacio en la tabla, sin romper lo que ya funciona».</aside>
+</section>

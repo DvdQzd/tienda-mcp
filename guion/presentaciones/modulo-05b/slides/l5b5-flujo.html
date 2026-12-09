@@ -1,0 +1,24 @@
+<section id="l5b5-flujo" lang="es">
+<p class="antetitulo">PRODUCTOSSERVICE.ACTUALIZAR()</p>
+<h2 class="titulo" style="margin-bottom:0">Re-vectorizar solo si cambia el texto</h2>
+<div class="cuerpo">
+<!-- A 0,210,320,140  B 420,210,360,140  C 880,0,380,130  D 880,420,380,140  E 1344,420,320,140  F 1344,0,320,130 -->
+<div style="position:relative; width:1664px; height:560px">
+<div class="caja entra" style="position:absolute; left:0; top:210px; width:320px; height:140px"><p class="caja-tit">PATCH</p><p class="caja-sub">/productos/:sku</p></div>
+<div class="caja entra" style="position:absolute; left:420px; top:210px; width:360px; height:140px; --i:1"><p class="caja-tit">¿Cambió el texto?</p><p class="caja-sub">actual vs. nuevo</p></div>
+<div class="caja entra" style="position:absolute; left:880px; top:0; width:380px; height:130px; --i:2"><p class="caja-tit">Solo el precio</p><p class="caja-sub">no se paga de nuevo</p></div>
+<div class="caja entra" style="position:absolute; left:880px; top:420px; width:380px; height:140px; --i:3"><p class="caja-tit">Mismo UPDATE</p><p class="caja-sub">embedding = NULL</p></div>
+<div class="caja entra" style="position:absolute; left:1344px; top:420px; width:320px; height:140px; --i:4"><p class="caja-tit">Evento</p><p class="caja-sub">texto-cambiado</p></div>
+<div class="caja marca entra" style="position:absolute; left:1344px; top:0; width:320px; height:130px; --i:5"><p class="caja-tit">@OnEvent</p><p class="caja-sub">vector nuevo</p></div>
+<p class="etiqueta" style="position:absolute; left:800px; top:120px">no</p>
+<p class="etiqueta" style="position:absolute; left:800px; top:400px">sí</p>
+<x-connector x1="320" y1="280" x2="420" y2="280" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="780" y1="250" x2="880" y2="65" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="780" y1="310" x2="880" y2="490" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1260" y1="490" x2="1344" y2="490" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1504" y1="420" x2="1504" y2="130" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>En el editor: actualizar() compara textoParaEmbedding(actual) con textoParaEmbedding(nuevo). Si cambió, el mismo repo.update pone embedding, embeddingHash y embeddingModelo en null y emite EVENTO_TEXTO_CAMBIADO ('producto.texto-cambiado'). En ProductosVectorizacion, alCambiarTexto con @OnEvent(..., { async: true }) llama a sincronizar(sku), que vectoriza solo si sigue pendiente. crear() emite el mismo evento; si el SKU existe, Postgres responde 23505 y devolvemos 409. Revisar antes con existsBy no basta: la llave primaria decide. Los schemas de Zod: defaults solo en productoSchema; cambiosSchema sin sku ni stock y con .partial(). POST y PATCH con soloEquipo() (header x-staff-key).</aside>
+</section>

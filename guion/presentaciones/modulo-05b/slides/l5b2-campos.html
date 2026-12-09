@@ -1,0 +1,29 @@
+<section id="l5b2-campos" lang="es">
+<p class="antetitulo">LOS CAMPOS DE PRODUCTO</p>
+<h2 class="titulo" style="margin-bottom:0">Qué describe y qué se filtra</h2>
+<div class="cuerpo">
+<div class="tarjetas dos" style="gap:48px">
+<div class="columna modelo entra">
+<h3>Entra al texto</h3>
+<ul>
+<li>Nombre</li>
+<li>Categoría</li>
+<li>Color: «algo negro y elegante» se describe con palabras</li>
+<li>Descripción</li>
+</ul>
+</div>
+<div class="columna codigo-normal entra" style="--i:1">
+<h3>Queda fuera</h3>
+<ul>
+<li>Precio: cambia con cada oferta</li>
+<li>Stock: cambia con cada venta</li>
+<li>Talla: una letra, casi sin significado</li>
+<li>Los tres se filtran mejor con SQL</li>
+</ul>
+</div>
+</div>
+<p class="fragment" style="margin-top:48px">Si vectorizaras el stock, cada venta obligaría a pagar un embedding nuevo.</p>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Clasificar los campos en voz alta mientras se recorre producto.entity.ts. El clic muestra la frase del stock. Un efecto útil: como la talla no está en el texto, AND-BLA-S, AND-BLA-M y AND-BLA-L tienen el mismo texto y el mismo vector, y eso facilita agrupar por línea en la búsqueda (5b.7).</aside>
+</section>

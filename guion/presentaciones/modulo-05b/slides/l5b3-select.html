@@ -1,0 +1,13 @@
+<section id="l5b3-select" lang="es">
+<p class="antetitulo">PRODUCTO.ENTITY.TS Y PRODUCTOS.SERVICE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El vector no viaja en cada consulta</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">SELECT: FALSE</p><h3>En las tres columnas</h3><p class="tarjeta-texto">Un listado de productos no debe arrastrar 768 números por fila.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">AJUSTARSTOCK()</p><h3>RETURNING explícito</h3><p class="tarjeta-texto">select: false no aplica a un RETURNING * escrito a mano. Se nombran las columnas.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">MIGRACIONES</p><h3>Nunca edites una que ya corrió</h3><p class="tarjeta-texto">Crea una nueva. Si editas una aplicada, la base no tiene la columna y la app no arranca.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>DIMENSION_EMBEDDINGS se importa de ../documentos/fragmento.entity: el mismo 768 del 5a. Contar la anécdota: mientras escribía el módulo edité una migración ya aplicada y la app no arrancó. Demo: npm run start:dev (migrationsRun: true la corre sola), luego docker compose exec db psql -U postgres -d tienda -c '\d productos' → las tres columnas y productos_embedding_idx (hnsw). curl -s localhost:3000/productos/POL-NEG-M → el JSON de siempre, sin embedding. Puente: «Tenemos 59 filas con la columna vacía. En la próxima lección las llenamos, por lotes y sin miedo a que se corte a la mitad».</aside>
+</section>

@@ -1,0 +1,12 @@
+<section id="l5b9-caida" class="oscuro" lang="es">
+<p class="antetitulo">EL TEST DE LA CAÍDA · EXTRACTO</p>
+<h2 class="titulo" style="margin-bottom:0">Se cae en el segundo lote y se recupera</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com">// Llamadas 1 a 5: las políticas al crear la app. La 7 es el segundo lote del backfill.</span><br>({ app } = <span class="c-key">await</span> <span class="c-fn">crearApp</span>({ embeddings: <span class="c-fn">embeddingsEspia</span>({ fallarEnLlamada: <span class="c-key">7</span> }) }));<br><span class="c-key">await</span> <span class="c-fn">expect</span>(vectorizacion.<span class="c-fn">backfill</span>({ tamanoLote: <span class="c-key">20</span> })).rejects.<span class="c-fn">toThrow</span>(<span class="c-str">'el proveedor se cayó'</span>);<br><span class="c-key">const</span> aMedias = <span class="c-key">await</span> vectorizacion.<span class="c-fn">estado</span>();<br><span class="c-fn">expect</span>(aMedias.vectorizados).<span class="c-fn">toBe</span>(<span class="c-key">20</span>);<br><br><span class="c-key">const</span> r = <span class="c-key">await</span> vectorizacion.<span class="c-fn">backfill</span>({ tamanoLote: <span class="c-key">20</span> });<br><span class="c-fn">expect</span>(r.procesados).<span class="c-fn">toBe</span>(aMedias.pendientes);</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Para lo asíncrono, vi.waitFor reintenta la aserción hasta que se cumple: nada de sleep adivinando cuánto se demora.</p>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>El extracto omite la línea que obtiene vectorizacion con app.get(ProductosVectorizacion) y la aserción final de pendientes: 0. vi.waitFor se usa en los tests de sincronización: el evento es asíncrono, así que se espera hasta que el hash cambie o el producto nuevo tenga vector.</aside>
+</section>

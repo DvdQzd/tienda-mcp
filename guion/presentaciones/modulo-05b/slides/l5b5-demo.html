@@ -1,0 +1,13 @@
+<section id="l5b5-demo" lang="es">
+<p class="antetitulo">LA DEMO · LIN-BEI-M</p>
+<h2 class="titulo" style="margin-bottom:0">Mira el hash antes y después</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">PATCH · PRECIO</p><h3>Mismo hash</h3><p class="tarjeta-texto">El texto no cambió: no se llamó al modelo.</p><p class="mono chico">{"precioClp":22990}</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">PATCH · DESCRIPCIÓN</p><h3>Hash distinto</h3><p class="tarjeta-texto">El vector nuevo ya está, calculado después del evento.</p><p class="mono chico">«…desierto de Atacama.»</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">SIN X-STAFF-KEY</p><h3>403</h3><p class="tarjeta-texto">Solo el equipo puede editar productos.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>El hash se mira con: SELECT sku, precio_clp, left(embedding_hash, 12) AS hash FROM productos WHERE sku = 'LIN-BEI-M'. Al final, dejar el producto como estaba (precioClp 24990 y la descripción original de la lección) para que la búsqueda de las lecciones siguientes dé lo mismo que en el guion. Opcional: POST /productos con uno nuevo, ver total 60 y pendientes 0, y borrarlo con un DELETE en psql para que la 5b.6 cuente 59. El stock no se edita por PATCH: sigue pasando por ajustarStock(). Anécdota: al principio el PATCH de precio borraba la descripción porque el schema tenía .default('') y .partial() lo mantiene.</aside>
+</section>

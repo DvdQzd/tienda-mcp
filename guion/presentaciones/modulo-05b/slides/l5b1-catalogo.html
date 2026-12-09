@@ -1,0 +1,14 @@
+<section id="l5b1-catalogo" lang="es">
+<p class="antetitulo">SRC/PRODUCTOS/DATOS-INICIALES.TS</p>
+<h2 class="titulo" style="margin-bottom:0">De 7 productos a 59</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">BASICOS</p><h3>Los 7 de siempre</h3><p class="tarjeta-texto">POL-NEG-M, PLN-GRI-L y los demás. Los tests anteriores los nombran, así que no se tocan.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">LINEAS</p><h3>8 líneas</h3><p class="tarjeta-texto">Térmica, lino, dry-fit, Cordillera… cada una con una descripción distinta.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">AMPLIADO</p><h3>Línea × color × talla</h3><p class="tarjeta-texto">52 SKU como TER-NEG-M, con stock determinista: sin Math.random.</p></div>
+</div>
+<p class="entra" style="--i:3; margin-top:56px; font-family:var(--titulos); font-size:64px; font-weight:600">7 + 52 = 59</p>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Primero mostrar datos-iniciales.ts del 5a: 7 productos, todos «Polera básica» o «Polerón canguro». Con eso no hay nada interesante que buscar por significado. Después traer el catálogo de la rama final: git show origin/modulo-05b:src/productos/datos-iniciales.ts &gt; src/productos/datos-iniciales.ts. Recorrer BASICOS, LINEAS y AMPLIADO. El stock sale de (i * 7 + j * 5 + k * 3) % 13: todos ven el mismo catálogo y los tests pueden afirmar cosas como «POL-BLA-M tiene stock 0».</aside>
+</section>

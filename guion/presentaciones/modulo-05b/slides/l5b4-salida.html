@@ -1,0 +1,14 @@
+<section id="l5b4-salida" class="oscuro" lang="es">
+<p class="antetitulo">NPM RUN START:DEV</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>Lote 1: 50 productos vectorizados (hasta …)<br>Lote 2: 59 productos vectorizados (hasta …)<br><br>$ curl -s localhost:3000/productos/vectorizacion<br><span class="c-str">{"modelo":"mock/bolsa-de-palabras","total":59,"vectorizados":59,"pendientes":0}</span></p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p><span class="c-com"># solo lo pendiente: borrar los vectores de la línea de lino</span><br>UPDATE productos SET embedding = NULL WHERE sku LIKE <span class="c-str">'LIN-%'</span>&#160;&#160;<span class="c-com"># pendientes: 6</span><br><span class="c-com"># reiniciar la app</span><br>Lote 1: 6 productos vectorizados (hasta LIN-…)</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se ve en la terminal. El conteo del log es acumulado: el lote 2 dice 59. El UPDATE se corre con docker compose exec db psql -U postgres -d tienda -c "…", y curl -s localhost:3000/productos/vectorizacion muestra pendientes: 6. Al reiniciar se vectorizan solo esas 6 filas: no se volvió a pagar por las otras 53. Puente: «Ya está todo vectorizado. Pero la tienda sigue viva: mañana alguien cambia una descripción y ese vector queda mintiendo».</aside>
+</section>

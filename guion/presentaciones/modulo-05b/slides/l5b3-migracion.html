@@ -1,0 +1,18 @@
+<section id="l5b3-migracion" class="oscuro" lang="es">
+<p class="antetitulo">SRC/DATABASE/MIGRATIONS · UP</p>
+<h2 class="titulo" style="margin-bottom:0">Columnas nuevas, vacías</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:960px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">ALTER TABLE</span> productos<br>&#160;&#160;<span class="c-key">ADD COLUMN</span> embedding&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;vector(768),<br>&#160;&#160;<span class="c-key">ADD COLUMN</span> embedding_hash&#160;&#160;&#160;&#160;varchar(64),<br>&#160;&#160;<span class="c-key">ADD COLUMN</span> embedding_modelo&#160;&#160;varchar(120)<br><br><span class="c-key">CREATE INDEX</span> productos_embedding_idx<br>&#160;&#160;<span class="c-key">ON</span> productos <span class="c-key">USING</span> hnsw (embedding vector_cosine_ops)<br><br><span class="c-com">-- y en documentos: embedding_modelo varchar(120)</span></p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>NULL, sin default:</b> Postgres no reescribe la tabla.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>Casi instantáneo:</b> un lock exclusivo breve. En producción, con un lock_timeout corto.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>HNSW sobre filas vacías:</b> también es rápido.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Las tres columnas: el vector, el hash del texto que se vectorizó (5b.2) y el modelo que lo generó (5b.6). Mostrar el down, que deshace todo en orden inverso. Registrar EmbeddingsProductos1764540000002 en el arreglo migrations de opciones.ts. Con una tabla gigante ya vectorizada convendría CREATE INDEX CONCURRENTLY, en una migración aparte: no corre dentro de una transacción. El trabajo pesado, llamar al proveedor, va después, en el backfill.</aside>
+</section>

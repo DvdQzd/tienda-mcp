@@ -1,0 +1,14 @@
+<section id="l5b9-bloques" lang="es">
+<p class="antetitulo">TEST/VECTORIZACION.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Los 12 tests, por bloque</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">1 TEST</p><h3>Qué se vectoriza</h3><p class="tarjeta-texto">El texto deja fuera precio, stock y talla.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">3 TESTS</p><h3>Backfill</h3><p class="tarjeta-texto">La segunda corrida no llama al proveedor, una caída se recupera y otro modelo deja pendiente.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">4 TESTS</p><h3>Sincronización</h3><p class="tarjeta-texto">El precio no llama al modelo; la descripción cambia el hash; un producto nuevo se vectoriza solo.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">4 TESTS</p><h3>Búsqueda</h3><p class="tarjeta-texto">Montaña da Cordillera, se respetan talla y stock, y «zapatillas» no da nada.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Primero el espía: embeddingsEspia() es el mismo mock (bolsa-de-palabras-v2), pero cuenta llamadas (doEmbedCalls) y puede fallar en la llamada N (fallarEnLlamada). El cuarto de sincronización: un PATCH de precio no borra la descripción, no devuelve embedding y sin clave da 403. El cuarto de búsqueda: GET /productos/vectorizacion responde con pendientes: 0. La base es real (Postgres con pgvector); lo único falso es el modelo de embeddings.</aside>
+</section>

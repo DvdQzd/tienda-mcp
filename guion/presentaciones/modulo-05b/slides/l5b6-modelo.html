@@ -1,0 +1,15 @@
+<section id="l5b6-modelo" class="oscuro" lang="es">
+<p class="antetitulo">EMBEDDINGS-MOCK.TS Y PENDIENTES()</p>
+<h2 class="titulo" style="margin-bottom:0">Cada vector sabe de qué modelo es</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com">// src/llm/embeddings-mock.ts</span><br>modelId: <span class="c-str">'bolsa-de-palabras-v2'</span>, <span class="c-com">// si cambias cómo se calcula, cambia el id: todo se re-vectoriza</span><br><br><span class="c-com">// ProductosVectorizacion.pendientes()</span><br>.<span class="c-fn">where</span>(<span class="c-str">'(p.embedding IS NULL OR p.embedding_modelo IS DISTINCT FROM :modelo)'</span>, ...)</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p>$ curl -s localhost:3000/productos/vectorizacion<br><span class="c-str">"modelo":"mock/bolsa-de-palabras-v2" · "pendientes":59</span></p>
+</div>
+<p class="suave entra" style="--i:2; margin-top:40px">Vectores de modelos distintos no se comparan, aunque tengan la misma dimensión: cada modelo ordena el espacio a su manera.</p>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Un cambio de modelo deja todas las filas pendientes sin tocar la base, y el mismo backfill de siempre hace el trabajo. IS DISTINCT FROM también deja pendientes los NULL. Lo mismo para las políticas: columna embeddingModelo en documento.entity.ts, indexar() la guarda y desactualizados() reemplaza a cantidad(); DocumentosSeed re-indexa si hay desactualizados. El mock mejorado: cada palabra cuenta una vez y marca 3 posiciones con signo. Al reiniciar, las 5 políticas se re-indexan solas (Indexado "…" (N fragmentos)). Antes de cambiar de modelo, estima el costo: filas por tokens promedio del texto.</aside>
+</section>

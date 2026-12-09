@@ -1,0 +1,18 @@
+<section id="l5b4-lotes" class="oscuro" lang="es">
+<p class="antetitulo">BACKFILL() · EXTRACTO</p>
+<h2 class="titulo" style="margin-bottom:0">Lote a lote, por llave</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:900px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">for</span> (;;) {<br>&#160;&#160;<span class="c-key">const</span> lote = <span class="c-key">await</span> this.<span class="c-fn">pendientes</span>()<br>&#160;&#160;&#160;&#160;.<span class="c-fn">andWhere</span>(<span class="c-str">'p.sku &gt; :ultimoSku'</span>, { ultimoSku })<br>&#160;&#160;&#160;&#160;.<span class="c-fn">orderBy</span>(<span class="c-str">'p.sku'</span>)<br>&#160;&#160;&#160;&#160;.<span class="c-fn">limit</span>(tamanoLote)<br>&#160;&#160;&#160;&#160;.<span class="c-fn">getMany</span>();<br>&#160;&#160;<span class="c-key">if</span> (lote.length === <span class="c-key">0</span>) <span class="c-key">break</span>;<br><br>&#160;&#160;<span class="c-key">await</span> this.<span class="c-fn">vectorizarYGuardar</span>(lote);<br>&#160;&#160;ultimoSku = lote.<span class="c-fn">at</span>(-<span class="c-key">1</span>)!.sku;<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>pendientes():</b> sin vector, o con otro modelo. Se define en SQL.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>sku &gt; último:</b> nunca OFFSET, y nunca la misma fila dos veces.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>vectorizarYGuardar():</b> una llamada al proveedor por lote, fuera de la transacción.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>La condición de pendientes(): (p.embedding IS NULL OR p.embedding_modelo IS DISTINCT FROM :modelo). El extracto omite los contadores y el log. OFFSET aquí sería un error seguro: cada lote guardado deja de estar pendiente, así que un OFFSET 50 se saltaría justo los 50 siguientes. vectorizarYGuardar() llama a this.embeddings.vectorizar(textos) y después, dentro de this.repo.manager.transaction, hace un tx.update por producto con embedding, embeddingHash y embeddingModelo. También estado(): { modelo, total, vectorizados, pendientes }.</aside>
+</section>

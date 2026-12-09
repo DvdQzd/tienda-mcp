@@ -1,0 +1,22 @@
+<section id="l5b7-hibrida" lang="es">
+<p class="antetitulo">BUSCAR(DESCRIPCION, FILTROS, MAXLINEAS = 3)</p>
+<h2 class="titulo" style="margin-bottom:0">Una sola consulta, dos trabajos</h2>
+<div class="cuerpo">
+<!-- A 0,0,320,140  B 400,0,300,140  F 0,320,700,140  C 780,0,460,460  D 1320,0,344,140  E 1320,320,344,140 -->
+<div style="position:relative; width:1664px; height:460px">
+<div class="caja entra" style="position:absolute; left:0; top:0; width:320px; height:140px"><p class="caja-tit">La necesidad</p><p class="caja-sub">texto libre</p></div>
+<div class="caja entra" style="position:absolute; left:400px; top:0; width:300px; height:140px; --i:1"><p class="caja-tit">El vector</p><p class="caja-sub">vectorizarUno()</p></div>
+<div class="caja entra" style="position:absolute; left:0; top:320px; width:700px; height:140px; --i:2"><p class="caja-tit">Los filtros</p><p class="caja-sub">categoría · talla · precio · stock</p></div>
+<div class="caja marca entra" style="position:absolute; left:780px; top:0; width:460px; height:460px; --i:3; display:flex; flex-direction:column; justify-content:center; gap:16px"><p class="caja-tit">Postgres</p><p class="caja-sub" style="text-align:left">WHERE filtros exactos<br>AND embedding_modelo<br>&#160;&#160;= :modelo<br>ORDER BY<br>&#160;&#160;embedding &lt;=&gt; :vector<br>LIMIT 40</p></div>
+<div class="caja entra" style="position:absolute; left:1320px; top:0; width:344px; height:140px; --i:4"><p class="caja-tit">Por línea</p><p class="caja-sub">distancia ≤ 0.85</p></div>
+<div class="caja entra" style="position:absolute; left:1320px; top:320px; width:344px; height:140px; --i:5"><p class="caja-tit">3 líneas</p><p class="caja-sub">con sus opciones</p></div>
+<x-connector x1="320" y1="70" x2="400" y2="70" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="700" y1="70" x2="780" y2="70" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="700" y1="390" x2="780" y2="390" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1240" y1="70" x2="1320" y2="70" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1492" y1="140" x2="1492" y2="320" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>En el editor: los tipos FiltrosRecomendacion (categoría, talla, precio máximo, solo con stock) y LineaRecomendada (nombre, descripción, precio, distancia y sus opciones de SKU, color, talla y stock), y const DISTANCIA_MAXIMA = 0.85. El query builder lleva columnas explícitas, .addSelect('p.embedding &lt;=&gt; :vector', 'distancia'), WHERE p.embedding IS NOT NULL, ORDER BY distancia, p.sku, y el vector como parámetro. Un andWhere por cada filtro que venga. Después se agrupa con un Map por nombre: se descarta lo que pasa de DISTANCIA_MAXIMA y se juntan tallas y colores en opciones. Agrupar evita devolver ocho tallas del mismo polerón.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="l5b8-definicion" lang="es">
+<p class="antetitulo">PRODUCTOS.HERRAMIENTAS.TS Y PRODUCTOS.MCP.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Una definición, dos puertas</h2>
+<div class="cuerpo">
+<!-- A 0,190,420,160  B 560,20,480,140  C 560,380,480,140  D 1180,190,484,160 -->
+<div style="position:relative; width:1664px; height:540px">
+<div class="caja entra" style="position:absolute; left:0; top:190px; width:420px; height:160px"><p class="caja-tit">DEFINICIONES</p><p class="caja-sub">recomendar_productos</p></div>
+<div class="caja entra" style="position:absolute; left:560px; top:20px; width:480px; height:140px; --i:1"><p class="caja-tit">El asistente</p><p class="caja-sub">tool() del AI SDK</p></div>
+<div class="caja entra" style="position:absolute; left:560px; top:380px; width:480px; height:140px; --i:2"><p class="caja-tit">El servidor MCP</p><p class="caja-sub">@Tool · readOnlyHint</p></div>
+<div class="caja marca entra" style="position:absolute; left:1180px; top:190px; width:484px; height:160px; --i:3"><p class="caja-tit">buscar()</p><p class="caja-sub">ProductosVectorizacion</p></div>
+<x-connector x1="420" y1="240" x2="560" y2="90" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="420" y1="300" x2="560" y2="450" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1040" y1="90" x2="1180" y2="240" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1040" y1="450" x2="1180" y2="300" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave" style="margin-top:32px">La definición vive una sola vez: el asistente y MCP no se pueden desincronizar.</p>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>En DEFINICIONES: la descripción («Recomienda productos por lo que la persona busca o necesita, aunque no use las palabras del catálogo…») y el schema: necesidad (texto, mínimo 3), talla opcional («Solo si la persona la dijo»), precioMaxClp opcional y soloConStock con default true. En ProductosHerramientas, inyectar ProductosVectorizacion y agregar la tool en el bloque de lectura: execute: async ({ necesidad, ...filtros }) =&gt; this.vectorizacion.buscar(necesidad, filtros). En ProductosMcp, el mismo @Tool con annotations: { readOnlyHint: true }. Es de solo lectura: está disponible para cualquiera, sin la clave del equipo. La descripción le dice al modelo cuándo usarla en vez de buscar_productos.</aside>
+</section>

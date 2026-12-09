@@ -1,0 +1,18 @@
+<section id="l5b1-seed" class="oscuro" lang="es">
+<p class="antetitulo">SRC/PRODUCTOS/PRODUCTOS.SEED.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Agregar lo que falta sin pisar nada</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:720px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p>await this.repo<br>&#160;&#160;.<span class="c-fn">createQueryBuilder</span>()<br>&#160;&#160;.<span class="c-fn">insert</span>()<br>&#160;&#160;.<span class="c-fn">values</span>(PRODUCTOS_INICIALES)<br>&#160;&#160;.<span class="c-fn">orIgnore</span>()<br>&#160;&#160;.<span class="c-fn">updateEntity</span>(<span class="c-key">false</span>)<br>&#160;&#160;.<span class="c-fn">execute</span>();</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>orIgnore:</b> ON CONFLICT DO NOTHING. Entran los que faltan y los que ya están no se tocan.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>updateEntity(false):</b> sin RETURNING. Si no, TypeORM copia las filas devueltas por posición y deja todo corrido.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>En el log:</b> <span class="mono" style="font-size:26px">Catálogo de demo: 52 productos nuevos</span></p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Escribir sembrar() en el editor: count() antes y después, y el log solo si hay nuevos. onApplicationBootstrap llama a sembrar(). updateEntity(false) importa justo en este caso, cuando ya había productos del 5a: las filas saltadas no vuelven en el RETURNING y las descripciones quedan corridas en memoria; se nota en la siguiente siembra del mismo proceso (en los tests, el próximo crearApp). Luego npm run start:dev y curl -s localhost:3000/productos | jq length → 59.</aside>
+</section>

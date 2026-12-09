@@ -1,0 +1,14 @@
+<section id="l5b4-reglas" lang="es">
+<p class="antetitulo">LO QUE HAY QUE LLEVARSE</p>
+<h2 class="titulo" style="margin-bottom:0">Un backfill que se puede cortar</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">IDEMPOTENTE</p><h3>Dos veces no cuesta el doble</h3><p class="tarjeta-texto">Solo toma lo pendiente. La segunda corrida no hace nada.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">REANUDABLE</p><h3>Una transacción por lote</h3><p class="tarjeta-texto">Si se cae en el lote 7, los lotes 1 a 6 quedan guardados.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">AL ARRANCAR</p><h3>En segundo plano</h3><p class="tarjeta-texto">Con void y su propio catch: la API queda disponible al tiro.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">LA RUTA</p><h3>Antes de :sku</h3><p class="tarjeta-texto">Si no, Nest toma «vectorizacion» como un SKU y responde 404.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Agregar ProductosVectorizacion a providers y exports de productos.module.ts, y GET /productos/vectorizacion en el controlador, antes de @Get(':sku'). En env.ts, VECTORIZAR_AL_ARRANCAR y SEMBRAR_DATOS_DEMO ('true' | 'false', por defecto true, transformadas a boolean), también en .env.example. En una tienda real, SEMBRAR_DATOS_DEMO=false: se vectoriza tu catálogo sin mezclarle los de demo. Con millones de filas conviene VECTORIZAR_AL_ARRANCAR=false y correrlo como script (5b.6). La caída a la mitad la comprobamos con un test en la 5b.9.</aside>
+</section>

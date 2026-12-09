@@ -1,0 +1,18 @@
+<section id="l5b8-separa" lang="es">
+<p class="antetitulo">PARTE 2 · POST /ASISTENTE/CHAT</p>
+<h2 class="titulo" style="margin-bottom:0">El modelo separa la necesidad de los filtros</h2>
+<div class="cuerpo">
+<!-- A 0,150,440,240  B 540,200,300,140  C 940,0,724,150  D 940,390,724,150 -->
+<div style="position:relative; width:1664px; height:540px">
+<div class="caja entra" style="position:absolute; left:0; top:150px; width:440px; height:240px"><p class="caja-tit">La pregunta</p><p class="caja-sub">«Busco algo abrigado para el invierno, talla L, por menos de 30 lucas»</p></div>
+<div class="caja marca entra" style="position:absolute; left:540px; top:200px; width:300px; height:140px; --i:1"><p class="caja-tit">El modelo</p><p class="caja-sub">arma la entrada</p></div>
+<div class="caja entra" style="position:absolute; left:940px; top:0; width:724px; height:150px; --i:2"><p class="caja-tit">necesidad: «…»</p><p class="caja-sub">texto libre → vector y ORDER BY</p></div>
+<div class="caja entra" style="position:absolute; left:940px; top:390px; width:724px; height:150px; --i:3"><p class="caja-tit">talla: "L" · precioMaxClp: 30000</p><p class="caja-sub">filtros exactos → WHERE</p></div>
+<x-connector x1="440" y1="270" x2="540" y2="270" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="840" y1="240" x2="940" y2="75" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="840" y1="300" x2="940" y2="465" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 5b · Vectorizar tu base</p><p class="num"></p></div>
+<aside>Con modelo real: el curl de la lección a /asistente/chat con esa pregunta. En la respuesta, pasos muestra herramienta: "recomendar_productos" y su entrada: necesidad en texto y, como filtros, talla: "L" y precioMaxClp: 30000. En el log de la app: tool recomendar_productos ok. El modelo decide: si llama otra herramienta, repetir la toma. Lo exacto nunca queda en manos del vector. Puente: «Funciona a mano. En la última lección lo dejamos amarrado con tests».</aside>
+</section>
