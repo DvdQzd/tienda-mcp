@@ -1,0 +1,12 @@
+<section id="l75-tool" class="oscuro" lang="es">
+<p class="antetitulo">SRC/PRODUCTOS/PRODUCTOS.MCP.TS</p>
+<h2 class="titulo" style="margin-bottom:0">ajustar_stock, solo para el equipo</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-fn">@Tool</span>({<br>&#160;&#160;name: <span class="c-str">'ajustar_stock'</span>,<br>&#160;&#160;annotations: { readOnlyHint: <span class="c-key">false</span>, destructiveHint: <span class="c-key">true</span>, idempotentHint: <span class="c-key">false</span> },<br>})<br><span class="c-fn">@ToolRoles</span>([ROL_EQUIPO])<br><span class="c-key">async</span> <span class="c-fn">ajustarStock</span>(<br>&#160;&#160;<span class="c-fn">@Payload</span>() { sku, cantidad, motivo }: { … },<br>&#160;&#160;<span class="c-fn">@Ctx</span>() ctx: McpContext,<br>) {<br>&#160;&#160;<span class="c-key">const</span> usuario = ctx.<span class="c-fn">getUser</span>&lt;{ username?: string }&gt;()?.username ?? <span class="c-str">'desconocido'</span>;</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:32px">Quién ajustó sale del token, no de lo que escriba el modelo: queda en el motivo y en el log.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Antes, en el guard: ROL_EQUIPO = 'equipo', ConfigService y la comparación con EQUIPO_GITHUB. En env.ts, EQUIPO_GITHUB: z.string().default(''). El motivo queda como «motivo (por usuario, vía MCP)», y el try/catch convierte NotFoundException y BadRequestException en isError: true. Demo: con EQUIPO_GITHUB vacío, el Inspector no muestra ajustar_stock. Con tu usuario y reinicio, aparece con destructiveHint: true. Llamarla con POL-NEG-M, 5, «llegó mercadería». En el log: Stock POL-NEG-M: +5 (llegó mercadería (por tu-usuario, vía MCP)).</aside>
+</section>

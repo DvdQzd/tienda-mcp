@@ -1,0 +1,26 @@
+<section id="l74-antes-despues" lang="es">
+<p class="antetitulo">DE SELF-MOUNT A CONTROLADOR</p>
+<h2 class="titulo" style="margin-bottom:0">La ruta pasa a ser de Nest</h2>
+<div class="cuerpo">
+<!-- fila 1: A 0,40,300,140  B 380,40,400,140  C 1280,40,384,140 · fila 2: D 0,320,300,140  E 380,320,400,140  F 860,320,340,140  G 1280,320,384,140 -->
+<div style="position:relative; width:1664px; height:460px">
+<p class="etiqueta" style="position:absolute; left:0; top:0; text-align:left">ANTES</p>
+<div class="caja" style="position:absolute; left:0; top:40px; width:300px; height:140px"><p class="caja-tit">POST /mcp</p><p class="caja-sub">llega a Express</p></div>
+<div class="caja" style="position:absolute; left:380px; top:40px; width:400px; height:140px"><p class="caja-tit">Transporte</p><p class="caja-sub">por fuera de Nest</p></div>
+<div class="caja" style="position:absolute; left:1280px; top:40px; width:384px; height:140px"><p class="caja-tit">Herramientas</p><p class="caja-sub">sin ningún guard</p></div>
+<p class="etiqueta entra" style="position:absolute; left:0; top:280px; text-align:left">DESPUÉS</p>
+<div class="caja entra" style="position:absolute; left:0; top:320px; width:300px; height:140px"><p class="caja-tit">POST /mcp</p><p class="caja-sub">pipeline de Nest</p></div>
+<div class="caja entra" style="position:absolute; left:380px; top:320px; width:400px; height:140px; --i:1"><p class="caja-tit">McpHttpController</p><p class="caja-sub">@Controller('mcp')</p></div>
+<div class="caja marca entra" style="position:absolute; left:860px; top:320px; width:340px; height:140px; --i:2"><p class="caja-tit">McpAccesoGuard</p><p class="caja-sub">exige el token</p></div>
+<div class="caja entra" style="position:absolute; left:1280px; top:320px; width:384px; height:140px; --i:3"><p class="caja-tit">Herramientas</p><p class="caja-sub">solo con token válido</p></div>
+<x-connector x1="300" y1="110" x2="380" y2="110" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="780" y1="110" x2="1280" y2="110" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="300" y1="390" x2="380" y2="390" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="780" y1="390" x2="860" y2="390" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1200" y1="390" x2="1280" y2="390" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="fragment suave" style="margin-top:40px">Leer transporte.httpHandlers le avisa al transporte que la ruta la monta nuestro controlador.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Log de antes: «MCP streamable-http transport mounted at /mcp». McpHttpController extiende StreamableHttpController con @UseGuards(McpAccesoGuard). En registrar(): TRANSPORTE_MCP (con allowedOrigins: 'localhost' si PUBLIC_URL es localhost), MCP_STRATEGY, MCP_HTTP_HANDLER, 'MCP_AUTH_ACTIVA' y el guard. configurarApp(app) lo comparten main.ts y test/helpers.ts: los tests prueban la misma configuración que producción. Al reiniciar, el log dice «self-mount disabled — a controller owns the route». Sin GITHUB_CLIENT_ID el guard deja pasar: modo desarrollo local.</aside>
+</section>

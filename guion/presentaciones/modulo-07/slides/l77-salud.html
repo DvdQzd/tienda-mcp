@@ -1,0 +1,12 @@
+<section id="l77-salud" class="oscuro" lang="es">
+<p class="antetitulo">GET /SALUD</p>
+<h2 class="titulo" style="margin-bottom:0">Responde siempre, y rápido</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>curl -s localhost:3000/salud<br><span class="c-str">{"estado":"ok","postgres":"ok","redis":"ok"}</span><br><br>docker compose stop db<br>curl -si localhost:3000/salud | head -1<br><span class="c-key">HTTP/1.1 503</span> <span class="c-str">→ {"postgres":"caído","redis":"ok"}</span><br><br>docker compose stop redis<br><span class="c-com"># a los 3 segundos:</span> <span class="c-key">503</span> <span class="c-str">con "redis":"caído"</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Cada chequeo tiene un tope de 3 segundos: con Redis caído, BullMQ reintenta para siempre.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>SaludController hace SELECT 1 en Postgres y lee la cola tareas-agente en Redis, en paralelo, cada uno con conTimeout() (Promise.race). Si alguno falla, ServiceUnavailableException. Si responde 503, la plataforma no le manda tráfico a esa instancia. Un health check colgado es peor que uno que dice «caído». Al terminar: docker compose start db y docker compose start redis.</aside>
+</section>

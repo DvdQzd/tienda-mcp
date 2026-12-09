@@ -1,0 +1,9 @@
+<section id="l72-token" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="antetitulo">LA IDEA DE LA LECCIÓN</p>
+<h2 class="frase entra">GitHub dice quién eres. El token lo emite nuestro servidor.</h2>
+<p class="bajada entra" style="--i:1">Su audiencia es la URL de /mcp. El rol no viaja en él: el servidor lo calcula en cada request.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>El token de GitHub nunca sale del servidor. Un token emitido para otro servidor no sirve aquí (aud). Como el rol no va en el token, un cambio en la lista del equipo no obliga a nadie a volver a iniciar sesión: basta reiniciar la app con la variable nueva. Puente: quedan claras las rutas que hay que tener, /.well-known/*, /register, /authorize, /callback y /token. En la próxima lección no las escribimos a mano: las pone McpAuthModule.</aside>
+</section>

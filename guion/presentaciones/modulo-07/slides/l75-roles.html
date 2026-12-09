@@ -1,0 +1,14 @@
+<section id="l75-roles" lang="es">
+<p class="antetitulo">QUIÉN VE QUÉ</p>
+<h2 class="titulo" style="margin-bottom:0">El guard asigna, @ToolRoles decide</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">MCPACCESOGUARD</p><h3>Asigna el rol</h3><p class="tarjeta-texto">Compara el username del token, en minúsculas, con EQUIPO_GITHUB. Solo cuenta nuestra lista.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">@TOOLROLES</p><h3>Oculta y rechaza</h3><p class="tarjeta-texto">No aparece en tools/list. Si igual la llaman: «requires roles: equipo».</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">FALLA CERRADO</p><h3>Sin usuario, sin rol</h3><p class="tarjeta-texto">En modo desarrollo, sin OAuth, ajustar_stock tampoco aparece.</p></div>
+</div>
+<p class="fragment suave" style="margin-top:48px">destructiveHint es una pista para que el cliente pida confirmación. La barrera de verdad es @ToolRoles.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>El rol se calcula en cada request: sacar a alguien de EQUIPO_GITHUB y reiniciar le quita la herramienta sin esperar a que venza su token. Demo de modo desarrollo: comentar GITHUB_CLIENT_ID, reiniciar, Inspector sin token: ajustar_stock no aparece. Ojo: el nombre de usuario de GitHub se puede cambiar; para algo más delicado, comparar por el id numérico. La API REST y el chat siguen con x-staff-key. Puente: las herramientas son una de las tres capacidades de MCP; vamos a las otras dos.</aside>
+</section>

@@ -1,0 +1,12 @@
+<section id="l74-401" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Sin token, 401 y dónde seguir</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>curl -si -X POST localhost:3000/mcp -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;-H <span class="c-str">'accept: application/json, text/event-stream'</span> \<br>&#160;&#160;-d <span class="c-str">'{"jsonrpc":"2.0","id":1,"method":"tools/list"}'</span> | head -5<br><br><span class="c-key">HTTP/1.1 401 Unauthorized</span><br>WWW-Authenticate: Bearer resource_metadata=<br>&#160;&#160;<span class="c-str">"http://localhost:3000/.well-known/oauth-protected-resource"</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Con un Bearer inventado, también 401. Con el TOKEN de 7.3, el Inspector lista las cinco herramientas de lectura.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>El 401 con WWW-Authenticate es el paso 2 del diagrama: así Claude descubre el login solo. McpAuthJwtGuard revisa firma, emisor, tipo de token y audiencia: un token firmado con el mismo secreto pero para otro recurso no pasa. En el Inspector: Streamable HTTP, http://localhost:3000/mcp, el TOKEN como Bearer en Authentication (verificar el nombre del campo). Cierre: npm test sigue en 74. Puente: el guard, además de dejar pasar, va a decidir qué rol tiene cada usuario.</aside>
+</section>

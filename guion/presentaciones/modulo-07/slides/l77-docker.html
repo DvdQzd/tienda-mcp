@@ -1,0 +1,19 @@
+<section id="l77-docker" lang="es">
+<p class="antetitulo">DOCKERFILE · OAUTH_STORE</p>
+<h2 class="titulo" style="margin-bottom:0">Listo para la plataforma</h2>
+<div class="cuerpo">
+<!-- A 0,0,620,240  B 1044,0,620,240 -->
+<div style="position:relative; width:1664px; height:240px">
+<div class="caja entra" style="position:absolute; left:0; top:0; width:620px; height:240px"><p class="caja-tit">Etapa build</p><p class="caja-sub">npm ci<br>npm run build<br>npm prune --omit=dev</p></div>
+<div class="caja marca entra" style="position:absolute; left:1044px; top:0; width:620px; height:240px; --i:1"><p class="caja-tit">Imagen final</p><p class="caja-sub">node_modules · dist · docs/<br>USER node<br>HEALTHCHECK contra /salud</p></div>
+<p class="etiqueta" style="position:absolute; left:640px; top:70px; width:384px">solo lo necesario</p>
+<x-connector x1="620" y1="120" x2="1044" y2="120" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<div class="tarjetas dos" style="margin-top:48px">
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">.DOCKERIGNORE</p><h3>El .env no entra</h3><p class="tarjeta-texto">En producción las variables se configuran en la plataforma.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">OAUTH_STORE=postgres</p><h3>Los clientes sobreviven</h3><p class="tarjeta-texto">En memoria, cada reinicio los borra. En las tablas rekog_mcp_auth_*, no.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Las tablas rekog_mcp_auth_* las crea synchronize de TypeORM en una conexión aparte, con prefijo propio; las nuestras siguen con migraciones. Mostrarlas en psql con OAUTH_STORE=postgres. docker build -t tienda-mcp . y docker run con --env-file .env, más DATABASE_URL y REDIS_URL apuntando a host.docker.internal (en Linux, --add-host=host.docker.internal:host-gateway): dentro del contenedor, localhost es el contenedor. docker ps: a los ~30 segundos, (healthy). Una OAuth App por entorno. Puente: en la próxima lección la desplegamos y la conectamos a Claude.</aside>
+</section>

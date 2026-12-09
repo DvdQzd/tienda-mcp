@@ -1,0 +1,12 @@
+<section id="l73-rutas" class="oscuro" lang="es">
+<p class="antetitulo">LA SALIDA</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com"># quién autoriza y para qué recurso</span><br>curl -s localhost:3000/.well-known/oauth-protected-resource | jq<br><span class="c-str">resource: http://localhost:3000/mcp · authorization_servers: [http://localhost:3000]</span><br><br><span class="c-com"># dónde están /authorize, /token y /register</span><br>curl -s localhost:3000/.well-known/oauth-authorization-server | jq<br><span class="c-str">registration_endpoint: http://localhost:3000/register</span><br><span class="c-str">code_challenge_methods_supported: [S256]</span><br><br><span class="c-com"># el access token, decodificado</span><br><span class="c-str">aud: 'http://localhost:3000/mcp', iss: 'http://localhost:3000', type: 'access'</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:32px">Si el primer curl da 404, la app arrancó sin OAuth. Y ojo: /mcp sigue abierto.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal. Al arrancar, el log muestra las rutas nuevas, también POST /consent. El registro con curl a /register da 201 con un client_id. El token se decodifica con node -e y Buffer.from(…, 'base64url'), sin pegarlo en ningún sitio web; user_data trae el username. Si cambias JWT_SECRET, todos los tokens dejan de servir. Puente: ya publicamos el login, pero nadie lo exige todavía. En la próxima lección /mcp exige el token.</aside>
+</section>

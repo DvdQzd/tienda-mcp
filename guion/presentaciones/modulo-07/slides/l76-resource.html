@@ -1,0 +1,11 @@
+<section id="l76-resource" class="oscuro" lang="es">
+<p class="antetitulo">SRC/DOCUMENTOS</p>
+<h2 class="titulo" style="margin-bottom:0">El resource, y el slug validado</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com">// documentos.mcp.ts</span><br><span class="c-fn">@ResourceTemplate</span>({<br>&#160;&#160;name: <span class="c-str">'politica'</span>,<br>&#160;&#160;title: <span class="c-str">'Política de la tienda'</span>,<br>&#160;&#160;uriTemplate: <span class="c-str">'politica://{slug}'</span>,<br>&#160;&#160;mimeType: <span class="c-str">'text/markdown'</span>,<br>})<br><br><span class="c-com">// documentos.service.ts: se valida ANTES de armar la ruta</span><br><span class="c-key">async</span> <span class="c-fn">leer</span>(slug: string): Promise&lt;string | null&gt; {<br>&#160;&#160;<span class="c-key">if</span> (!<span class="c-str">/^[a-z0-9-]+$/</span>.<span class="c-fn">test</span>(slug)) <span class="c-key">return</span> <span class="c-key">null</span>;</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>leer(slug) valida antes de armar la ruta y devuelve null si no calza o si el archivo no existe. listar() da los .md de la carpeta, sin extensión y ordenados. Si leer() devuelve null, el resource lanza RpcException con las políticas disponibles: un Error común llega como «Internal server error». El prompt @Prompt responder_cliente recibe mensaje (Zod) y devuelve un mensaje de rol user: usar las herramientas, no inventar datos, responder en español de Chile y citar la política.</aside>
+</section>

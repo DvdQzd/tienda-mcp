@@ -1,0 +1,20 @@
+<section id="l71-abierto" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Hoy /mcp está abierto</h2>
+<div class="cuerpo">
+<!-- A 0,40,360,170  B 460,40,400,170  C 960,40,300,170  D 1360,40,304,170 -->
+<div style="position:relative; width:1664px; height:250px">
+<div class="caja entra" style="position:absolute; left:0; top:40px; width:360px; height:170px"><p class="caja-tit">Cualquiera</p><p class="caja-sub">con la URL del túnel</p></div>
+<div class="caja entra" style="position:absolute; left:460px; top:40px; width:400px; height:170px; --i:1"><p class="caja-tit">Túnel cloudflared</p><p class="caja-sub">trycloudflare.com/mcp</p></div>
+<div class="caja entra" style="position:absolute; left:960px; top:40px; width:300px; height:170px; --i:2"><p class="caja-tit">/mcp</p><p class="caja-sub">sin login ni guard</p></div>
+<div class="caja marca entra" style="position:absolute; left:1360px; top:40px; width:304px; height:170px; --i:3"><p class="caja-tit">5 herramientas</p><p class="caja-sub">todas de lectura</p></div>
+<x-connector x1="360" y1="125" x2="460" y2="125" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="860" y1="125" x2="960" y2="125" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1260" y1="125" x2="1360" y2="125" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p style="margin-top:64px">Con herramientas de lectura sobre datos de prueba, da lo mismo.</p>
+<p class="fragment" style="margin-top:16px"><b>Con una herramienta que cambia el stock, no.</b></p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Primero la demo: en Claude, «¿qué polerones hay en talla M?» responde con el catálogo y nadie pidió login. Mostrar las cinco herramientas del conector, ninguna escribe. En productos.mcp.ts, el comentario «Por ahora solo lectura: ajustar_stock llega a MCP cuando tenga auth (módulo 7)». Cortar el túnel con Ctrl+C: mientras corre, el servidor es público.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="l77-proxy" lang="es">
+<p class="antetitulo">SRC/CONFIGURAR-APP.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Detrás del proxy de la plataforma</h2>
+<div class="cuerpo">
+<!-- A 0,20,400,150  B 600,20,460,150  C 1264,20,400,150 -->
+<div style="position:relative; width:1664px; height:190px">
+<div class="caja entra" style="position:absolute; left:0; top:20px; width:400px; height:150px"><p class="caja-tit">Cliente</p><p class="caja-sub">llega por https</p></div>
+<div class="caja entra" style="position:absolute; left:600px; top:20px; width:460px; height:150px; --i:1"><p class="caja-tit">Proxy</p><p class="caja-sub">de la plataforma</p></div>
+<div class="caja marca entra" style="position:absolute; left:1264px; top:20px; width:400px; height:150px; --i:2"><p class="caja-tit">La app</p><p class="caja-sub">recibe http</p></div>
+<x-connector x1="400" y1="95" x2="600" y2="95" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1060" y1="95" x2="1264" y2="95" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<div class="tarjetas dos" style="margin-top:48px">
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">TRUST PROXY</p><h3>Express lee X-Forwarded-*</h3><p class="tarjeta-texto">req.ip es la IP del cliente y req.protocol es https. El límite por IP del módulo 8 depende de esto.</p></div>
+<div class="tarjeta entra" style="--i:4"><p class="tarjeta-arch">PUBLIC_URL</p><h3>Las URL del login</h3><p class="tarjeta-texto">No salen del request: salen de PUBLIC_URL, que en producción va con https.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>En configurarApp: set('trust proxy', 1) y enableShutdownHooks() detrás de la opción shutdownHooks (en test/helpers.ts va en false). En cada deploy la plataforma manda SIGTERM y la app cierra Postgres, Redis y los workers en orden; estaba en main.ts desde la 6.2. Con https las cookies del login se marcan Secure, y con NODE_ENV=production, como en la imagen, siempre.</aside>
+</section>

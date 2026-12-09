@@ -1,0 +1,18 @@
+<section id="l72-flujo" lang="es">
+<p class="antetitulo">CLAUDE · NUESTRO SERVIDOR · GITHUB</p>
+<h2 class="titulo" style="margin-bottom:32px">El flujo en nueve pasos</h2>
+<table class="entra" style="font-size:26px">
+<tr><th style="width:5%">#</th><th style="width:27%">De → a</th><th style="width:68%">Qué pasa</th></tr>
+<tr><td>1</td><td>Claude → servidor</td><td><span class="mono">POST /mcp</span> sin token</td></tr>
+<tr><td>2</td><td>servidor → Claude</td><td>401 con <span class="mono">WWW-Authenticate</span>: dónde seguir</td></tr>
+<tr><td>3</td><td>Claude → servidor</td><td>Lee los dos <span class="mono">/.well-known</span> y se registra en <span class="mono">/register</span></td></tr>
+<tr><td>4</td><td>Claude → servidor</td><td><span class="mono">/authorize</span> con PKCE y <span class="mono">state</span>, en el navegador</td></tr>
+<tr><td>5</td><td>servidor → GitHub</td><td>Redirección al login de GitHub</td></tr>
+<tr><td>6</td><td>GitHub → servidor</td><td><span class="mono">/callback</span>: el servidor obtiene el usuario</td></tr>
+<tr><td>7</td><td>servidor → Claude</td><td>Redirección a Claude con un código de autorización</td></tr>
+<tr><td>8</td><td>Claude → servidor</td><td><span class="mono">POST /token</span> con el código y el <span class="mono">code_verifier</span></td></tr>
+<tr><td>9</td><td>Claude → servidor</td><td><span class="mono">POST /mcp</span> con <span class="mono">Authorization: Bearer</span></td></tr>
+</table>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Recorrer el diagrama del README. Los tres participantes: Claude (el cliente), nuestro servidor (servidor de recursos y también de autorización) y GitHub (donde el usuario inicia sesión). Los pasos 4 a 7 pasan por el navegador. En el paso 3 Claude recibe un client_id sin que configuremos nada: registro dinámico. En el paso 9 el servidor decide qué herramientas muestra según el rol. Los pasos 1 a 8 ocurren una vez por cliente y usuario.</aside>
+</section>

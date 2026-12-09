@@ -1,0 +1,12 @@
+<section id="l73-forroot" class="oscuro" lang="es">
+<p class="antetitulo">SRC/MCP/MCP.MODULE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">McpModule.registrar()</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com">// forRoot es síncrono: se arma antes de que ConfigModule cargue el .env</span><br><span class="c-key">if</span> (existsSync(<span class="c-str">'.env'</span>)) process.<span class="c-fn">loadEnvFile</span>(<span class="c-str">'.env'</span>);<br>McpAuthModule.<span class="c-fn">forRoot</span>({<br>&#160;&#160;provider: GitHubOAuthProvider,<br>&#160;&#160;<span class="c-com">// + clientId, clientSecret y jwtSecret, leídos de process.env</span><br>&#160;&#160;serverUrl: urlPublica,<br>&#160;&#160;resource: <span class="c-str">`${urlPublica}/mcp`</span>, <span class="c-com">// los tokens solo sirven para este servidor</span><br>&#160;&#160;cookieSecure: urlPublica.<span class="c-fn">startsWith</span>(<span class="c-str">'https://'</span>),<br>&#160;&#160;consent: { enabled: <span class="c-key">true</span> },<br>&#160;&#160;storeConfiguration: { type: <span class="c-str">'memory'</span> }, <span class="c-com">// en 7.7 se elige con OAUTH_STORE</span><br>})</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:32px">Solo se monta con GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET y un JWT_SECRET de 32 caracteres o más.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Antes: npm i @rekog/mcp-nest-auth @nestjs/jwt @nestjs/passport cookie-parser, npm i -D @types/cookie-parser y openssl rand -hex 32 para JWT_SECRET. En .env: PUBLIC_URL, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET y JWT_SECRET; en .env.example sin valores. Demo de env.ts: sin el secreto la app no arranca y dice «Con GITHUB_CLIENT_ID tienes que definir GITHUB_CLIENT_SECRET». loadEnvFile no pisa variables que ya existen. Sin esa línea, MCP queda sin autenticación aunque el .env tenga las credenciales. En main.ts: app.use(cookieParser()), que no es opcional, y el log «(OAuth con GitHub)».</aside>
+</section>

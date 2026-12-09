@@ -1,0 +1,13 @@
+<section id="l78-dos-cuentas" lang="es">
+<p class="antetitulo">LA MISMA URL, DOS CUENTAS</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que ve cada una</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">CUENTA FUERA DEL EQUIPO</p><h3>Cinco herramientas</h3><p class="mono chico">buscar_productos · consultar_stock<br>productos_stock_bajo<br>recomendar_productos · buscar_politicas</p><p class="tarjeta-texto">No está ajustar_stock.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">CUENTA EN EQUIPO_GITHUB</p><h3>+ ajustar_stock</h3><p class="mono chico">«suma 5 unidades a POL-NEG-M,<br>llegó mercadería»</p><p class="tarjeta-texto">Por destructiveHint, el cliente puede pedir confirmación antes de ejecutarla.</p></div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">Lo que ve cada cuenta lo decide el servidor, no Claude.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Primero curl a /salud y a /.well-known/oauth-protected-resource: resource con https. Conectar con la cuenta que no es del equipo: login de GitHub, consentimiento, vuelta a Claude. Preguntar «¿qué poleras negras hay en talla M?». Adjuntar politica://despacho desde «+» y elegir responder_cliente con «¿Llega a Arica?». Desconectar, cerrar sesión en GitHub (si no, entra sola la cuenta anterior) y conectar con la del equipo. Verificar al grabar que Claude pida confirmación. Comprobar con curl a /productos/POL-NEG-M. Claude Code: claude mcp add --transport http tienda https://tu-dominio/mcp, y /mcp para iniciar sesión.</aside>
+</section>

@@ -1,0 +1,12 @@
+<section id="l76-ruta" class="oscuro" lang="es">
+<p class="antetitulo">EN EL INSPECTOR</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com"># Resource Templates → politica://{slug}</span><br>despacho<br><span class="c-str">→ el markdown que empieza con «# Despacho»</span><br><br>..%2F..%2F.env<br><span class="c-str">→ No existe la política "…". Disponibles: cambios-y-devoluciones,</span><br><span class="c-str">&#160;&#160;cuidado-de-prendas, despacho, guia-de-tallas, medios-de-pago</span><br><br><span class="c-com"># Prompts → responder_cliente</span><br>mensaje: ¿Llega a Arica?<br><span class="c-str">→ las instrucciones, y la pregunta al final</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:32px">El prompt no llama al modelo: solo arma el mensaje.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>La barra va codificada para que calce con la plantilla. Verificar al grabar cómo codifica el Inspector lo que escribes: el test de 7.9 cubre este caso. Sí o sí: cualquier parámetro que termina en una ruta de archivo se valida antes de usarlo; ../../.env nunca llega a readFile. El cliente manda el prompt con las herramientas disponibles, así la respuesta sale con datos reales. Puente: el servidor está completo; ahora lo preparamos para vivir detrás del proxy de una plataforma.</aside>
+</section>

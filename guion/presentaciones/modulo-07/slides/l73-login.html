@@ -1,0 +1,25 @@
+<section id="l73-login" lang="es">
+<p class="antetitulo">EL LOGIN EN EL NAVEGADOR</p>
+<h2 class="titulo" style="margin-bottom:0">De /authorize a un access token</h2>
+<div class="cuerpo">
+<!-- A 0,0,340,150  B 420,0,380,150  C 880,0,340,150  D 1300,0,364,150  E 1300,290,364,150  F 700,290,500,150  G 0,290,600,150 -->
+<div style="position:relative; width:1664px; height:440px">
+<div class="caja entra" style="position:absolute; left:0; top:0; width:340px; height:150px"><p class="caja-tit">/authorize</p><p class="caja-sub">PKCE y state</p></div>
+<div class="caja entra" style="position:absolute; left:420px; top:0; width:380px; height:150px; --i:1"><p class="caja-tit">GitHub</p><p class="caja-sub">login y autorización</p></div>
+<div class="caja entra" style="position:absolute; left:880px; top:0; width:340px; height:150px; --i:2"><p class="caja-tit">/callback</p><p class="caja-sub">usuario de GitHub</p></div>
+<div class="caja marca entra" style="position:absolute; left:1300px; top:0; width:364px; height:150px; --i:3"><p class="caja-tit">Consentimiento</p><p class="caja-sub">cliente y dominio</p></div>
+<div class="caja entra" style="position:absolute; left:1300px; top:290px; width:364px; height:150px; --i:4"><p class="caja-tit">redirect_uri</p><p class="caja-sub">?code=…&amp;state=abc</p></div>
+<div class="caja entra" style="position:absolute; left:700px; top:290px; width:500px; height:150px; --i:5"><p class="caja-tit">POST /token</p><p class="caja-sub">code + code_verifier</p></div>
+<div class="caja entra" style="position:absolute; left:0; top:290px; width:600px; height:150px; --i:6"><p class="caja-tit">access_token</p><p class="caja-sub">firmado con JWT_SECRET</p></div>
+<x-connector x1="340" y1="75" x2="420" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="800" y1="75" x2="880" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1220" y1="75" x2="1300" y2="75" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1482" y1="150" x2="1482" y2="290" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="365" x2="1200" y2="365" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="700" y1="365" x2="600" y2="365" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="fragment suave" style="margin-top:48px">La pantalla de consentimiento muestra a qué dominio vuelve el código, antes de aprobar.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>En el navegador: /authorize con el client_id del registro, redirect_uri http://localhost:9999/cb y el code_challenge del ejemplo de la RFC de PKCE. GitHub muestra la autorización de tienda-mcp (local); después, la pantalla de consentimiento con «Prueba» y localhost:9999. Termina en localhost:9999/cb?code=…&amp;state=abc&amp;iss=…: la página no carga, importa el code. Canjearlo antes de 10 minutos con el code_verifier y guardar TOKEN: se usa en 7.4. Sí o sí: sin el consentimiento, alguien registra un cliente con su propio redirect_uri, le manda el link a alguien del equipo que ya autorizó la app, GitHub no vuelve a preguntar y el token termina en el servidor del atacante.</aside>
+</section>

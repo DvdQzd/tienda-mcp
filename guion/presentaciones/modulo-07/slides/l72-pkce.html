@@ -1,0 +1,20 @@
+<section id="l72-pkce" lang="es">
+<p class="antetitulo">PKCE CON S256</p>
+<h2 class="titulo" style="margin-bottom:0">Un código robado no sirve solo</h2>
+<div class="cuerpo">
+<!-- A 0,40,340,180  B 441,40,340,180  C 882,40,340,180  D 1324,40,340,180 -->
+<div style="position:relative; width:1664px; height:260px">
+<div class="caja entra" style="position:absolute; left:0; top:40px; width:340px; height:180px"><p class="caja-tit">Claude</p><p class="caja-sub">crea un secreto</p></div>
+<div class="caja entra" style="position:absolute; left:441px; top:40px; width:340px; height:180px; --i:1"><p class="caja-tit">/authorize</p><p class="caja-sub">recibe solo el hash</p></div>
+<div class="caja entra" style="position:absolute; left:882px; top:40px; width:340px; height:180px; --i:2"><p class="caja-tit">POST /token</p><p class="caja-sub">recibe el secreto</p></div>
+<div class="caja marca entra" style="position:absolute; left:1324px; top:40px; width:340px; height:180px; --i:3"><p class="caja-tit">El servidor</p><p class="caja-sub">compara los dos</p></div>
+<x-connector x1="340" y1="130" x2="441" y2="130" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="781" y1="130" x2="882" y2="130" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1222" y1="130" x2="1324" y2="130" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p style="margin-top:56px">El hash es el <span class="mono">code_challenge</span>; el secreto, el <span class="mono">code_verifier</span>.</p>
+<p class="fragment suave" style="margin-top:16px">Si alguien intercepta el código, sin el secreto no le sirve. Solo se acepta S256.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>Decir sí o sí de la 7.2: el cliente manda en /authorize el hash de un secreto (code_challenge) y en /token el secreto (code_verifier). El code_verifier nunca pasa por el navegador. Otro sí o sí: Claude no necesita que le configures un client_id, se registra solo. El usuario solo pega una URL.</aside>
+</section>

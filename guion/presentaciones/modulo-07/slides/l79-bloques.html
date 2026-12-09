@@ -1,0 +1,14 @@
+<section id="l79-bloques" lang="es">
+<p class="antetitulo">TEST/MCP-PRODUCCION.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Tres bloques, nueve tests</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">4 TESTS</p><h3>OAuth</h3><p class="tarjeta-texto">El 401 con WWW-Authenticate, la metadata, el registro dinámico y un token de otro servidor.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">2 TESTS</p><h3>Roles</h3><p class="tarjeta-texto">Un usuario cualquiera no ve ajustar_stock. Persona-Del-Equipo la ve y deja POL-NEG-M en 8.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">3 TESTS</p><h3>Resource, prompt y salud</h3><p class="tarjeta-texto">politica://despacho, el intento de salir de la carpeta, responder_cliente y /salud.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">El token de prueba lo firma el mismo JwtTokenService y pasa por el mismo guard que en producción.</p>
+</div>
+<div class="pie"><p>Módulo 7 · MCP en producción</p><p class="num"></p></div>
+<aside>test/setup.ts: GITHUB_CLIENT_ID=github-client-de-prueba, secreto y JWT_SECRET falsos, EQUIPO_GITHUB=persona-del-equipo, OAUTH_STORE=memoria y PUBLIC_URL=http://localhost:3000. Nunca se llama a GitHub. Los helpers: token(app, username, recurso) usa JwtTokenService.generateTokenPair(); clienteMcp(app, accessToken) hace app.listen(0) y conecta un Client de @modelcontextprotocol/client con StreamableHTTPClientTransport y Authorization: Bearer. Persona-Del-Equipo va con mayúsculas a propósito. Recorrer los bloques sin leer cada línea.</aside>
+</section>
