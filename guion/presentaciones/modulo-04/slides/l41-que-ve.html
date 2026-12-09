@@ -1,0 +1,16 @@
+<section id="l41-que-ve" class="oscuro" lang="es">
+<p class="antetitulo">LO QUE VIAJA AL MODELO</p>
+<h2 class="titulo" style="margin-bottom:0">Lo único que el modelo ve de una herramienta</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>{ <span class="c-str">"name"</span>: <span class="c-str">"consultar_stock"</span>,<br>&#160;&#160;<span class="c-str">"description"</span>: <span class="c-str">"Devuelve el stock y precio de un producto por su SKU exacto."</span>,<br>&#160;&#160;<span class="c-str">"inputSchema"</span>: { <span class="c-str">"type"</span>: <span class="c-str">"object"</span>,<br>&#160;&#160;&#160;&#160;<span class="c-str">"properties"</span>: { <span class="c-str">"sku"</span>: { <span class="c-str">"type"</span>: <span class="c-str">"string"</span> } } } }</p>
+</div>
+<div class="tarjetas" style="margin-top:40px">
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">VA AL MODELO</p><h3>Nombre, descripción y schema</h3><p class="tarjeta-texto">Nada de código.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">SE QUEDA EN TU SERVIDOR</p><h3>execute</h3><p class="tarjeta-texto">Ni ProductosService ni los datos salen de tu app.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">EN CADA PASO</p><h3>También cuesta</h3><p class="tarjeta-texto">Las definiciones viajan en cada request del loop.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Versión simplificada. El JSON Schema real que genera el AI SDK desde Zod trae además required: ["sku"], additionalProperties: false y la descripción del parámetro: SKU del producto, por ejemplo "POL-NEG-M". La API del proveedor no guarda estado: cada paso es un request completo con la pregunta, las llamadas (assistant) y los resultados (rol tool), amarrados por toolCallId. El AI SDK lo traduce al formato de cada proveedor: tool_use y tool_result en Anthropic, function_call y function_call_output en OpenAI.</aside>
+</section>

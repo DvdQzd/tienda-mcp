@@ -1,0 +1,13 @@
+<section id="l48-tests" lang="es">
+<p class="antetitulo">TEST/HERRAMIENTAS.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Nueve tests en tres bloques</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">PRODUCTOSHERRAMIENTAS · 2</p><h3>El set según el permiso</h3><p class="tarjeta-texto">Sin permiso, solo las tres de lectura. Con permiso, aparece ajustar_stock.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">LLMSERVICE.CONVERSAR · 2</p><h3>Corrige y se detiene</h3><p class="tarjeta-texto">El modelo recibe «No existe el SKU» y el uso suma 30 y 15. Con maxPasos: 3, 3 llamadas y completa: false.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">POST /ASISTENTE/CHAT · 5</p><h3>Por HTTP</h3><p class="tarjeta-texto">Cliente y clave equivocada sin ajustar_stock; el equipo deja 13; la resta imposible deja 3; sin pasos, «No alcancé».</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Dos detalles del bloque HTTP. process.env.STAFF_API_KEY se fija antes de importar AppModule, porque ConfigModule lee el entorno al importarse: por eso el import va dentro de beforeAll. Y cada test crea su app con su propia copia del stock (lo de 4.7): por eso el test de la resta imposible ve 3 y no 13. El uso del segundo test es { entrada: 30, salida: 15 }: tres pasos de 10 y 5 tokens.</aside>
+</section>

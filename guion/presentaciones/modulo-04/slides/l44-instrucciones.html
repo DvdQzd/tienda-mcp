@@ -1,0 +1,15 @@
+<section id="l44-instrucciones" lang="es">
+<p class="antetitulo">INSTRUCCIONES_CHAT</p>
+<h2 class="titulo" style="margin-bottom:0">Cuatro líneas, cada una con su rol</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto"><b>«Eres el asistente de una tienda online chilena…»</b> Quién es y de qué habla.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto"><b>«Precios en pesos chilenos, con formato $12.990.»</b> La herramienta da 29990; el formato lo pone el modelo.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><b>«Usa las herramientas: nunca inventes ni supongas.»</b> Sin esto, puede responder de memoria.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><p class="paso-texto"><b>«Si una herramienta falla, revisa lo que enviaste y corrige.»</b> Prepara la lección 4.5.</p></div>
+</div>
+<p class="suave entra" style="--i:4; margin-top:48px">La herramienta da los datos; las instrucciones hacen que el modelo la use.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Mostrar la constante completa en el controlador. Después inyectar ProductosHerramientas en el constructor y agregar @Post('chat') con @HttpCode(200): llama a this.llm.conversar con INSTRUCCIONES_CHAT, la pregunta, this.herramientas.paraAiSdk() y maxPasos: 5, y devuelve { respuesta, pasos, uso }. Por defecto toolChoice es 'auto': el modelo decide si llama o no.</aside>
+</section>

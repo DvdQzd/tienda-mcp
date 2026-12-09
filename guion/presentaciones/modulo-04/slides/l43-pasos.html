@@ -1,0 +1,16 @@
+<section id="l43-pasos" lang="es">
+<p class="antetitulo">RESULTADO.STEPS</p>
+<h2 class="titulo" style="margin-bottom:0">Tres llamadas al modelo, dos herramientas</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">PASO 0 · TOOL-CALLS</p><h3>SKU equivocado</h3><p class="tarjeta-texto">consultar_stock con POL-NEGRA-M. Queda un tool-error.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">PASO 1 · TOOL-CALLS</p><h3>Corrige</h3><p class="tarjeta-texto">consultar_stock con POL-NEG-M. Queda un tool-result.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">PASO 2 · STOP</p><h3>Responde</h3><p class="tarjeta-texto">«Quedan 3 poleras negras talla M.»</p></div>
+</div>
+<div class="codigo entra" style="--i:3; margin-top:40px">
+<p>pasos: [ { herramienta: <span class="c-str">'consultar_stock'</span>, entrada: { sku: <span class="c-str">'POL-NEGRA-M'</span> }, ok: <span class="c-key">false</span> },<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;{ herramienta: <span class="c-str">'consultar_stock'</span>, entrada: { sku: <span class="c-str">'POL-NEG-M'</span> }, ok: <span class="c-key">true</span> } ]</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Es el caso del test de 4.8, con el modelo simulado. pasos cuenta herramientas, no llamadas al modelo: un paso con dos llamadas en paralelo agrega dos entradas. pasos es lo que el modelo hizo: qué herramienta, con qué entrada y si funcionó. Sirve para depurar y para mostrárselo al usuario. Cierre: npx tsc --noEmit sin errores; el método existe, pero nadie lo llama. Puente: «En la siguiente lección lo conectamos a un endpoint y le hacemos la pregunta que el asistente no podía contestar».</aside>
+</section>

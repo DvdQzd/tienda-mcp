@@ -1,0 +1,14 @@
+<section id="l47-capas" lang="es">
+<p class="antetitulo">DEFENSA EN CAPAS</p>
+<h2 class="titulo" style="margin-bottom:0">Cada capa ataja algo distinto</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">HERRAMIENTAS</p><h3>Quién escribe</h3><p class="tarjeta-texto">Sin la clave del equipo, ajustar_stock no existe para el modelo.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">SCHEMA</p><h3>Qué rango</h3><p class="tarjeta-texto">Cantidad entera entre -10.000 y 10.000, distinta de 0. Motivo de 3 a 200 caracteres.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">SERVICE</p><h3>Qué es válido</h3><p class="tarjeta-texto">ajustarStock() no deja el stock negativo. La misma regla para REST, MCP y el chat.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">LOG</p><h3>Qué se hizo</h3><p class="tarjeta-texto">Deja rastro de cada ajuste y su motivo.</p><p class="mono chico">Stock POL-NEG-M: +10 (…)</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Decir sí o sí: el service valida igual, porque es la última línea de defensa. El schema acota lo que el modelo puede pedir: un ajuste de 100.000 unidades o un motivo de mil caracteres no llegan ni al service. Lo que escribe un modelo se valida igual que lo que escribe un usuario. Hoy el ajuste se ejecuta apenas el modelo lo pide; en el módulo 8 va a esperar la aprobación de una persona.</aside>
+</section>

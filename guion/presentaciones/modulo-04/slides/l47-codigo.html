@@ -1,0 +1,14 @@
+<section id="l47-codigo" class="oscuro" lang="es">
+<p class="antetitulo">PRODUCTOS.HERRAMIENTAS.TS · ASISTENTE.CONTROLLER.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El permiso decide qué herramientas existen</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-fn">paraAiSdk</span>({ puedeEscribir }: { puedeEscribir: boolean }): ToolSet {<br>&#160;&#160;<span class="c-key">const</span> lectura = { <span class="c-com">/* buscar_productos, consultar_stock, productos_stock_bajo */</span> };<br>&#160;&#160;<span class="c-key">if</span> (!puedeEscribir) <span class="c-key">return</span> lectura;<br>&#160;&#160;<span class="c-key">return</span> { ...lectura, ajustar_stock: <span class="c-fn">tool</span>({ <span class="c-com">/* … */</span> }) };<br>}</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:32px">
+<p><span class="c-com">// en chat(), con @Headers('x-staff-key') claveEquipo</span><br><span class="c-key">const</span> equipo = <span class="c-key">this</span>.acceso.<span class="c-fn">esEquipo</span>(claveEquipo);<br>herramientas: <span class="c-key">this</span>.herramientas.<span class="c-fn">paraAiSdk</span>({ puedeEscribir: equipo }),</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>equipo decide dos cosas: las instrucciones (INSTRUCCIONES_EQUIPO, que pide confirmar SKU, cantidad y motivo antes de ajustar) y el set de herramientas. Lo segundo es la barrera real. AccesoService.esEquipo devuelve false si no hay STAFF_API_KEY configurada o no llegó el header; si hay ambas, compara con timingSafeEqual sobre el SHA-256 de las dos claves, así quedan del mismo largo. Registrarlo en providers de AsistenteModule. MCP sigue siendo solo lectura: ajustar_stock llega a MCP en el módulo 7. Cerrar con npx tsc --noEmit.</aside>
+</section>

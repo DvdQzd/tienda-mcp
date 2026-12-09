@@ -1,0 +1,20 @@
+<section id="l42-fuente" lang="es">
+<p class="antetitulo">UNA FUENTE DE VERDAD</p>
+<h2 class="titulo" style="margin-bottom:0">DEFINICIONES alimenta las dos puertas</h2>
+<div class="cuerpo">
+<!-- DEF 0,190,400,160  Herr 560,20,520,150  Mcp 560,370,520,150  Service 1240,190,424,160 -->
+<div style="position:relative; width:1664px; height:540px">
+<div class="caja marca entra" style="position:absolute; left:0; top:190px; width:400px; height:160px"><p class="caja-tit">DEFINICIONES</p><p class="caja-sub">descripción + schema Zod</p></div>
+<div class="caja entra" style="position:absolute; left:560px; top:20px; width:520px; height:150px; --i:1"><p class="caja-tit">ProductosHerramientas</p><p class="caja-sub">tool() · el asistente</p></div>
+<div class="caja entra" style="position:absolute; left:560px; top:370px; width:520px; height:150px; --i:2"><p class="caja-tit">ProductosMcp</p><p class="caja-sub">@Tool · productos.mcp.ts</p></div>
+<div class="caja entra" style="position:absolute; left:1240px; top:190px; width:424px; height:160px; --i:3"><p class="caja-tit">ProductosService</p><p class="caja-sub">la misma lógica</p></div>
+<x-connector x1="400" y1="270" x2="560" y2="95" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="400" y1="270" x2="560" y2="445" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1080" y1="95" x2="1240" y2="270" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1080" y1="445" x2="1240" y2="270" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave entra" style="--i:4; margin-top:40px">Si cambias una descripción, cambia en el asistente y en MCP.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Crear productos.herramientas.ts: mover la descripcion y el schema de buscar_productos, consultar_stock y productos_stock_bajo desde el controlador MCP, sin cambiarles una coma. ajustar_stock llega en 4.7. Después, en productos.mcp.ts, reemplazar cada description y parameters por DEFINICIONES.&lt;nombre&gt;.descripcion y .schema, y borrar el import de z. ProductosHerramientas va en providers y en exports de productos.module.ts: el módulo del asistente la va a inyectar. REST, MCP y el asistente son tres puertas al mismo ProductosService.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="l46-motivos" lang="es">
+<p class="antetitulo">EL CAMPO COMPLETA</p>
+<h2 class="titulo" style="margin-bottom:0">Tres motivos para no confiar en el texto</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>completa: !<span class="c-str">['tool-calls', 'length', 'content-filter']</span>.<span class="c-fn">includes</span>(resultado.finishReason),</p>
+</div>
+<div class="tarjetas" style="margin-top:40px">
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">TOOL-CALLS</p><h3>Se acabaron los pasos</h3><p class="tarjeta-texto">El modelo todavía pedía herramientas. El texto viene vacío o es solo un preámbulo.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">LENGTH</p><h3>Texto truncado</h3><p class="tarjeta-texto">Se acabaron los tokens de salida y la frase queda a medias.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">CONTENT-FILTER</p><h3>Respuesta bloqueada</h3><p class="tarjeta-texto">El proveedor bloqueó la respuesta.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>En llm.service.ts: el campo completa en RespuestaConHerramientas y esta línea en el return de conversar(). resultado.finishReason es el del último paso. En el controlador, si no está completa, la respuesta cambia a «No alcancé a terminar la consulta. ¿Puedes hacer una pregunta más específica?», y el JSON lleva completa, pasos y uso. Las herramientas del último paso igual se ejecutan: con lectura da lo mismo; con una que escribe, hay que mirar los pasos antes de reintentar.</aside>
+</section>

@@ -1,0 +1,14 @@
+<section id="l45-tres-fallas" lang="es">
+<p class="antetitulo">TRES FORMAS DE FALLAR</p>
+<h2 class="titulo" style="margin-bottom:0">Todas vuelven al modelo como texto</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">EXECUTE LANZA</p><h3>El service falla</h3><p class="tarjeta-texto">porSku lanza y el modelo lee el nombre y el mensaje del error.</p><p class="mono chico">NotFoundException: No existe el SKU POL-NEGRO-M</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">ENTRADA INVÁLIDA</p><h3>No cumple el schema</h3><p class="tarjeta-texto">execute ni se llama. El modelo recibe el detalle de Zod.</p><p class="mono chico">AI_InvalidToolInputError</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">NOMBRE INVENTADO</p><h3>No existe la herramienta</h3><p class="tarjeta-texto">El modelo recibe la lista de las herramientas disponibles.</p><p class="mono chico">AI_NoSuchToolError</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">Las tres quedan como tool-error y, en pasos, como ok: false.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Decir sí o sí: no hace falta capturar el error en cada herramienta; el AI SDK lo convierte en un resultado que el modelo puede leer. En el request siguiente va un mensaje de rol tool con output de tipo error-text. Con Anthropic se traduce a un tool_result con is_error: true; con OpenAI el texto va en el output y el modelo lo deduce. Por eso el texto del mensaje importa tanto. La línea «si una herramienta falla, revisa lo que enviaste y corrige» empuja al modelo a reintentar; cada reintento es un paso más.</aside>
+</section>

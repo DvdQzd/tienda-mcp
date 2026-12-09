@@ -1,0 +1,12 @@
+<section id="l45-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Un SKU que no existe</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ curl -X POST localhost:3000/asistente/chat -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;&#160;&#160;-d <span class="c-str">'{"pregunta":"¿Cuánto stock queda del SKU POL-NEGRO-M?"}'</span><br><br><span class="c-com"># pasos</span><br>consultar_stock { sku: <span class="c-str">"POL-NEGRO-M"</span> }&#160;&#160;ok: <span class="c-key">false</span><br><span class="c-com"># el modelo busca o corrige el SKU a POL-NEG-M</span><br>…&#160;&#160;ok: <span class="c-key">true</span>&#160;&#160;→ responde que quedan 3</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">En la terminal: <span class="mono">tool consultar_stock falló</span> y luego <span class="mono">… ok</span>. La respuesta HTTP es 200.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>El segundo paso depende del modelo: buscar_productos con «polera negro» o consultar_stock con POL-NEG-M. Si el modelo no corrige y solo dice que el SKU no existe, también sirve: leyó el error. Se puede repetir la toma. El camino en el código: porSku() lanza NotFoundException('No existe el SKU POL-NEGRO-M'); el execute de consultar_stock no tiene try/catch (el comentario explica por qué); el AI SDK atrapa el error, lo registra como tool-error y le manda el mensaje al modelo. En conversar() queda como ok: false.</aside>
+</section>

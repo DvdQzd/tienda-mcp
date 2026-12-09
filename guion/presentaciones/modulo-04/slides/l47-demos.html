@@ -1,0 +1,13 @@
+<section id="l47-demos" lang="es">
+<p class="antetitulo">TRES DEMOS SEGUIDAS</p>
+<h2 class="titulo" style="margin-bottom:0">Sin clave, con clave y una resta imposible</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">SIN X-STAFF-KEY</p><h3>No puede</h3><p class="tarjeta-texto">En los pasos no aparece ajustar_stock. POL-NEG-M sigue en 3.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">CON CLAVE · +10</p><h3>Ajusta</h3><p class="tarjeta-texto">ajustar_stock con ok: true. GET /productos/POL-NEG-M da 13.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">CON CLAVE · −100</p><h3>Imposible</h3><p class="tarjeta-texto">ajustar_stock con ok: false. El stock sigue en 13.</p><p class="mono chico">No se puede restar 100: POL-NEG-M tiene 13 unidades</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Preguntas: sin clave, «Llegaron 10 unidades del SKU POL-NEG-M, súmalas al stock». Con -H "x-staff-key: $STAFF_API_KEY", «Llegaron 10 unidades del SKU POL-NEG-M, motivo: recepción de mercadería»: el log muestra Stock POL-NEG-M: +10 (…). Después, con clave, «Resta 100 unidades del SKU POL-NEG-M por merma». Si el modelo revisa el stock primero y ni lo intenta, también está bien: la defensa del service se prueba con un test en 4.8. Damos SKU, cantidad y motivo explícitos porque el chat todavía no tiene memoria (módulo 6).</aside>
+</section>

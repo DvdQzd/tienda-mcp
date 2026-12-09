@@ -1,0 +1,12 @@
+<section id="l44-mock" class="oscuro" lang="es">
+<p class="antetitulo">POST /ASISTENTE/CHAT · CON MOCK</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ curl -X POST localhost:3000/asistente/chat -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;&#160;&#160;-d <span class="c-str">'{"pregunta":"¿Tienen polerones grises en talla L?"}'</span><br><br><span class="c-str">"respuesta"</span>: <span class="c-str">"[mock] Consulté: buscar_productos (7 resultados)…"</span><br><span class="c-str">"pasos"</span>: [{ <span class="c-str">"herramienta"</span>: <span class="c-str">"buscar_productos"</span>, <span class="c-str">"entrada"</span>: {}, <span class="c-str">"ok"</span>: <span class="c-key">true</span> }]<br><br><span class="c-com"># en la terminal del servidor</span><br>tool buscar_productos ok</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Con un proveedor real: los polerones grises en L (2 unidades) y XL (6), a $29.990.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>El mock aprende a pedir herramientas en modelo-mock.ts: llamarHerramienta() devuelve un tool-call a la primera herramienta cuando el último mensaje es del usuario, y responder() resume los resultados cuando el último mensaje es de rol tool. Siempre llama a la primera y no redacta nada: sirve para ver el flujo, no para juzgar respuestas. Con el modelo real: cambiar el .env, reiniciar, repetir el curl y recorrer pasos y uso. Son al menos dos llamadas al modelo, y se cobran las dos. La misma pregunta a /asistente/preguntar sigue diciendo que no tiene acceso al catálogo.</aside>
+</section>

@@ -1,0 +1,18 @@
+<section id="l42-codigo" class="oscuro" lang="es">
+<p class="antetitulo">PRODUCTOS.HERRAMIENTAS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Una herramienta para el AI SDK</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p>consultar_stock: <span class="c-fn">tool</span>({<br>&#160;&#160;description: DEFINICIONES.consultar_stock.descripcion,<br>&#160;&#160;inputSchema: DEFINICIONES.consultar_stock.schema,<br>&#160;&#160;execute: <span class="c-key">async</span> ({ sku }) =&gt;<br>&#160;&#160;&#160;&#160;<span class="c-key">this</span>.productos.<span class="c-fn">porSku</span>(sku),<br>}),</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>description e inputSchema</b> son para el modelo.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>execute</b> solo llama al service: la lógica no se duplica.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>tool()</b> solo ayuda a TypeScript: sabe que sku es string.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>ProductosHerramientas es @Injectable y recibe ProductosService: execute necesita this.productos, y eso lo entrega la inyección de dependencias. paraAiSdk() devuelve las tres de lectura; el parámetro { puedeEscribir } se agrega en 4.7. tool() es una función identidad en el AI SDK: no registra nada, existe para inferir el tipo de la entrada. Cerrar con npx tsc --noEmit sin salida y, opcional, npm run inspector: mismas tres tools, mismas descripciones, MCP no se rompió.</aside>
+</section>

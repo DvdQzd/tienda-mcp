@@ -1,0 +1,18 @@
+<section id="l43-codigo" class="oscuro" lang="es">
+<p class="antetitulo">LLMSERVICE.CONVERSAR()</p>
+<h2 class="titulo" style="margin-bottom:0">generateText hace el loop por ti</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:900px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">const</span> resultado = <span class="c-key">await</span> <span class="c-fn">generateText</span>({<br>&#160;&#160;model: <span class="c-key">this</span>.modelo,<br>&#160;&#160;instructions: instrucciones,<br>&#160;&#160;prompt: pregunta,<br>&#160;&#160;tools: herramientas,<br>&#160;&#160;stopWhen: <span class="c-fn">isStepCount</span>(maxPasos),<br>&#160;&#160;maxRetries: <span class="c-key">2</span>,<br>&#160;&#160;timeout: <span class="c-key">60_000</span>,<br>});</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>tools:</b> si el modelo pide una, el AI SDK la ejecuta y vuelve a llamarlo.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>stopWhen:</b> sin él hay un solo paso y el modelo nunca ve el resultado.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>usage:</b> en AI SDK 7 suma todas las vueltas.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Es el mismo generateText de generar(), más tools y stopWhen. maxPasos vale 5 por defecto. timeout de 60 segundos porque ahora son varias llamadas; es el tope total de todos los pasos. isStepCount(5) significa «como máximo 5 llamadas al modelo»; stepCountIs es el nombre viejo, alias deprecado. El uso de un solo paso está en resultado.steps[i].usage. Después, armar pasos recorriendo resultado.steps: de cada paso.content, las partes tool-result (ok) y tool-error (falló), con toolName e input. Una línea de log por herramienta: tool consultar_stock ok. Devolver texto, pasos y uso: resumirUso(resultado.usage).</aside>
+</section>

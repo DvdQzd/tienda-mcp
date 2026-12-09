@@ -1,0 +1,24 @@
+<section id="l45-destinos" lang="es">
+<p class="antetitulo">EL MISMO ERROR, TRES PUERTAS</p>
+<h2 class="titulo" style="margin-bottom:0">Cada puerta lo traduce a su idioma</h2>
+<div class="cuerpo">
+<!-- Service 0,190,420,160  Puertas 580,0/200/400,400,140  Resultados 1140,0/200/400,524,140 -->
+<div style="position:relative; width:1664px; height:540px">
+<div class="caja marca entra" style="position:absolute; left:0; top:190px; width:420px; height:160px"><p class="caja-tit">ProductosService</p><p class="caja-sub">NotFoundException</p></div>
+<div class="caja entra" style="position:absolute; left:580px; top:0; width:400px; height:140px; --i:1"><p class="caja-tit">REST</p><p class="caja-sub">GET /productos/:sku</p></div>
+<div class="caja entra" style="position:absolute; left:580px; top:200px; width:400px; height:140px; --i:2"><p class="caja-tit">MCP</p><p class="caja-sub">consultar_stock</p></div>
+<div class="caja entra" style="position:absolute; left:580px; top:400px; width:400px; height:140px; --i:3"><p class="caja-tit">Asistente</p><p class="caja-sub">/asistente/chat</p></div>
+<div class="caja entra" style="position:absolute; left:1140px; top:0; width:524px; height:140px; --i:1"><p class="caja-tit">404 con JSON</p><p class="caja-sub">lo arma Nest</p></div>
+<div class="caja entra" style="position:absolute; left:1140px; top:200px; width:524px; height:140px; --i:2"><p class="caja-tit">isError: true</p><p class="caja-sub">try/catch en consultarStock</p></div>
+<div class="caja entra" style="position:absolute; left:1140px; top:400px; width:524px; height:140px; --i:3"><p class="caja-tit">200 y error-text</p><p class="caja-sub">el modelo lee el error</p></div>
+<x-connector x1="420" y1="270" x2="580" y2="70" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="420" y1="270" x2="580" y2="270" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="420" y1="270" x2="580" y2="470" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="980" y1="70" x2="1140" y2="70" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="980" y1="270" x2="1140" y2="270" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="980" y1="470" x2="1140" y2="470" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Contraste con MCP: en productos.mcp.ts, consultarStock atrapa la NotFoundException a mano y devuelve isError: true, para dejar explícito que es un caso esperado. @rekog/mcp-nest también convertiría el error lanzado en isError: true, pero lo registraría como error en el log. Con el AI SDK tampoco hace falta. En el asistente el error nunca llega a Nest ni a LlmErrorFilter. Es la gracia de que el service lance excepciones de dominio con buen mensaje.</aside>
+</section>

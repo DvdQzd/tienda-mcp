@@ -1,0 +1,14 @@
+<section id="l48-mock" lang="es">
+<p class="antetitulo">MOCKLANGUAGEMODELV4</p>
+<h2 class="titulo" style="margin-bottom:0">Tú le dictas al modelo qué hacer en cada paso</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">DOGENERATE: OBJETO</p><h3>Siempre lo mismo</h3><p class="tarjeta-texto">texto('Hola') en los tests de permisos: solo importa qué herramientas recibió.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">DOGENERATE: ARREGLO</p><h3>Un guion por paso</h3><p class="tarjeta-texto">SKU equivocado, SKU corregido y la respuesta final, en orden.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">DOGENERATE: FUNCIÓN</p><h3>El loop infinito</h3><p class="tarjeta-texto">Siempre pide una herramienta. Solo stopWhen lo detiene.</p></div>
+</div>
+<p class="suave entra" style="--i:3; margin-top:48px">doGenerateCalls guarda lo que recibió el modelo en cada llamada: qué herramientas vio y qué error leyó.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>MockLanguageModelV4 (de ai/test) reemplaza solo doGenerate. Validar entradas, ejecutar herramientas, armar mensajes y decidir si sigue es el mismo código del AI SDK que corre en producción. El modelo falso no decide nada: lo que se prueba es tu código, qué herramientas le entregas, qué hace con los errores y dónde corta. En el bloque HTTP el mock entra con overrideProvider(LLM_MODEL).useValue(modelo).</aside>
+</section>

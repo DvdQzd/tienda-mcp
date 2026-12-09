@@ -1,0 +1,15 @@
+<section id="l44-busqueda" lang="es">
+<p class="antetitulo">PRODUCTOSSERVICE.BUSCAR()</p>
+<h2 class="titulo" style="margin-bottom:40px">Una búsqueda que entiende cómo escribe un modelo</h2>
+<table class="entra" style="font-size:28px">
+<tr><th style="width:44%">El modelo busca</th><th style="width:56%">Encuentra</th></tr>
+<tr><td class="mono">polerones grises talla l</td><td>Solo PLN-GRI-L</td></tr>
+<tr><td class="mono">negra</td><td>POL-NEG-M y POL-NEG-L: también busca «negro»</td></tr>
+<tr><td class="mono">canguro l</td><td>Solo PLN-GRI-L: la talla es palabra exacta</td></tr>
+<tr><td class="mono">poleras</td><td>Las 4 poleras, ningún polerón</td></tr>
+<tr><td class="mono">polerón</td><td>Los 3 polerones</td></tr>
+</table>
+<p class="suave entra" style="--i:1; margin-top:40px">Plural a singular, la otra terminación, tallas exactas y palabras completas.</p>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Antes del modelo real: un modelo escribe como habla. Buscaba «polerones grises» y buscar() comparaba cada palabra tal cual, así que en plural no encontraba nada. Ahora variantesDeBusqueda() pasa cada palabra a singular y agrega la otra terminación; s, m, l y xl son talla exacta (TALLAS) y la palabra «talla» se ignora. Se compara por palabra completa: si no, «poleras» traería también los polerones. Probar con curl 'localhost:3000/productos?q=polerones%20grises%20talla%20l': solo PLN-GRI-L. Lo que sigue sin entender son los sinónimos («abrigado»): eso llega con embeddings en el módulo 5. Puente: «¿Y si el modelo pide algo que no existe, como un SKU mal escrito?».</aside>
+</section>

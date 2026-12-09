@@ -1,0 +1,14 @@
+<section id="l46-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO · MAXPASOS: 1, TEMPORAL</p>
+<h2 class="titulo" style="margin-bottom:0">La herramienta corrió, el modelo no vio el resultado</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p><span class="c-com"># con mock, el mismo curl de 4.4</span><br><span class="c-str">"respuesta"</span>: <span class="c-str">"No alcancé a terminar la consulta. ¿Puedes hacer una pregunta más específica?"</span>,<br><span class="c-str">"completa"</span>: <span class="c-key">false</span>,<br><span class="c-str">"pasos"</span>: [{ <span class="c-str">"herramienta"</span>: <span class="c-str">"buscar_productos"</span>, <span class="c-str">"entrada"</span>: {}, <span class="c-str">"ok"</span>: <span class="c-key">true</span> }]</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p><span class="c-com"># de vuelta a maxPasos: 5</span><br><span class="c-str">"completa"</span>: <span class="c-key">true</span></p>
+</div>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Cambiar temporalmente maxPasos: 5 por maxPasos: 1 en el controlador y repetir el curl de 4.4. Con maxPasos: 1 el mock pide buscar_productos, el AI SDK la ejecuta, isStepCount(1) se cumple y el loop para con finishReason tool-calls y texto vacío. No olvidar volver a 5: así queda en la rama. Todavía no hay memoria: cada POST /chat parte de cero, así que «una pregunta más específica» es una pregunta nueva completa (memoria en el módulo 6). El límite de pasos es, en la práctica, un límite de gasto por pregunta. Puente: «Hasta ahora todo es lectura. En la siguiente lección le damos al asistente una herramienta que escribe, y eso cambia las reglas».</aside>
+</section>

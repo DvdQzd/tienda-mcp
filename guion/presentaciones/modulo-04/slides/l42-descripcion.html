@@ -1,0 +1,15 @@
+<section id="l42-descripcion" lang="es">
+<p class="antetitulo">LA DESCRIPCIÓN ES UN PROMPT</p>
+<h2 class="titulo" style="margin-bottom:0">Cada frase le enseña algo al modelo</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">CONSULTAR_STOCK</p><h3>«por su SKU exacto»</h3><p class="tarjeta-texto">No sirve para «polerón gris»: ahí conviene buscar primero.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">BUSCAR_PRODUCTOS</p><h3>«Sin texto devuelve el catálogo»</h3><p class="tarjeta-texto">Le enseña a listar todo sin inventar un texto.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">PRECIOS</p><h3>«en pesos chilenos (CLP)»</h3><p class="tarjeta-texto">Evita que responda en dólares o lea 12990 como 12,99.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">.DESCRIBE()</p><h3>«por ejemplo "POL-NEG-M"»</h3><p class="tarjeta-texto">El ejemplo le muestra el formato del SKU.</p></div>
+</div>
+<p class="suave entra" style="--i:4; margin-top:48px">Qué hace, cuándo usarla, qué devuelve y un ejemplo. Lo que JSON Schema no expresa, como un .refine, el modelo no lo ve.</p>
+</div>
+<div class="pie"><p>Módulo 4 · Tool calling</p><p class="num"></p></div>
+<aside>Decir sí o sí de la 4.2: el modelo elige la herramienta y arma la entrada leyendo nombre, descripción y cada .describe(), que viaja en el JSON Schema. Escríbelas pensando en el modelo. Una mala descripción: «Obtiene datos de productos». Si dos herramientas se pisan, el modelo elige al azar. Puente: «Ya tenemos herramientas, pero nadie se las pasa al modelo. En la siguiente lección armamos el loop».</aside>
+</section>
