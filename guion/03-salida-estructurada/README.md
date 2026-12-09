@@ -1,6 +1,6 @@
 # Módulo 3 · Salida estructurada
 
-Al terminar, el modelo convierte un mensaje como «busco un polerón gris talla L por menos de 35 lucas» en filtros tipados, el código busca con ellos, y la app sigue respondiendo bien aunque el modelo no cumpla el formato. Código final: rama `modulo-03`, con 30 tests pasando (13 del módulo 2 + 10 nuevos). Duración total: unos 55 minutos.
+Al terminar, el modelo convierte un mensaje como «busco un polerón gris talla L por menos de 35 lucas» en filtros tipados, el código busca con ellos, y la app sigue respondiendo bien aunque el modelo no cumpla el formato. Código final: rama `modulo-03`, con 30 tests pasando (20 del módulo 2 + 10 nuevos). Duración total: unos 55 minutos.
 
 Punto de partida: rama `modulo-02`. No hace falta Docker: en este módulo todavía no hay Postgres ni Redis, el catálogo sigue en memoria.
 
