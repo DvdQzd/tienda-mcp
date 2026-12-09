@@ -1,0 +1,18 @@
+<section id="l24-schema" class="oscuro" lang="es">
+<p class="antetitulo">SRC/ASISTENTE/ASISTENTE.CONTROLLER.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El body se valida con Zod</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">const</span> preguntaSchema = z.<span class="c-fn">object</span>({<br>&#160;&#160;pregunta: z.<span class="c-fn">string</span>().<span class="c-fn">trim</span>().<span class="c-fn">min</span>(<span class="c-key">1</span>).<span class="c-fn">max</span>(<span class="c-key">2000</span>),<br>});<br><span class="c-fn">@Post</span>(<span class="c-str">'preguntar'</span>)<br><span class="c-fn">@HttpCode</span>(<span class="c-key">200</span>)<br><span class="c-key">async</span> <span class="c-fn">preguntar</span>(<br>&#160;&#160;<span class="c-fn">@Body</span>(<span class="c-key">new</span> ZodValidationPipe(preguntaSchema))<br>&#160;&#160;{ pregunta }: PreguntaDto,<br>) {<br>&#160;&#160;<span class="c-key">const</span> { texto, uso } = <span class="c-key">await</span> <span class="c-key">this</span>.llm.<span class="c-fn">generar</span>(…);<br>&#160;&#160;<span class="c-key">return</span> { respuesta: texto, uso };<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>trim() antes de min(1):</b> puros espacios es una pregunta vacía.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>max(2000):</b> cada carácter que va al modelo cuesta.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>@HttpCode(200):</b> un POST responde 201 por defecto, y aquí no se crea nada.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Primero crear src/common/zod-validation.pipe.ts: ZodValidationPipe hace safeParse y, si falla, lanza BadRequestException con un mensaje por problema. Las INSTRUCCIONES le dicen al modelo que es el asistente de una tienda chilena de poleras y polerones y que todavía no tiene acceso al catálogo ni al stock. Crear asistente.module.ts y agregarlo a AppModule. AsistenteModule no importa LlmModule: es global.</aside>
+</section>

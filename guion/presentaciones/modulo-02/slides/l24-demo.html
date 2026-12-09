@@ -1,0 +1,12 @@
+<section id="l24-demo" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ curl -X POST localhost:3000/asistente/preguntar -H <span class="c-str">'content-type: application/json'</span> \<br>&#160;&#160;&#160;&#160;-d <span class="c-str">'{"pregunta":"¿Tienen polerones grises?"}'</span><br><span class="c-str">{"respuesta":"[mock] Recibí tu pregunta: «¿Tienen polerones grises?». …",</span><br><span class="c-str">&#160;"uso":{"entrada":37,"salida":14}}</span><br><br><span class="c-com"># puros espacios: -d '{"pregunta":"&#160;&#160;&#160;"}'</span><br>400 · <span class="c-str">"message":["pregunta: Too small: expected string to have &gt;=1 characters"]</span></p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Sin herramientas, un modelo inventa. Por eso las instrucciones dicen que todavía no tiene acceso al stock. Eso se resuelve en el módulo 4.</p>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal, en una sola línea. La respuesta completa termina en «Configura AI_PROVIDER para usar un modelo real.». En el módulo 4 se repite casi la misma pregunta, sumándole la talla. Este endpoint es público y cada pregunta cuesta tokens: el límite por IP llega en el módulo 8.</aside>
+</section>

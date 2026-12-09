@@ -1,0 +1,26 @@
+<section id="l22-fabrica" lang="es">
+<p class="antetitulo">CREARMODELO</p>
+<h2 class="titulo" style="margin-bottom:0">Un switch según AI_PROVIDER</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:560px">
+<div class="caja entra" style="position:absolute; left:0px; top:225px; width:300px; height:110px"><p class="caja-tit">.env</p><p class="caja-sub">AI_PROVIDER</p></div>
+<div class="caja marca entra" style="--i:1; position:absolute; left:400px; top:200px; width:400px; height:160px"><p class="caja-tit">crearModelo</p><p class="caja-sub">useFactory<br>corre al arrancar</p></div>
+<div class="caja entra" style="--i:2; position:absolute; left:940px; top:0px; width:360px; height:110px"><p class="caja-tit">Anthropic</p><p class="caja-sub">@ai-sdk/anthropic</p></div>
+<div class="caja entra" style="--i:2; position:absolute; left:940px; top:150px; width:360px; height:110px"><p class="caja-tit">OpenAI</p><p class="caja-sub">@ai-sdk/openai</p></div>
+<div class="caja entra" style="--i:2; position:absolute; left:940px; top:300px; width:360px; height:110px"><p class="caja-tit">Google</p><p class="caja-sub">@ai-sdk/google</p></div>
+<div class="caja entra" style="--i:2; position:absolute; left:940px; top:450px; width:360px; height:110px"><p class="caja-tit">mock</p><p class="caja-sub">crearModeloMock()</p></div>
+<div class="caja entra" style="--i:3; position:absolute; left:1400px; top:225px; width:264px; height:110px"><p class="caja-tit">LLM_MODEL</p><p class="caja-sub">el token</p></div>
+<x-connector x1="300" y1="280" x2="400" y2="280" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="800" y1="280" x2="940" y2="55" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="800" y1="280" x2="940" y2="205" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="800" y1="280" x2="940" y2="355" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="800" y1="280" x2="940" y2="505" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="55" x2="1400" y2="280" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="205" x2="1400" y2="280" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="355" x2="1400" y2="280" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1300" y1="505" x2="1400" y2="280" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Mostrar crearModelo en llm.module.ts. La API key se pasa desde ConfigService, que ya está validado por env.ts: no se lee suelta de process.env. El as string de AI_MODEL es seguro: con un proveedor real, env.ts no deja arrancar sin AI_MODEL (lo vimos en la 1.5). El switch cubre todos los valores de AI_PROVIDER.</aside>
+</section>

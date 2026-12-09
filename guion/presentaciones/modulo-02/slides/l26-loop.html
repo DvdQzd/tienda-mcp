@@ -1,0 +1,18 @@
+<section id="l26-loop" class="oscuro" lang="es">
+<p class="antetitulo">EL ENDPOINT STREAM, VERSIÓN FINAL</p>
+<h2 class="titulo" style="margin-bottom:0">Recorrer el stream nosotros</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1100px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">for await</span> (<span class="c-key">const</span> parte <span class="c-key">of</span> resultado.stream) {<br>&#160;&#160;<span class="c-key">if</span> (parte.type === <span class="c-str">'error'</span>) <span class="c-key">throw</span> parte.error;<br>&#160;&#160;<span class="c-key">if</span> (parte.type === <span class="c-str">'abort'</span> &amp;&amp; !corte.signal.aborted)<br>&#160;&#160;&#160;&#160;<span class="c-key">return</span> <span class="c-fn">responderTimeout</span>(res);<br>&#160;&#160;<span class="c-key">if</span> (parte.type === <span class="c-str">'text-delta'</span>) {<br>&#160;&#160;&#160;&#160;<span class="c-key">if</span> (!res.headersSent)<br>&#160;&#160;&#160;&#160;&#160;&#160;res.<span class="c-fn">status</span>(<span class="c-key">200</span>).<span class="c-fn">type</span>(<span class="c-str">'text/plain; charset=utf-8'</span>);<br>&#160;&#160;&#160;&#160;res.<span class="c-fn">write</span>(parte.text);<br>&#160;&#160;}<br>}<br>res.<span class="c-fn">end</span>();</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Error antes del primer texto:</b> throw, y el filtro responde 502 con JSON.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>El 200 sale</b> recién con el primer text-delta.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>Un timeout</b> llega como abort, no como error: 504.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Reemplaza a pipeTextStreamToResponse. corte.signal.aborted distingue un corte del cliente de un timeout. Repetir los dos curl: ahora ambos responden 502 con «El proveedor de IA rechazó la API key. Revisa tu .env.». En la consola, la línea de LlmErrorFilter; en el stream el error sale dos veces, porque streamText también lo imprime por defecto.</aside>
+</section>

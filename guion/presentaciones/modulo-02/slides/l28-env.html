@@ -1,0 +1,13 @@
+<section id="l28-env" class="oscuro" lang="es">
+<p class="antetitulo">.ENV</p>
+<h2 class="titulo" style="margin-bottom:0">Tres líneas y reiniciar</h2>
+<div class="cuerpo">
+<div class="tarjetas dos" style="gap:48px">
+<div class="entra"><p class="suave mono chico" style="margin-bottom:16px">CLAUDE</p><div class="codigo"><p>AI_PROVIDER=<span class="c-str">anthropic</span><br>AI_MODEL=<span class="c-str">claude-haiku-5-5</span><br>ANTHROPIC_API_KEY=<span class="c-str">sk-ant-...</span></p></div></div>
+<div class="entra" style="--i:1"><p class="suave mono chico" style="margin-bottom:16px">GEMINI</p><div class="codigo"><p>AI_PROVIDER=<span class="c-str">google</span><br>AI_MODEL=<span class="c-str">gemini-flash-latest</span><br>GOOGLE_GENERATIVE_AI_API_KEY=<span class="c-str">...</span></p></div></div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">El .env se lee al arrancar: reinicia npm run start:dev. En la consola, la línea IA dice anthropic.</p>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Con Anthropic, el mismo curl de la 2.4: ahora responde un modelo real, que dice que todavía no tiene acceso al stock, como le pedimos en las instrucciones. El uso trae tokens reales. Después curl -N a /asistente/stream: el texto llega al ritmo del modelo. Luego cambiar a Google (gemini-flash-latest es el ejemplo del .env.example) y repetir. Opcional: un id de modelo mal escrito. La app levanta, pero la pregunta responde 502 con «Revisa AI_MODEL en tu .env», y la consola muestra el motivo del proveedor.</aside>
+</section>

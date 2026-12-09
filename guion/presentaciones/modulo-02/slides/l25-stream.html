@@ -1,0 +1,18 @@
+<section id="l25-stream" class="oscuro" lang="es">
+<p class="antetitulo">LA VERSIÓN SIMPLE</p>
+<h2 class="titulo" style="margin-bottom:0">El endpoint stream</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1100px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-fn">@Post</span>(<span class="c-str">'stream'</span>)<br><span class="c-key">async</span> <span class="c-fn">stream</span>(<br>&#160;&#160;<span class="c-fn">@Body</span>(<span class="c-key">new</span> ZodValidationPipe(preguntaSchema))<br>&#160;&#160;{ pregunta }: PreguntaDto,<br>&#160;&#160;<span class="c-fn">@Res</span>() res: Response,<br>) {<br>&#160;&#160;<span class="c-key">const</span> corte = <span class="c-key">new</span> AbortController();<br>&#160;&#160;res.<span class="c-fn">on</span>(<span class="c-str">'close'</span>, () =&gt; corte.<span class="c-fn">abort</span>());<br>&#160;&#160;<span class="c-key">const</span> resultado = <span class="c-key">this</span>.llm.<span class="c-fn">transmitir</span>(<br>&#160;&#160;&#160;&#160;{ instrucciones: INSTRUCCIONES, pregunta }, corte.signal);<br>&#160;&#160;resultado.<span class="c-fn">pipeTextStreamToResponse</span>(res);<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Sin await:</b> streamText devuelve al tiro y sigue enviando.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>@Res():</b> la respuesta la escribimos nosotros.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>-N:</b> sin eso, curl junta la salida y no se nota.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Esta es la versión simple; en la 2.6 la cambiamos. Demo: curl -N -X POST localhost:3000/asistente/stream -H 'content-type: application/json' -d '{"pregunta":"hola"}'. Se ve llegar el eco del mock palabra por palabra, una cada 30 ms. Opcional: el mismo curl sin -N. Puente de la 2.5: esto funciona mientras el proveedor responda bien. La versión simple, si falla, responde 200 vacío y nadie se entera.</aside>
+</section>

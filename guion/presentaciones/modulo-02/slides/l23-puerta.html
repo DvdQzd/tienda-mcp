@@ -1,0 +1,19 @@
+<section id="l23-puerta" lang="es">
+<p class="antetitulo">LA CAPA</p>
+<h2 class="titulo" style="margin-bottom:0">Una sola puerta hacia el modelo</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:560px">
+<p class="etiqueta entra" style="--i:0; position:absolute; left:882px; top:60px; width:782px">solo src/llm/ conoce el AI SDK y al proveedor</p>
+<div class="caja entra" style="--i:1; position:absolute; left:0px; top:160px; width:340px; height:160px"><p class="caja-tit">Controladores</p><p class="caja-sub">/asistente/*</p></div>
+<div class="caja marca entra" style="--i:2; position:absolute; left:441px; top:160px; width:340px; height:160px"><p class="caja-tit">LlmService</p><p class="caja-sub">generar<br>transmitir</p></div>
+<div class="caja entra" style="--i:3; position:absolute; left:882px; top:160px; width:340px; height:160px"><p class="caja-tit">AI SDK</p><p class="caja-sub">generateText<br>streamText</p></div>
+<div class="caja entra" style="--i:4; position:absolute; left:1323px; top:160px; width:341px; height:160px"><p class="caja-tit">Proveedor</p><p class="caja-sub">llega por LLM_MODEL</p></div>
+<x-connector x1="340" y1="240" x2="441" y2="240" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="781" y1="240" x2="882" y2="240" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1222" y1="240" x2="1323" y2="240" style="color:#161B23; border-width:4px"></x-connector>
+<p class="etiqueta entra" style="--i:5; position:absolute; left:341px; top:380px; width:540px">módulo 6: tope de gasto<br>módulo 8: trazas</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Crear src/llm/llm.service.ts con las interfaces Consulta (instrucciones?, pregunta) y Respuesta (texto, uso). Recalcar: timeouts, logs y costos se manejan en un solo lugar. En el módulo 6 se agrega aquí el control de gasto y en el módulo 8 las trazas, sin tocar los controladores.</aside>
+</section>

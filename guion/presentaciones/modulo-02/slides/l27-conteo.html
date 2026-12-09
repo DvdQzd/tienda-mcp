@@ -1,0 +1,13 @@
+<section id="l27-conteo" lang="es">
+<p class="antetitulo">NPM TEST</p>
+<h2 class="titulo" style="margin-bottom:0">3 archivos, 20 tests en verde</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">LLM.SERVICE.SPEC.TS</p><h3>2 tests</h3><p class="tarjeta-texto">LlmService sin Nest: el texto, el uso y las instrucciones como mensaje system.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">ASISTENTE.SPEC.TS</p><h3>14 tests</h3><p class="tarjeta-texto">La app completa: el eco, el 400, el stream, y el 502, 429 y 504, antes y a mitad del texto.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">ENV.SPEC.TS</p><h3>4 tests</h3><p class="tarjeta-texto">De paso, la validación del .env del módulo 1: validarEnv.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Recorrer los casos de asistente.spec.ts: preguntar responde con el eco, la pregunta vacía da 400, el stream entrega el texto completo, una key inválida da 502 (también en streaming antes del primer texto), un timeout da 504 con «tardó demasiado», y stock-bajo con umbral=abc o -1 da 400; con umbral= vacío responde lo mismo que sin umbral. El bloque «Errores del proveedor en streaming» prueba 429 y 504 en /preguntar, antes del primer texto y a mitad del stream (ahí como última línea [error 429] de un 200).</aside>
+</section>

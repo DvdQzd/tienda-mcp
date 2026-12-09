@@ -1,0 +1,19 @@
+<section id="l23-generar" class="oscuro" lang="es">
+<p class="antetitulo">SRC/LLM/LLM.SERVICE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">generar()</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">async</span> <span class="c-fn">generar</span>({ instrucciones, pregunta }: Consulta) {<br>&#160;&#160;<span class="c-key">const</span> resultado = <span class="c-key">await</span> <span class="c-fn">generateText</span>({<br>&#160;&#160;&#160;&#160;model: <span class="c-key">this</span>.modelo,<br>&#160;&#160;&#160;&#160;instructions: instrucciones,<br>&#160;&#160;&#160;&#160;prompt: pregunta,<br>&#160;&#160;&#160;&#160;maxRetries: <span class="c-key">2</span>,<br>&#160;&#160;&#160;&#160;timeout: <span class="c-key">30_000</span>,<br>&#160;&#160;});<br>&#160;&#160;<span class="c-key">return</span> { texto: resultado.text,<br>&#160;&#160;&#160;&#160;uso: <span class="c-fn">resumirUso</span>(resultado.usage) };<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>instructions:</b> el system prompt (system quedó obsoleto en el AI SDK 7).</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>maxRetries: 2:</b> hasta 3 intentos, solo 429, 5xx o red. Un 401 no se reintenta.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>timeout:</b> corta si el proveedor tarda más de 30 segundos.</p></div>
+<div class="paso entra" style="--i:4"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">4</p><p class="paso-texto"><b>uso:</b> entrada y salida, no la forma interna del SDK.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>maxRetries: 2 es el valor por defecto, pero lo dejamos explícito. resumirUso traduce inputTokens y outputTokens a entrada y salida. Después, en llm.module.ts: @Global(), LlmService en providers y exports: [LlmService]. @Global() permite inyectar LlmService en cualquier módulo sin importar LlmModule; se exporta el service, no el modelo. Cierre: npm run start:dev levanta sin errores de inyección.</aside>
+</section>

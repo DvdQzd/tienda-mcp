@@ -1,0 +1,12 @@
+<section id="l22-key-falsa" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Crear el modelo no llama a la API</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ npm run start:dev<br>IA:&#160;&#160;&#160;&#160;&#160;&#160;&#160;mock<br><br>$ AI_PROVIDER=anthropic AI_MODEL=claude-haiku-5-5 ANTHROPIC_API_KEY=sk-falsa npm run start:dev<br>IA:&#160;&#160;&#160;&#160;&#160;&#160;&#160;anthropic</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Levanta igual con una key falsa: la key se prueba recién en la primera pregunta. Lo vemos en la 2.6.</p>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Cortar con Ctrl+C entre los dos arranques. En la consola, la línea IA muestra el proveedor elegido. Puente de la 2.2: ya tenemos el modelo inyectable, pero nadie debería usarlo directo. En la próxima lección le ponemos una sola puerta: LlmService.</aside>
+</section>

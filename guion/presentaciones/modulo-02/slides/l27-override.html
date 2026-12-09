@@ -1,0 +1,18 @@
+<section id="l27-override" class="oscuro" lang="es">
+<p class="antetitulo">TEST/ASISTENTE.SPEC.TS</p>
+<h2 class="titulo" style="margin-bottom:0">La app completa, con otro modelo</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">async function</span> <span class="c-fn">crearApp</span>(<br>&#160;&#160;modelo: MockLanguageModelV4,<br>): Promise&lt;INestApplication&gt; {<br>&#160;&#160;<span class="c-key">const</span> moduleRef = <span class="c-key">await</span> Test.<span class="c-fn">createTestingModule</span>({<br>&#160;&#160;&#160;&#160;imports: [AppModule],<br>&#160;&#160;})<br>&#160;&#160;&#160;&#160;.<span class="c-fn">overrideProvider</span>(LLM_MODEL)<br>&#160;&#160;&#160;&#160;.<span class="c-fn">useValue</span>(modelo)<br>&#160;&#160;&#160;&#160;.<span class="c-fn">compile</span>();<br>&#160;&#160;<span class="c-key">const</span> app = moduleRef.<span class="c-fn">createNestApplication</span>();<br>&#160;&#160;<span class="c-key">await</span> app.<span class="c-fn">init</span>();<br>&#160;&#160;<span class="c-key">return</span> app;<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>overrideProvider:</b> se reemplaza solo LLM_MODEL. Para eso era el token de la 2.2.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>doGenerateCalls:</b> guarda lo que le llegó al modelo.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>SWC:</b> genera la metadata de decoradores que Nest necesita.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>vitest.config.mts usa swc.vite({ module: { type: 'es6' } }): unplugin-swc compila los tests con SWC en vez del compilador por defecto de Vite. Es la receta de la documentación de Nest para Vitest. Los errores del proveedor se simulan con un MockLanguageModelV4 que lanza un APICallError (401, 429, 504) o una DOMException TimeoutError: sin red y sin key, también a mitad del stream.</aside>
+</section>

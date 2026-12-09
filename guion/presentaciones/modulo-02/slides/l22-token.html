@@ -1,0 +1,18 @@
+<section id="l22-token" class="oscuro" lang="es">
+<p class="antetitulo">LLM.CONSTANTS.TS · LLM.MODULE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Un token para el modelo</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">export const</span> LLM_MODEL = <span class="c-fn">Symbol</span>(<span class="c-str">'LLM_MODEL'</span>);<br><br><span class="c-fn">@Module</span>({<br>&#160;&#160;providers: [{<br>&#160;&#160;&#160;&#160;provide: LLM_MODEL,<br>&#160;&#160;&#160;&#160;inject: [ConfigService],<br>&#160;&#160;&#160;&#160;useFactory: crearModelo,<br>&#160;&#160;}],<br>})<br><span class="c-key">export class</span> LlmModule {}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Symbol:</b> LanguageModel es un tipo y no existe en runtime.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>useFactory:</b> corre una vez al arrancar, con ConfigService.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>switch:</b> un proveedor nuevo sin su case no compila.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Quien inyecta LLM_MODEL recibe un LanguageModel y no sabe qué proveedor hay detrás. Agregar LlmModule a los imports de src/app.module.ts, después de ConfigModule.forRoot(...). En la 2.3 le sumamos LlmService a este módulo. Y en la 2.7 este token es lo único que reemplazan los tests.</aside>
+</section>

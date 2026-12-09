@@ -1,0 +1,13 @@
+<section id="l24-pipe" lang="es">
+<p class="antetitulo">SRC/COMMON/ZOD-VALIDATION.PIPE.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Un pipe para el body y para la query</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">BODY</p><h3>/asistente/preguntar</h3><p class="tarjeta-texto">La pregunta pasa por safeParse. Si falla, 400 con un mensaje por problema.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">QUERY</p><h3>/productos/stock-bajo</h3><p class="tarjeta-texto"><span class="mono">umbral=abc</span> responde 400, y antes devolvía []. <span class="mono">umbral=</span> vacío usa el 5 por defecto.</p></div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">El mismo Zod del .env y de las tools MCP: una sola forma de validar en todo el proyecto.</p>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>En productos.controller.ts: z.object({ umbral: vacioEsNoEnviado(z.coerce.number().int().min(0).optional()) }) y @Query(new ZodValidationPipe(umbralSchema)). vacioEsNoEnviado vive junto al pipe y convierte '' en undefined. Antes, umbral=abc devolvía [] porque Number('abc') es NaN. Demo: curl -i 'localhost:3000/productos/stock-bajo?umbral=abc'. Puente de la 2.4: con el mock la respuesta llega al tiro, pero un modelo real se puede demorar varios segundos. En la próxima lección la mandamos por partes.</aside>
+</section>

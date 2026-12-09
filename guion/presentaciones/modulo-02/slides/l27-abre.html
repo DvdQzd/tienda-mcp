@@ -1,0 +1,10 @@
+<section id="l27-abre" class="oscuro2" lang="es">
+<div class="portada-cuerpo">
+<p class="leccion-num">2.7</p>
+<h2 class="frase entra">Tests sin gastar tokens</h2>
+<p class="bajada entra" style="--i:1">Testear la app completa reemplazando solo el modelo, sin llamar a ninguna API.</p>
+<p class="leccion-meta entra" style="--i:2">12 min · vitest, sin la app corriendo</p>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Estado de partida: fin de la 2.6. Sin Docker y sin la app corriendo: los tests levantan su propia instancia. El .env tiene que ser válido, porque test/asistente.spec.ts importa AppModule, que lo valida. Primer comando: npm install -D vitest unplugin-swc @swc/core @nestjs/testing supertest @types/supertest. Scripts: "test": "vitest run" y "test:watch": "vitest".</aside>
+</section>

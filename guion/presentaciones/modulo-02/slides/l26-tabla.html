@@ -1,0 +1,14 @@
+<section id="l26-tabla" lang="es">
+<p class="antetitulo">SRC/LLM/LLM-ERROR.FILTER.TS</p>
+<h2 class="titulo" style="margin-bottom:40px">Una sola traducción: traducirError</h2>
+<table class="entra" style="font-size:26px">
+<tr><th style="width:22%">El proveedor</th><th style="width:14%">Nuestra API</th><th style="width:64%">Mensaje</th></tr>
+<tr><td>401 o 403</td><td>502</td><td>El proveedor de IA rechazó la API key. Revisa tu .env.</td></tr>
+<tr><td>400 o 404</td><td>502</td><td>El proveedor de IA rechazó la petición. Revisa AI_MODEL en tu .env (¿el id del modelo está bien escrito?).</td></tr>
+<tr><td>429</td><td>429</td><td>El proveedor de IA está limitando las solicitudes. Intenta en unos segundos.</td></tr>
+<tr><td>504 o nuestro timeout</td><td>504</td><td>El proveedor de IA tardó demasiado en responder. Intenta de nuevo.</td></tr>
+<tr><td>Cualquier otro</td><td>502</td><td>El proveedor de IA no respondió correctamente.</td></tr>
+</table>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Una key inválida es un problema nuestro con el proveedor, no del cliente: por eso 502 y no 401. El 429 se reenvía para que el cliente sepa que puede reintentar. Un 401 llega tal cual como APICallError; un 429 o un 5xx se reintentan y, si se agotan, llegan envueltos en un RetryError: por eso el filtro mira lastError. El timeout llega como DOMException TimeoutError, que no es un AISDKError: por eso @Catch(AISDKError, DOMException). A mitad del stream puede llegar un StreamProviderError, que también trae statusCode. Agregar @UseFilters(LlmErrorFilter) al AsistenteController.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="l21-partes" lang="es">
+<p class="antetitulo">DOSTREAM</p>
+<h2 class="titulo" style="margin-bottom:0">Las partes de un stream</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:560px">
+<div class="caja entra" style="position:absolute; left:0px; top:170px; width:288px; height:130px"><p class="caja-tit">stream-start</p><p class="caja-sub">abre</p></div>
+<div class="caja entra" style="--i:1; position:absolute; left:344px; top:170px; width:288px; height:130px"><p class="caja-tit">text-start</p><p class="caja-sub">empieza el texto</p></div>
+<div class="caja marca entra" style="--i:2; position:absolute; left:688px; top:170px; width:288px; height:130px"><p class="caja-tit">text-delta</p><p class="caja-sub">una por palabra</p></div>
+<div class="caja entra" style="--i:3; position:absolute; left:1032px; top:170px; width:288px; height:130px"><p class="caja-tit">text-end</p><p class="caja-sub">termina el texto</p></div>
+<div class="caja entra" style="--i:4; position:absolute; left:1376px; top:170px; width:288px; height:130px"><p class="caja-tit">finish</p><p class="caja-sub">con el uso</p></div>
+<x-connector x1="288" y1="235" x2="344" y2="235" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="632" y1="235" x2="688" y2="235" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="976" y1="235" x2="1032" y2="235" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1320" y1="235" x2="1376" y2="235" style="color:#161B23; border-width:4px"></x-connector>
+<p class="etiqueta entra" style="--i:5; position:absolute; left:0px; top:380px; width:1664px">simulateReadableStream (de ai) · chunkDelayInMs: 30 · una parte cada 30 ms</p>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>El paso 5 de la 2.1: doStream con simulateReadableStream y chunkDelayInMs: 30. El texto se parte en palabras conservando los espacios, y va un text-delta por palabra. El proveedor emite las partes con delta; streamText las entrega con text. En la lección 2.5 se va a ver llegar el texto por partes.</aside>
+</section>

@@ -1,0 +1,13 @@
+<section id="l21-contrato" lang="es">
+<p class="antetitulo">EL CONTRATO</p>
+<h2 class="titulo" style="margin-bottom:0">Para el AI SDK, un modelo son dos métodos</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">doGenerate</p><h3>Respuesta completa</h3><p class="tarjeta-texto">Devuelve todo el texto de una vez, con el motivo de término y el uso de tokens.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">doStream</p><h3>Por partes</h3><p class="tarjeta-texto">Devuelve un stream de partes: el texto llega de a poco, palabra por palabra.</p></div>
+</div>
+<p class="suave entra" style="--i:2; margin-top:48px">Los proveedores reales los implementan llamando a su API. El mock, con un eco. <span class="mono">MockLanguageModelV4</span> viene en <span class="mono">ai/test</span>: es parte del AI SDK, no una librería aparte.</p>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Decir sí o sí de la 2.1. Mostrar en el editor crearModeloMock(): new MockLanguageModelV4 con provider 'mock', modelId 'eco' y los dos métodos. doGenerate devuelve content con un solo texto, finishReason { unified: 'stop' }, el uso y warnings vacío. Puente: ahora completamos doStream.</aside>
+</section>

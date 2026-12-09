@@ -1,0 +1,21 @@
+<section id="l25-flujo" lang="es">
+<p class="antetitulo">EL RECORRIDO</p>
+<h2 class="titulo" style="margin-bottom:0">El texto llega por partes</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:560px">
+<p class="etiqueta entra" style="--i:0; position:absolute; left:0px; top:40px; width:1664px">texto por partes →</p>
+<div class="caja entra" style="position:absolute; left:0px; top:130px; width:340px; height:160px"><p class="caja-tit">Proveedor</p><p class="caja-sub">SSE</p></div>
+<div class="caja marca entra" style="--i:1; position:absolute; left:441px; top:130px; width:340px; height:160px"><p class="caja-tit">LlmService</p><p class="caja-sub">transmitir()<br>streamText</p></div>
+<div class="caja entra" style="--i:2; position:absolute; left:882px; top:130px; width:340px; height:160px"><p class="caja-tit">Controlador</p><p class="caja-sub">@Res() · write</p></div>
+<div class="caja entra" style="--i:3; position:absolute; left:1323px; top:130px; width:341px; height:160px"><p class="caja-tit">Cliente</p><p class="caja-sub">curl -N</p></div>
+<x-connector x1="340" y1="210" x2="441" y2="210" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="781" y1="210" x2="882" y2="210" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1222" y1="210" x2="1323" y2="210" style="color:#161B23; border-width:4px"></x-connector>
+<div class="caja entra" style="--i:4; position:absolute; left:560px; top:420px; width:544px; height:130px"><p class="caja-tit">AbortController</p><p class="caja-sub">res.on('close') → abort()</p></div>
+<x-connector x1="1494" y1="290" x2="1104" y2="485" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="560" y1="485" x2="170" y2="290" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Primero agregar transmitir() en LlmService: streamText con maxRetries: 2, timeout: 60_000 y abortSignal. El timeout es de 60 segundos, más que en generar, porque una respuesta larga tarda en terminar de llegar. Abajo, el corte: si el usuario cierra la pestaña, el AbortController corta la llamada al proveedor y se deja de pagar por tokens que nadie va a leer.</aside>
+</section>

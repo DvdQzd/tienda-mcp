@@ -1,0 +1,12 @@
+<section id="l26-problema" lang="es">
+<p class="antetitulo">PRIMERO EL PROBLEMA</p>
+<h2 class="titulo" style="margin-bottom:0">Con una key falsa, nadie se entera</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">POST /ASISTENTE/PREGUNTAR</p><h3>500</h3><p class="tarjeta-texto">«Internal server error». El error real, un APICallError, solo sale en la consola de Nest.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">POST /ASISTENTE/STREAM</p><h3>200 vacío</h3><p class="tarjeta-texto">pipeTextStreamToResponse ya mandó el 200 y descarta las partes de error. El cliente no sabe que algo falló.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 2 · Capa de LLM inyectable</p><p class="num"></p></div>
+<aside>Mostrar los dos curl: curl -i a /asistente/preguntar y curl -i -N a /asistente/stream. Un APICallError no es una HttpException, así que responde el filtro base de Nest con 500. En la consola, el error real: la key inválida. Puente: creamos src/llm/llm-error.filter.ts.</aside>
+</section>
