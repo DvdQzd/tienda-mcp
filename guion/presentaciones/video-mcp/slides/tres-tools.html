@@ -1,0 +1,15 @@
+<section id="tres-tools" lang="es">
+<p class="antetitulo">EL SERVIDOR TERMINADO</p>
+<h2 class="titulo" style="margin-bottom:0">Tres tools, tres métodos que ya existían</h2>
+<div class="cuerpo">
+<table class="entra">
+<tr><th style="width:30%">Tool</th><th style="width:45%">Qué hace</th><th style="width:25%">Parámetro</th></tr>
+<tr><td>buscar_productos</td><td>Busca por nombre, color, talla, categoría o SKU</td><td>texto, opcional</td></tr>
+<tr><td>consultar_stock</td><td>Stock y precio de un SKU exacto</td><td>sku</td></tr>
+<tr><td>productos_stock_bajo</td><td>Stock igual o menor al umbral, del más escaso al menos</td><td>umbral, por defecto 5</td></tr>
+</table>
+<p class="suave" style="margin-top:48px">Las tres son de solo lectura: el modelo puede consultar, pero no cambiar nada.</p>
+</div>
+<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<aside>Cada tool llama a un método de ProductosService: buscar, porSku y stockBajo. Las tools de escritura (ajustar stock) llegan en el curso, con login y roles.</aside>
+</section>

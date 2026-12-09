@@ -9,6 +9,7 @@ Para los agentes de código y para David, el autor. Léelo entero antes de tocar
 - Stack: NestJS 12, Vercel AI SDK 7, `@rekog/mcp-nest` 2.1, TypeORM 1.1, Postgres 16 con pgvector, BullMQ 6 con Redis 7. Las versiones exactas están en `package.json`.
 - El curso funciona sin API key: con `AI_PROVIDER=mock` y `EMBEDDINGS_PROVIDER=mock`, los valores de `.env.example`. Los tests fuerzan el mock en `test/setup.ts` y usan los modelos falsos de `ai/test`: nunca gastan tokens.
 - El guion vive en `guion/` (solo en `main`). Hay una copia en un Claude Doc, con una pestaña por módulo (id del proyecto `1411768b-813c-4dfe-9c9f-dcab33ea2529`). Si cambia el guion, esa copia se actualiza.
+- Las láminas para grabar viven en `guion/presentaciones/`, una carpeta por deck, y son la fuente de artefactos de Claude Slides. Si cambia una lección que una lámina muestra, actualiza la lámina en el repo y en el artefacto. Ver [guion/presentaciones/README.md](guion/presentaciones/README.md).
 
 ### Ramas
 

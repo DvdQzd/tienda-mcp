@@ -1,0 +1,14 @@
+<section id="l14-levantar" class="oscuro" lang="es">
+<p class="antetitulo">NPM RUN START:DEV</p>
+<h2 class="titulo" style="margin-bottom:0">Lo que debes ver</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>API REST: http://localhost:3000/productos<br>MCP:&#160;&#160;&#160;&#160;&#160;&#160;http://localhost:3000/mcp<br>IA:&#160;&#160;&#160;&#160;&#160;&#160;&#160;mock</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p><span class="c-com"># stock bajo, del más escaso al menos escaso</span><br>curl localhost:3000/productos/stock-bajo<br><span class="c-str">POL-BLA-M (0) · PLN-GRI-L (2) · POL-NEG-M (3)</span><br><br><span class="c-com"># búsqueda con tilde y espacio</span><br>curl -G localhost:3000/productos --data-urlencode <span class="c-str">"q=polerón gris"</span><br><span class="c-str">PLN-GRI-L · PLN-GRI-XL</span></p>
+</div>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal. --data-urlencode se encarga de la tilde y el espacio. IA: mock porque no hay .env.</aside>
+</section>

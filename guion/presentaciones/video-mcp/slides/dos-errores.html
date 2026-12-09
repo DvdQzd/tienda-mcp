@@ -1,0 +1,15 @@
+<section id="dos-errores" lang="es">
+<p class="antetitulo">CUANDO ALGO FALLA</p>
+<h2 class="titulo" style="margin-bottom:0">Dos tipos de error</h2>
+<div class="cuerpo">
+<div class="tarjetas dos">
+<div class="tarjeta entra"><p class="tarjeta-arch">ERROR DE PROTOCOLO</p><h3>El pedido está mal</h3><p class="tarjeta-texto">Un error JSON-RPC, sin result. Por ejemplo, llamar a una tool que no existe: -32602, Unknown tool.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">ERROR DE EJECUCIÓN</p><h3>La tool corrió y falló</h3><p class="tarjeta-texto">Un result con isError: true y un texto que el modelo lee para corregir y reintentar.</p></div>
+</div>
+<div class="codigo entra" style="--i:2; margin-top:40px">
+<p>consultar_stock({ sku: <span class="c-str">"NO-EXISTE"</span> }) → isError: <span class="c-key">true</span> · <span class="c-str">"No existe el SKU NO-EXISTE"</span></p>
+</div>
+</div>
+<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<aside>Por qué consultarStock atrapa el NotFoundException: las tools corren en el pipeline de microservicios, que reemplaza cualquier excepción que no sea RpcException por Internal server error. Sin el try/catch, el modelo no sabría que el problema es el SKU. Argumentos inválidos también caen en isError: true, con el mensaje de Zod en inglés (por ejemplo, Invalid input: expected number, received string).</aside>
+</section>

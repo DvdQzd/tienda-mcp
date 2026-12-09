@@ -1,0 +1,29 @@
+<section id="l13-paso5" lang="es">
+<p class="antetitulo">PASO 5 DE 5 · LO QUE LLEGA DESPUÉS</p>
+<h2 class="titulo" style="margin-bottom:0">La arquitectura del curso</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:560px">
+<div class="caja marca" style="position:absolute; left:820px; top:150px; width:340px; height:260px"><p class="caja-tit">Los services</p><p class="caja-sub">ProductosService<br>DocumentosService<br>PostventaService</p></div>
+<div class="caja" style="position:absolute; left:0px; top:225px; width:320px; height:110px"><p class="caja-tit">App web o curl</p><p class="caja-sub">una persona</p></div>
+<div class="caja" style="position:absolute; left:0px; top:450px; width:320px; height:110px"><p class="caja-tit">Claude Code</p><p class="caja-sub">modelo externo</p></div>
+<div class="caja" style="position:absolute; left:400px; top:225px; width:340px; height:110px"><p class="caja-tit">REST</p><p class="caja-sub">*.controller.ts</p></div>
+<div class="caja" style="position:absolute; left:400px; top:450px; width:340px; height:110px"><p class="caja-tit">MCP</p><p class="caja-sub">/mcp · *.mcp.ts</p></div>
+<div class="caja" style="position:absolute; left:1240px; top:0px; width:424px; height:110px"><p class="caja-tit">LlmService</p><p class="caja-sub">src/llm</p></div>
+<div class="caja" style="position:absolute; left:1240px; top:225px; width:424px; height:110px"><p class="caja-tit">Proveedor</p><p class="caja-sub">elegido con AI_PROVIDER</p></div>
+<div class="caja" style="position:absolute; left:0px; top:0px; width:320px; height:110px"><p class="caja-tit">Chat de la tienda</p><p class="caja-sub">app o curl</p></div>
+<div class="caja" style="position:absolute; left:400px; top:0px; width:340px; height:110px"><p class="caja-tit">Asistente</p><p class="caja-sub">/asistente/*</p></div>
+<div class="caja entra" style="position:absolute; left:1240px; top:450px; width:424px; height:110px"><p class="caja-tit">Datos</p><p class="caja-sub">Postgres · Redis</p></div>
+<x-connector x1="320" y1="280" x2="400" y2="280" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="320" y1="505" x2="400" y2="505" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="740" y1="280" x2="820" y2="280" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="740" y1="505" x2="990" y2="410" route="hv" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1452" y1="110" x2="1452" y2="225" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="320" y1="55" x2="400" y2="55" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="740" y1="80" x2="990" y2="150" route="hv" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="740" y1="40" x2="1240" y2="40" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1160" y1="380" x2="1452" y2="450" route="hv" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>Lo que llega después: Postgres + pgvector en los módulos 5a y 5b, EmbeddingsService desde el 5a, Redis + BullMQ para las colas en el módulo 6 y las trazas de cada llamada al modelo en el módulo 8. Terminar marcando las tres flechas que llegan a los services.</aside>
+</section>

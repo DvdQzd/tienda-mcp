@@ -1,0 +1,12 @@
+<section id="l15-error" class="oscuro" lang="es">
+<p class="antetitulo">LA DEMO</p>
+<h2 class="titulo" style="margin-bottom:0">Una configuración mala no levanta</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>$ AI_PROVIDER=anthropic npm run start:dev<br><br><span class="c-str">Configuración inválida:</span><br>&#160;&#160;- AI_MODEL: Con AI_PROVIDER=anthropic tienes que definir AI_MODEL<br>&#160;&#160;- ANTHROPIC_API_KEY: Con AI_PROVIDER=anthropic tienes que<br>&#160;&#160;&#160;&#160;definir ANTHROPIC_API_KEY</p>
+</div>
+<p class="suave entra" style="--i:1; margin-top:40px">Una variable de la terminal le gana al .env. En PowerShell no existe <span class="mono">VAR=valor</span>: cambia AI_PROVIDER en el .env y vuelve a dejarlo en mock.</p>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>El mensaje aparece entre las líneas del error de Nest. En modo watch Nest queda esperando cambios: cortar con Ctrl+C. Después, sin la variable, npm run start:dev muestra IA: mock.</aside>
+</section>

@@ -1,0 +1,26 @@
+<section id="l15-antes" lang="es">
+<p class="antetitulo">EL PROBLEMA</p>
+<h2 class="titulo" style="margin-bottom:0">Leer process.env suelto no avisa nada</h2>
+<div class="cuerpo">
+<div class="tarjetas dos" style="gap:48px">
+<div class="columna codigo-normal entra">
+<h3>Antes · rama inicio</h3>
+<p class="mono" style="font-size:28px">Number(process.env.PORT ?? 3000)</p>
+<ul>
+<li>Si la variable viene mal, nadie avisa.</li>
+<li>Una API key que falta se descubre con la primera pregunta al asistente.</li>
+</ul>
+</div>
+<div class="columna modelo entra" style="--i:1">
+<h3>Ahora · modulo-01</h3>
+<p class="mono" style="font-size:28px">Zod valida todo al arrancar</p>
+<ul>
+<li>Si falta algo, la app no levanta.</li>
+<li>El error dice exactamente qué falta.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>Mostrarlo con git diff inicio..modulo-01 -- src/main.ts. Después abrir src/config/env.ts.</aside>
+</section>

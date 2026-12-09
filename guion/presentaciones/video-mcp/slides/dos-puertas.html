@@ -1,0 +1,21 @@
+<section id="dos-puertas" lang="es">
+<p class="antetitulo">LA IDEA DEL VIDEO</p>
+<h2 class="titulo" style="margin-bottom:0">Dos puertas, un solo service</h2>
+<div class="cuerpo">
+<!-- A 0,40,360,140  B 0,380,360,140  C 560,40,440,140  D 560,380,440,140  E 1200,210,464,180 -->
+<div style="position:relative; width:1664px; height:540px">
+<div class="caja" style="position:absolute; left:0; top:40px; width:360px; height:140px"><p class="caja-tit">curl o navegador</p><p class="caja-sub">una persona</p></div>
+<div class="caja" style="position:absolute; left:0; top:380px; width:360px; height:140px"><p class="caja-tit">Inspector o Claude</p><p class="caja-sub">un modelo</p></div>
+<div class="caja" style="position:absolute; left:560px; top:40px; width:440px; height:140px"><p class="caja-tit">ProductosController</p><p class="caja-sub">REST · GET /productos</p></div>
+<div class="caja" style="position:absolute; left:560px; top:380px; width:440px; height:140px"><p class="caja-tit">ProductosMcp</p><p class="caja-sub">MCP · POST /mcp</p></div>
+<div class="caja marca" style="position:absolute; left:1200px; top:210px; width:464px; height:180px"><p class="caja-tit">ProductosService</p><p class="caja-sub">la lógica, una sola vez</p></div>
+<x-connector x1="360" y1="110" x2="560" y2="110" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="360" y1="450" x2="560" y2="450" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1000" y1="110" x2="1200" y2="260" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1000" y1="450" x2="1200" y2="340" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave" style="margin-top:32px">Cero lógica duplicada: las dos puertas llaman a los mismos métodos del service.</p>
+</div>
+<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<aside>Este es el diagrama del video. Si cambia una regla (por ejemplo el umbral de stock bajo), cambia para las dos puertas a la vez.</aside>
+</section>

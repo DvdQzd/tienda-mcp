@@ -1,0 +1,18 @@
+<section id="l15-schema" class="oscuro" lang="es">
+<p class="antetitulo">SRC/CONFIG/ENV.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El schema de la configuración</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p>PORT: z.coerce.number().int().positive().default(<span class="c-key">3000</span>),<br>AI_PROVIDER: z.enum([<span class="c-str">'mock'</span>, <span class="c-str">'anthropic'</span>, <span class="c-str">'openai'</span>, <span class="c-str">'google'</span>])<br>&#160;&#160;.default(<span class="c-str">'mock'</span>),<br>AI_MODEL: z.string().optional(),<br><span class="c-com">// + las tres API keys, también opcionales</span><br><br>.<span class="c-fn">superRefine</span>((env, ctx) =&gt; {<br>&#160;&#160;<span class="c-key">if</span> (env.AI_PROVIDER === <span class="c-str">'mock'</span>) <span class="c-key">return</span>;<br>&#160;&#160;<span class="c-com">// exige AI_MODEL y la key del proveedor</span><br>})</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>coerce:</b> el entorno trae texto, Zod lo convierte a número.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>superRefine:</b> opcionales en el schema, obligatorias si el proveedor no es mock.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>validarEnv:</b> descarta las vacías, valida y lanza «Configuración inválida».</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>La key que se exige sale de API_KEY_POR_PROVEEDOR. Una variable vacía en el .env (AI_PROVIDER=) cuenta como no definida y usa el valor por defecto. En app.module.ts: ConfigModule.forRoot({ isGlobal: true, validate: validarEnv }). En main.ts: ConfigService&lt;Env, true&gt; con infer: true, y TypeScript sabe que PORT es number.</aside>
+</section>

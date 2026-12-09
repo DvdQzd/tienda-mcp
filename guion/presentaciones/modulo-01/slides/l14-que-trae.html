@@ -1,0 +1,14 @@
+<section id="l14-que-trae" lang="es">
+<p class="antetitulo">GIT DIFF INICIO..MODULO-01</p>
+<h2 class="titulo" style="margin-bottom:0">Qué agrega modulo-01</h2>
+<div class="cuerpo">
+<div class="tarjetas" style="grid-template-columns:repeat(4,1fr); gap:32px">
+<div class="tarjeta entra"><p class="tarjeta-arch">PRODUCTOS.MODULE.TS</p><h3>Un módulo por dominio</h3><p class="tarjeta-texto">Registra el controlador y las tools MCP, y exporta ProductosService.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">PRODUCTOS.MCP.TS</p><h3>Servidor MCP con 3 tools</h3><p class="tarjeta-texto">buscar_productos, consultar_stock y productos_stock_bajo, sobre los mismos métodos del service.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">CONFIG/ENV.TS</p><h3>Configuración validada</h3><p class="tarjeta-texto">Las variables de entorno se revisan con Zod al arrancar. Es la lección 1.5.</p></div>
+<div class="tarjeta entra" style="--i:3"><p class="tarjeta-arch">PRODUCTOS.SERVICE.TS</p><h3>Una sola línea cambia</h3><p class="tarjeta-texto">normalizar quita las tildes con <span class="mono">/\p{M}/gu</span>, que se puede leer.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>Mostrar en el editor la rama inicio primero (7 productos en memoria; buscar, porSku y stockBajo). Después git checkout modulo-01, npm install y git diff --stat. Mostrar que consultar_stock devuelve isError: true cuando el SKU no existe, y que startAllMicroservices va antes de listen: REST y MCP en el mismo puerto.</aside>
+</section>

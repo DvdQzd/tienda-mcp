@@ -1,0 +1,18 @@
+<section id="anatomia-tool" class="oscuro" lang="es">
+<p class="antetitulo">PRODUCTOS.MCP.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Anatomía de una tool</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:960px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-fn">@Tool</span>({<br>&#160;&#160;name: <span class="c-str">'productos_stock_bajo'</span>,<br>&#160;&#160;description: <span class="c-str">'Lista los productos con stock…'</span>,<br>&#160;&#160;parameters: z.object({<br>&#160;&#160;&#160;&#160;umbral: z.number().int().min(0).default(5),<br>&#160;&#160;}),<br>&#160;&#160;annotations: { readOnlyHint: <span class="c-key">true</span> },<br>})<br>stockBajo(<span class="c-fn">@Payload</span>() { umbral }: { umbral: number }) {<br>&#160;&#160;<span class="c-key">return</span> json(this.productos.stockBajo(umbral));<br>}</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>name y description:</b> el modelo los lee para decidir qué llamar.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>parameters:</b> Zod valida y se publica como JSON Schema.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>readOnlyHint:</b> una pista para el cliente, no un permiso.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<aside>La description completa es: Lista los productos con stock igual o menor al umbral, del más escaso al menos escaso. El tipo de @Payload se escribe a mano: TypeScript no lo deduce del schema de Zod. La librería valida los argumentos antes de llamar al método, así que stockBajo recibe umbral 5 si el cliente no lo manda.</aside>
+</section>

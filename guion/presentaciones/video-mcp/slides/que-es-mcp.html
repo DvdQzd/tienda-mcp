@@ -1,0 +1,17 @@
+<section id="que-es-mcp" class="oscuro" lang="es">
+<p class="antetitulo">MODEL CONTEXT PROTOCOL</p>
+<h2 class="titulo" style="margin-bottom:0">MCP en una frase</h2>
+<div class="cuerpo">
+<p class="bajada" style="margin-bottom:72px">Un protocolo estándar para que un modelo descubra y llame las herramientas de tu servidor.</p>
+<div style="display:flex; align-items:center; gap:24px">
+<div class="caja entra" style="width:440px"><p class="caja-tit">Cliente MCP</p><p class="caja-sub">Claude, Claude Code</p><p class="caja-sub">aquí vive el modelo</p></div>
+<x-connector style="width:120px; color:#B5BDC8; border-width:4px"></x-connector>
+<div class="caja entra" style="width:440px; --i:1"><p class="caja-tit">Tu servidor NestJS</p><p class="caja-sub">POST /mcp</p><p class="caja-sub">expone tools</p></div>
+<x-connector style="width:120px; color:#B5BDC8; border-width:4px"></x-connector>
+<div class="caja marca entra" style="width:440px; --i:2"><p class="caja-tit">ProductosService</p><p class="caja-sub">tu lógica de siempre</p><p class="caja-sub">sin cambios</p></div>
+</div>
+<p class="etiqueta" style="margin-top:56px">Por el cable viaja JSON-RPC: tools/list para descubrir, tools/call para ejecutar.</p>
+</div>
+<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<aside>Recalcar que en MCP el modelo vive en el cliente. Nuestro servidor no llama a ningún modelo: solo describe sus herramientas y las ejecuta cuando el cliente se lo pide.</aside>
+</section>

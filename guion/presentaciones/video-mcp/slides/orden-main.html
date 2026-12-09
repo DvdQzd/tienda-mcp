@@ -1,0 +1,15 @@
+<section id="orden-main" lang="es">
+<p class="antetitulo">MAIN.TS</p>
+<h2 class="titulo" style="margin-bottom:0">REST y MCP en el mismo puerto: el orden importa</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><div><p class="mono" style="font-size:26px">mcp.setHttpAdapter(app.getHttpAdapter())</p><p class="suave chico">Le pasa a la estrategia el Express que creó Nest.</p></div></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><div><p class="mono" style="font-size:26px">app.connectMicroservice({ strategy: mcp })</p><p class="suave chico">Conecta las tools al mismo contenedor de dependencias.</p></div></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><div><p class="mono" style="font-size:26px">await app.startAllMicroservices()</p><p class="suave chico">Monta POST /mcp directo en Express.</p></div></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><div><p class="mono" style="font-size:26px">await app.listen(port)</p><p class="suave chico">Escucha y registra el manejador de 404 de Nest.</p></div></div>
+</div>
+<p class="entra" style="--i:4; margin-top:48px; font-weight:600; color:var(--coral-osc)">Si /mcp se monta después de listen, queda detrás del 404: Cannot POST /mcp.</p>
+</div>
+<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<aside>Nest llama a esto una aplicación híbrida: una app HTTP con un microservicio conectado. Para Nest, cada tool es un handler de mensajes; por eso los parámetros llegan con @Payload(). Estas rutas se montan fuera del pipeline de Nest y no pasan por guards: por eso el curso las mueve a un controlador normal cuando agrega login (módulo 7).</aside>
+</section>

@@ -1,0 +1,13 @@
+<section id="l13-ideas" lang="es">
+<p class="antetitulo">LO QUE HAY QUE LLEVARSE</p>
+<h2 class="titulo" style="margin-bottom:0">Tres ideas del diagrama</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto"><b>Tres puertas a los mismos services.</b> REST, el asistente y MCP llaman a los mismos métodos, y nadie duplica la lógica.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto"><b>Solo src/llm conoce al proveedor.</b> El resto de la app no sabe si atrás hay Claude, OpenAI, Gemini o el mock.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><b>En MCP el modelo está en el cliente.</b> Nuestro servidor solo expone herramientas y no llama a ningún modelo.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 1 · Cuándo usar IA</p><p class="num"></p></div>
+<aside>Este diagrama es el mapa del curso: cada módulo agrega una pieza y volvemos a él al empezar. Puente: «Ahora abramos el proyecto y veamos qué piezas de este diagrama ya existen».</aside>
+</section>
