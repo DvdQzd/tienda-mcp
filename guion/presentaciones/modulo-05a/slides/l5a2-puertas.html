@@ -1,0 +1,20 @@
+<section id="l5a2-puertas" lang="es">
+<p class="antetitulo">LO QUE CAMBIA</p>
+<h2 class="titulo" style="margin-bottom:0">Cambia el service, no las puertas</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:500px">
+<div class="caja" style="position:absolute; left:0px; top:0px; width:440px; height:130px"><p class="caja-tit">ProductosController</p><p class="caja-sub">REST · sin cambios</p></div>
+<div class="caja" style="position:absolute; left:0px; top:185px; width:440px; height:130px"><p class="caja-tit">ProductosHerramientas</p><p class="caja-sub">AI SDK · sin cambios</p></div>
+<div class="caja" style="position:absolute; left:0px; top:370px; width:440px; height:130px"><p class="caja-tit">ProductosMcp</p><p class="caja-sub">MCP · async y await</p></div>
+<div class="caja marca entra" style="position:absolute; left:600px; top:160px; width:520px; height:180px"><p class="caja-tit">ProductosService</p><p class="caja-sub">@InjectRepository(Producto)</p></div>
+<div class="caja" style="position:absolute; left:1280px; top:160px; width:384px; height:180px"><p class="caja-tit">Postgres</p><p class="caja-sub">tabla productos</p></div>
+<x-connector x1="440" y1="65" x2="600" y2="200" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="440" y1="250" x2="600" y2="250" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="440" y1="435" x2="600" y2="300" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1120" y1="250" x2="1280" y2="250" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave" style="margin-top:32px">Nest y el AI SDK esperan las promesas solos. MCP y /asistente/buscar suman un await.</p>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Mostrar producto.entity.ts (precioClp con name precio_clp y la columna nueva descripcion), el seed que carga el catálogo solo si count() da 0, y el service con @InjectRepository. Al final, git diff --stat: productos.controller.ts y productos.herramientas.ts no aparecen. Es el beneficio de la arquitectura del módulo 1: la lógica vive en un solo lugar. Probar con curl 'localhost:3000/productos?q=basica%20blanco' (POL-BLA-M y POL-BLA-S): unaccent quita las tildes en la base y el texto del usuario va siempre como parámetro.</aside>
+</section>

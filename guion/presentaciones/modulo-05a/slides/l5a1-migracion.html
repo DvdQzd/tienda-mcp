@@ -1,0 +1,18 @@
+<section id="l5a1-migracion" class="oscuro" lang="es">
+<p class="antetitulo">1764540000000-PRODUCTOS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">El esquema es SQL que puedes leer</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:920px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">CREATE EXTENSION IF NOT EXISTS</span> unaccent;<br><span class="c-key">CREATE TABLE</span> productos (<br>&#160;&#160;sku&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;varchar(32) <span class="c-key">PRIMARY KEY</span>,<br>&#160;&#160;nombre&#160;&#160;&#160;&#160;&#160;varchar(120) <span class="c-key">NOT NULL</span>,<br>&#160;&#160;<span class="c-com">-- descripcion, categoria, talla, color</span><br>&#160;&#160;precio_clp integer <span class="c-key">NOT NULL</span><br>&#160;&#160;&#160;&#160;<span class="c-fn">CHECK</span> (precio_clp &gt; 0),<br>&#160;&#160;stock&#160;&#160;&#160;&#160;&#160;&#160;integer <span class="c-key">NOT NULL</span><br>&#160;&#160;&#160;&#160;<span class="c-fn">CHECK</span> (stock &gt;= 0)<br>);</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>Nunca synchronize:</b> puede borrar una columna en producción sin preguntar.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>migrationsRun:</b> la app aplica las pendientes al arrancar.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>La CLI revierte</b> desde dist/: npm run build antes.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Mostrar el SQL completo de la migración en el editor, con su down (DROP TABLE productos). Luego npm run start:dev (en el log, TypeOrmCoreModule dependencies initialized), \d productos en psql con sus dos CHECK y SELECT name FROM migrations con la fila Productos1764540000000. Ida y vuelta: npm run build && npm run migration:revert, y npm run migration:run. Puente: «Ya tenemos la tabla, pero nadie la usa. En la próxima lección el ProductosService deja la memoria y pasa a Postgres».</aside>
+</section>

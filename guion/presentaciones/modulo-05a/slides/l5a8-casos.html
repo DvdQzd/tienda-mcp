@@ -1,0 +1,14 @@
+<section id="l5a8-casos" lang="es">
+<p class="antetitulo">TRES PREGUNTAS AL ASISTENTE</p>
+<h2 class="titulo" style="margin-bottom:0">Qué mirar en la respuesta</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">ESTÁ EN LAS POLÍTICAS</p><h3>Cita la fuente</h3><p class="tarjeta-texto">En pasos aparece buscar_politicas con ok: true.</p><p class="mono chico">¿Puedo cambiar la talla si lo compré en oferta?</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">NO ESTÁ</p><h3>Dice que no sabe</h3><p class="tarjeta-texto">Con encontrado: false o con fragmentos que no responden, no inventa.</p><p class="mono chico">¿Hacen envíos a Argentina?</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">REFORMULA</p><h3>Zonas extremas</h3><p class="tarjeta-texto">Mira en pasos[0].entrada.pregunta lo que el modelo le mandó a la herramienta.</p><p class="mono chico">¿Cuánto demora un pedido a Punta Arenas?</p></div>
+</div>
+<p class="suave" style="margin-top:40px">En el MCP Inspector, buscar_politicas aparece junto a las tres tools de productos.</p>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Caso Argentina: con el mock de embeddings la herramienta devuelve encontrado: false si la pregunta no trae «despacho», o fragmentos como «Costo del despacho». En los dos casos el asistente debe decir que no tiene la información y sugerir escribir a la tienda; si inventa, hay que ajustar la instrucción. Caso Punta Arenas: si el modelo reformula como «plazo de despacho a zonas extremas», hasta el mock encuentra «Plazos de entrega»; el modelo no siempre reformula igual, repite si no sale. En el Inspector (Streamable HTTP, http://localhost:3000/mcp), llamar buscar_politicas con «plazo de despacho a zonas extremas»: el primer bloque empieza con ## Despacho. Puente: «Falta que los tests lo comprueben contra una base real, sin gastar tokens».</aside>
+</section>

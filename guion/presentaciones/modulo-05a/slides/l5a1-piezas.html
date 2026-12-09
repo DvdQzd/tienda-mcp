@@ -1,0 +1,22 @@
+<section id="l5a1-piezas" lang="es">
+<p class="antetitulo">LAS PIEZAS</p>
+<h2 class="titulo" style="margin-bottom:0">Una base y un esquema versionado</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:500px">
+<div class="caja" style="position:absolute; left:0px; top:120px; width:480px; height:260px"><p class="caja-tit">Docker Compose</p><p class="caja-sub">pgvector/pgvector:pg16<br>volumen datos<br>init-db.sql: tienda_test</p></div>
+<div class="caja" style="position:absolute; left:620px; top:0px; width:440px; height:130px"><p class="caja-tit">Migraciones</p><p class="caja-sub">SQL explícito</p></div>
+<div class="caja marca entra" style="position:absolute; left:620px; top:185px; width:440px; height:130px"><p class="caja-tit">opcionesBaseDeDatos</p><p class="caja-sub">src/database/opciones.ts</p></div>
+<div class="caja" style="position:absolute; left:620px; top:370px; width:440px; height:130px"><p class="caja-tit">Entidades</p><p class="caja-sub">Producto, en la 5a.2</p></div>
+<div class="caja" style="position:absolute; left:1220px; top:50px; width:444px; height:130px"><p class="caja-tit">La app</p><p class="caja-sub">migrationsRun al arrancar</p></div>
+<div class="caja" style="position:absolute; left:1220px; top:320px; width:444px; height:130px"><p class="caja-tit">La CLI</p><p class="caja-sub">revierte desde dist/</p></div>
+<x-connector x1="620" y1="250" x2="480" y2="250" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="840" y1="130" x2="840" y2="185" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="840" y1="370" x2="840" y2="315" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1060" y1="220" x2="1220" y2="115" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1060" y1="280" x2="1220" y2="385" route="elbow" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave" style="margin-top:32px">Las mismas opciones para la app y para la CLI: un solo lugar que mantener.</p>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Mostrar docker-compose.yml y init-db.sql, luego docker compose up -d y docker compose ps: el servicio db aparece healthy. Usamos la imagen de pgvector desde ya, aunque productos todavía no tenga vectores: así 5a y 5b trabajan sobre la misma base. Las clases de migración (y luego las entidades) se listan a mano, sin patrones de archivos: así funciona igual compilado en dist/ y en los tests, que corren desde src/.</aside>
+</section>

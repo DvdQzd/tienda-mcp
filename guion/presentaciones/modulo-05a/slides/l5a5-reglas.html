@@ -1,0 +1,15 @@
+<section id="l5a5-reglas" lang="es">
+<p class="antetitulo">FRAGMENTAR.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Cortar por la estructura del documento</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto">El título sale de la línea <b>#</b>.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto">Las líneas <b>#</b> y <b>&gt;</b> (título y notas) no se indexan.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto">Cada <b>##</b> abre una sección: una sección, un fragmento.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><p class="paso-texto">Cada fragmento parte con <b>«Título — Sección»</b> y una línea en blanco.</p></div>
+<div class="paso entra" style="--i:4"><p class="paso-num">5</p><p class="paso-texto">Sobre 1200 caracteres, se corta por párrafos y se repite el encabezado.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Mostrar la forma de cambios-y-devoluciones.md: # título, una nota > y secciones ##. Cortamos por las secciones que ya tiene el documento, no cada N caracteres a ciegas. El texto antes del primer ## no se indexa: las políticas se escriben con secciones. Después, el describe('fragmentar') de test/documentos.spec.ts: npx vitest run test/documentos.spec.ts da 2 tests en verde.</aside>
+</section>

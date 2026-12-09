@@ -1,0 +1,14 @@
+<section id="l5a4-proveedor" lang="es">
+<p class="antetitulo">EMBEDDINGSSERVICE</p>
+<h2 class="titulo" style="margin-bottom:0">Otro modelo, con su propio proveedor</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">EMBEDDINGS_PROVIDER</p><h3>Independiente</h3><p class="tarjeta-texto">Anthropic no ofrece embeddings. El chat puede ser Claude y los embeddings, OpenAI o Gemini.</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">768 DIMENSIONES</p><h3>Fija en la base</h3><p class="tarjeta-texto">Se le pide al proveedor con dimensions. Si devuelve otro tamaño, el INSERT falla.</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">UN SOLO MODELO</p><h3>Indexar y buscar</h3><p class="tarjeta-texto">Vectores de modelos distintos no se comparan. Cambiar de modelo obliga a re-vectorizar todo.</p></div>
+</div>
+<p class="suave" style="margin-top:40px">El mock solo ve palabras en común: para él, «plazo» y «demora» no se parecen.</p>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>EmbeddingsService es, como LlmService, la única puerta al proveedor. Probar la validación: EMBEDDINGS_PROVIDER=openai sin nada más y la app no levanta; el error pide EMBEDDINGS_MODEL y OPENAI_API_KEY. Volver a mock. El cambio de modelo lo resolvemos en la 5b.6. Puente: «Ya podemos convertir texto en vectores. Pero, ¿qué texto? Un documento completo es demasiado».</aside>
+</section>

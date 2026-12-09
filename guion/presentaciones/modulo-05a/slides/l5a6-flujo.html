@@ -1,0 +1,18 @@
+<section id="l5a6-flujo" lang="es">
+<p class="antetitulo">DOCUMENTOSSERVICE.INDEXAR</p>
+<h2 class="titulo" style="margin-bottom:0">El proveedor afuera, la base adentro</h2>
+<div class="cuerpo">
+<div style="position:relative; width:1664px; height:440px">
+<div class="caja" style="position:absolute; left:0px; top:155px; width:320px; height:130px"><p class="caja-tit">docs/politicas</p><p class="caja-sub">5 archivos .md</p></div>
+<div class="caja" style="position:absolute; left:400px; top:155px; width:320px; height:130px"><p class="caja-tit">fragmentar()</p><p class="caja-sub">por sección</p></div>
+<div class="caja" style="position:absolute; left:800px; top:155px; width:400px; height:130px"><p class="caja-tit">vectorizar()</p><p class="caja-sub">fuera de la transacción</p></div>
+<div class="caja marca entra" style="position:absolute; left:1280px; top:60px; width:384px; height:320px"><p class="caja-tit">Transacción</p><p class="caja-sub">upsert documento<br>delete fragmentos<br>insert fragmentos<br><br>todo o nada</p></div>
+<x-connector x1="320" y1="220" x2="400" y2="220" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="720" y1="220" x2="800" y2="220" style="color:#161B23; border-width:4px"></x-connector>
+<x-connector x1="1200" y1="220" x2="1280" y2="220" style="color:#161B23; border-width:4px"></x-connector>
+</div>
+<p class="suave" style="margin-top:32px">La base no queda bloqueada mientras se espera a una API. Si algo falla, quedan los fragmentos anteriores.</p>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Recorrer indexar(slug, markdown): fragmentar, embeddings.vectorizar fuera de la transacción, y dentro de this.db.transaction el upsert por slug, findOneByOrFail, delete de sus fragmentos e insert de los nuevos. indexarCarpeta() lee docs/politicas/*.md en orden alfabético y al final borra los documentos cuyo slug ya no está en la carpeta (los fragmentos se van en cascada): si no, el asistente seguiría citando una política que ya no existe. AccesoService pasa a CommonModule, global.</aside>
+</section>

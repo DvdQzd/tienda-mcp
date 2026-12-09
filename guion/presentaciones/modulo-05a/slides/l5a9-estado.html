@@ -1,0 +1,14 @@
+<section id="l5a9-estado" lang="es">
+<p class="antetitulo">TEST/SETUP.TS Y TEST/HELPERS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Cada test parte del mismo estado</h2>
+<div class="cuerpo">
+<div class="pasos">
+<div class="paso entra"><p class="paso-num">1</p><p class="paso-texto"><b>setup.ts</b> corre antes de importar la app: tienda_test, mocks y la clave del equipo.</p></div>
+<div class="paso entra" style="--i:1"><p class="paso-num">2</p><p class="paso-texto"><b>crearApp()</b> reemplaza los dos modelos, hace TRUNCATE y vuelve a cargar catálogo y políticas.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num">3</p><p class="paso-texto"><b>fileParallelism: false:</b> todos los archivos comparten tienda_test, así que corren de a uno.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num">4</p><p class="paso-texto"><b>Embeddings deterministas:</b> el mismo texto da siempre el mismo vector.</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>setup.ts va primero porque ConfigModule lee el entorno al importarse. crearApp reemplaza LLM_MODEL y EMBEDDING_MODEL, hace TRUNCATE productos, documentos, fragmentos RESTART IDENTITY CASCADE, llama a ProductosSeed.sembrar() y a DocumentosService.indexarCarpeta(). Nunca apuntes los tests a la base de desarrollo: el TRUNCATE la deja vacía; para otra base, define DATABASE_URL_TEST. En el diff: el enum de colores sale en orden alfabético y filtrar espera PLN-AZU-M, PLN-GRI-L, PLN-GRI-XL por el desempate por sku.</aside>
+</section>

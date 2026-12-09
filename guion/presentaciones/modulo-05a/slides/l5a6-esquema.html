@@ -1,0 +1,18 @@
+<section id="l5a6-esquema" class="oscuro" lang="es">
+<p class="antetitulo">1764540000001-DOCUMENTOS.TS</p>
+<h2 class="titulo" style="margin-bottom:0">Una columna vector y su índice</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:1000px 1fr; gap:56px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">CREATE EXTENSION IF NOT EXISTS</span> vector;<br><span class="c-key">CREATE TABLE</span> fragmentos (<br>&#160;&#160;id&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;serial <span class="c-key">PRIMARY KEY</span>,<br>&#160;&#160;documento_id&#160;&#160;integer <span class="c-key">NOT NULL REFERENCES</span><br>&#160;&#160;&#160;&#160;documentos(id) <span class="c-key">ON DELETE CASCADE</span>,<br>&#160;&#160;orden&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;integer <span class="c-key">NOT NULL</span>,<br>&#160;&#160;texto&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;text <span class="c-key">NOT NULL</span>,<br>&#160;&#160;embedding&#160;&#160;&#160;&#160;&#160;<span class="c-fn">vector(768)</span> <span class="c-key">NOT NULL</span><br>);<br><span class="c-key">CREATE INDEX</span> fragmentos_embedding_idx<br>&#160;&#160;<span class="c-key">ON</span> fragmentos <span class="c-key">USING</span> <span class="c-fn">hnsw</span> (embedding vector_cosine_ops);</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>hnsw:</b> índice aproximado. Muy rápido; puede saltarse algún vecino.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>vector_cosine_ops</b> va con <b><span class="mono" style="font-variant-ligatures:none">&lt;=&gt;</span></b>. Otro operador no usa el índice.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>En la migración:</b> TypeORM no lo declara con decoradores.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>La migración también crea documentos (id, slug único, titulo, actualizado_en). En fragmento.entity.ts, la columna embedding lleva select: false: los 768 números no viajan en cada consulta de TypeORM. Luego agregar Documento, Fragmento y Documentos1764540000001 a opciones.ts.</aside>
+</section>

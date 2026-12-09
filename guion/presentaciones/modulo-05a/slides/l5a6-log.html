@@ -1,0 +1,14 @@
+<section id="l5a6-log" class="oscuro" lang="es">
+<p class="antetitulo">NPM RUN START:DEV</p>
+<h2 class="titulo" style="margin-bottom:0">Cinco documentos, 20 fragmentos</h2>
+<div class="cuerpo">
+<div class="codigo entra">
+<p>Indexado <span class="c-str">"Cambios y devoluciones"</span> (5 fragmentos)<br>Indexado <span class="c-str">"Cuidado de las prendas"</span> (4 fragmentos)<br>Indexado <span class="c-str">"Despacho"</span> (4 fragmentos)<br>Indexado <span class="c-str">"Guía de tallas"</span> (3 fragmentos)<br>Indexado <span class="c-str">"Medios de pago"</span> (4 fragmentos)</p>
+</div>
+<div class="codigo entra" style="--i:1; margin-top:40px">
+<p><span class="c-com"># sin x-staff-key: 403 · con la clave del equipo: 201</span><br>curl -X POST localhost:3000/documentos/indexar \<br>&#160;&#160;-H <span class="c-str">'x-staff-key: clave-del-equipo-local'</span><br><span class="c-com"># re-indexar reemplaza: siguen siendo 20 fragmentos, no 40</span></p>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Lámina de respaldo: la salida real se muestra en la terminal y en psql (el SELECT con GROUP BY d.slug da cinco filas que suman 20, y \d fragmentos muestra el índice hnsw). La respuesta del POST es un arreglo de 5 { slug, titulo, fragmentos }. Re-indexar cuesta tokens: por eso es solo para el equipo. El seed indexa solo si no hay documentos; si cambias el texto de una política o EMBEDDINGS_PROVIDER, llama a POST /documentos/indexar. Puente: «Los vectores ya están en la base. Ahora les hacemos preguntas».</aside>
+</section>

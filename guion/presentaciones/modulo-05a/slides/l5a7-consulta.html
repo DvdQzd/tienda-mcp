@@ -1,0 +1,18 @@
+<section id="l5a7-consulta" class="oscuro" lang="es">
+<p class="antetitulo">DOCUMENTOSSERVICE.BUSCAR</p>
+<h2 class="titulo" style="margin-bottom:0">Los k fragmentos más cercanos</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:920px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">SELECT</span> d.titulo, d.slug, f.texto,<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;f.embedding <span class="c-fn" style="font-variant-ligatures:none">&lt;=&gt;</span> $1 <span class="c-key">AS</span> distancia<br>&#160;&#160;<span class="c-key">FROM</span> fragmentos f<br>&#160;&#160;<span class="c-key">JOIN</span> documentos d <span class="c-key">ON</span> d.id = f.documento_id<br>&#160;<span class="c-key">ORDER BY</span> f.embedding <span class="c-fn" style="font-variant-ligatures:none">&lt;=&gt;</span> $1<br>&#160;<span class="c-key">LIMIT</span> $2<br><br><span class="c-com">// y después, en TypeScript</span><br>.filter((f) =&gt; f.distancia &lt;= <span class="c-key">DISTANCIA_MAXIMA</span>)</p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b><span class="mono" style="font-variant-ligatures:none">&lt;=&gt;</span></b> es la distancia coseno: 0 idéntico, 1 sin relación, 2 opuesto.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>ORDER BY … LIMIT k</b> es la forma que aprovecha el índice HNSW.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>El vector viaja como $1</b>, nunca pegado en el SQL.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>DISTANCIA_MAXIMA = 0.8 y k = 4 por defecto. Después, GET /documentos/buscar?q=...: q se valida con Zod (entre 3 y 500 caracteres, porque cada búsqueda paga un embedding) y @UseFilters(LlmErrorFilter) responde 502 o 429 claros si el proveedor de embeddings falla.</aside>
+</section>

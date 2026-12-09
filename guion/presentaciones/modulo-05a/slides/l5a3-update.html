@@ -1,0 +1,19 @@
+<section id="l5a3-update" class="oscuro" lang="es">
+<p class="antetitulo">LO QUE HACE AJUSTARSTOCK, EN PSQL</p>
+<h2 class="titulo" style="margin-bottom:0">Sumar y validar en la misma sentencia</h2>
+<div class="cuerpo">
+<div style="display:grid; grid-template-columns:760px 1fr; gap:64px; align-items:center">
+<div class="codigo entra">
+<p><span class="c-key">UPDATE</span> productos<br>&#160;&#160;&#160;<span class="c-key">SET</span> stock = stock - 2<br>&#160;<span class="c-key">WHERE</span> sku = <span class="c-str">'POL-NEG-M'</span><br>&#160;&#160;&#160;<span class="c-key">AND</span> stock - 2 &gt;= 0<br><span class="c-key">RETURNING</span> stock;<br><br><span class="c-com">-- 1.ª vez: 1</span><br><span class="c-com">-- 2.ª vez: UPDATE 0</span></p>
+</div>
+<div class="pasos">
+<div class="paso entra" style="--i:1"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">1</p><p class="paso-texto"><b>La base suma</b> con el valor que tiene en ese instante.</p></div>
+<div class="paso entra" style="--i:2"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">2</p><p class="paso-texto"><b>El WHERE</b> impide quedar bajo cero.</p></div>
+<div class="paso entra" style="--i:3"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">3</p><p class="paso-texto"><b>RETURNING</b> trae la fila sin otra consulta.</p></div>
+<div class="paso entra" style="--i:4"><p class="paso-num" style="background:var(--coral); color:var(--oscuro)">4</p><p class="paso-texto"><b>affected = 0:</b> 404 si no existe, 400 si no alcanza.</p></div>
+</div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Reemplazar ajustarStock por la versión de la rama (query builder con set stock + :cantidad, el where con stock + :cantidad >= 0 y returning('*')), y luego correr este mismo UPDATE en psql dos veces. Un solo UPDATE es atómico: Postgres bloquea la fila, el segundo espera al primero y vuelve a evaluar el WHERE con el stock nuevo. No hace falta una transacción ni un lock a mano. RETURNING entrega nombres de columna (precio_clp), no de propiedad: por eso desdeFila.</aside>
+</section>

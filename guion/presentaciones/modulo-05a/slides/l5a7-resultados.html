@@ -1,0 +1,13 @@
+<section id="l5a7-resultados" lang="es">
+<p class="antetitulo">GET /DOCUMENTOS/BUSCAR · CON EL MOCK</p>
+<h2 class="titulo" style="margin-bottom:0">Tres preguntas, tres resultados</h2>
+<div class="cuerpo">
+<div class="tarjetas">
+<div class="tarjeta entra"><p class="tarjeta-arch">EN LAS POLÍTICAS</p><h3>Oferta</h3><p class="tarjeta-texto">Primero «Productos en oferta» (0,40). Después «Cambio de talla o color» (0,65).</p><p class="mono chico">q=¿puedo cambiar la talla de un producto en oferta?</p></div>
+<div class="tarjeta entra" style="--i:1"><p class="tarjeta-arch">SIN RELACIÓN</p><h3>Zapatillas</h3><p class="tarjeta-texto">Devuelve []. Sin palabras en común la distancia es 1, y el umbral la descarta.</p><p class="mono chico">q=zapatillas</p></div>
+<div class="tarjeta entra" style="--i:2"><p class="tarjeta-arch">EL LÍMITE DEL MOCK</p><h3>Punta Arenas</h3><p class="tarjeta-texto">«Plazos de entrega» queda en 0,90, sobre el umbral. El mock no sabe que demora tiene que ver con plazo.</p><p class="mono chico">q=¿cuánto demora el despacho a Punta Arenas?</p></div>
+</div>
+</div>
+<div class="pie"><p>Módulo 5a · Postgres y RAG</p><p class="num"></p></div>
+<aside>Correr los tres curl -sG con --data-urlencode. En la primera, los otros dos resultados son «Cómo pedir un cambio» (0,66) y «Guía de tallas — Medidas de los polerones» (0,72). En Punta Arenas salen «Costo del despacho» (0,74) y «Dirección incorrecta o nadie en casa» (0,80). Opcional, con un modelo real: cambiar EMBEDDINGS_PROVIDER y EMBEDDINGS_MODEL, reiniciar, re-indexar y repetir; ver si 0,8 sigue sirviendo. Al terminar, volver a mock y re-indexar.</aside>
+</section>
