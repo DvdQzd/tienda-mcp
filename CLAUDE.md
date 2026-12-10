@@ -22,7 +22,7 @@ Cada rama es cómo queda el código al terminar ese módulo.
 | `modulo-01` a `modulo-04` | Módulos 1 a 4 |
 | `modulo-05a`, `modulo-05b` | Módulo 5, partido en dos |
 | `modulo-06` a `modulo-09` | Módulos 6 a 9 |
-| `main` | El código de `modulo-09`, más `guion/`, la sección «Guion del curso» del `README.md` y `guion` en `.dockerignore` |
+| `main` | El código de `modulo-09`, más `guion/`, `herramientas/`, la sección «Guion del curso» del `README.md` y `guion` en `.dockerignore` |
 
 Las ramas locales pueden estar atrasadas respecto de `origin`. Antes de empezar, haz `git fetch` y compara cada rama con `origin/<rama>`.
 
@@ -60,6 +60,7 @@ Cada rama tiene que seguir pasando sus tests después de propagar. La cantidad d
 
 - `npm test` (es `vitest run`) en verde en cada rama tocada. Desde `modulo-05a` los tests necesitan Postgres, y desde `modulo-06` también Redis: levántalos con `docker compose up -d` (o `npm run db:up`). Usan la base `tienda_test` y la db 1 de Redis.
 - `npx tsc --noEmit` sin errores en cada rama tocada.
+- En `main`, `herramientas/e2e.mjs` recorre la app final de punta a punta (57 comprobaciones con el mock): REST, asistente, colas, RAG, postventa, MCP, observabilidad y límite por IP. Corre contra un servidor levantado; las instrucciones están al inicio del archivo. Úsalo después de un cambio que toque varias puertas.
 - Si el cambio toca lo que ve el alumno, recorre la lección como alumno: checkout de la rama, `cp .env.example .env` (mock), `npm run start:dev` y los `curl` de la lección, comparando con las salidas esperadas.
 - Di explícitamente qué no pudiste probar, en vez de suponer que funciona. Lo típico: un modelo real (no hay key de David), la imagen Docker de la app, el login real con GitHub, el conector de Claude y Windows.
 
