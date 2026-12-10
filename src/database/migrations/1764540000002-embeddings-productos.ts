@@ -9,7 +9,8 @@ export class EmbeddingsProductos1764540000002 implements MigrationInterface {
     await q.query(`
       ALTER TABLE productos
         ADD COLUMN embedding         vector(768),
-        -- Hash del texto que se vectorizó: si el texto no cambia, no se vuelve a pagar.
+        -- Hash del texto y del modelo con que se generó el vector: permite comprobar
+        -- que el vector corresponde al texto actual. Ninguna decisión lo lee (ver 5b.2).
         ADD COLUMN embedding_hash    varchar(64),
         -- Con qué modelo se vectorizó: si cambias de modelo, todo queda pendiente.
         ADD COLUMN embedding_modelo  varchar(120)
