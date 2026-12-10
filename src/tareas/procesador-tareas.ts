@@ -9,8 +9,9 @@ import type { DatosTarea, ResultadoTarea } from './tareas.service';
 
 // Worker de tareas largas del asistente. concurrency: cuántas a la vez en este proceso;
 // es la perilla para no pasarse de los límites de tu proveedor ni de tu presupuesto.
-// maxStalledCount 0: si el proceso muere con una tarea a medias (un deploy, un Ctrl+C), BullMQ
+// maxStalledCount 0: si el proceso muere con una tarea a medias (un kill -9, una caída), BullMQ
 // la marcaría "stalled" y la volvería a correr. Un agente no se repite: queda fallida.
+// Un Ctrl+C o un deploy no la cortan: enableShutdownHooks() espera la tarea en curso (6.5).
 @Processor(COLA_TAREAS, { concurrency: 2, maxStalledCount: 0 })
 export class ProcesadorTareas extends WorkerHost {
   constructor(
