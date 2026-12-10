@@ -10,6 +10,6 @@
 <p>consultar_stock({ sku: <span class="c-str">"NO-EXISTE"</span> }) → isError: <span class="c-key">true</span> · <span class="c-str">"No existe el SKU NO-EXISTE"</span></p>
 </div>
 </div>
-<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<div class="pie"><p>tienda-mcp</p><p class="num"></p></div>
 <aside>Por qué consultarStock atrapa el NotFoundException: las tools corren en el pipeline de microservicios, que reemplaza cualquier excepción que no sea RpcException por Internal server error. Sin el try/catch, el modelo no sabría que el problema es el SKU. Argumentos inválidos también caen en isError: true, con el mensaje de Zod en inglés (por ejemplo, Invalid input: expected number, received string).</aside>
 </section>

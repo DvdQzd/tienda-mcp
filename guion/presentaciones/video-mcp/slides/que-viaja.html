@@ -8,6 +8,6 @@
 </div>
 <p class="suave entra" style="--i:2; margin-top:48px">Modo stateless: cada POST es independiente y no hay sesión. Por eso un GET /mcp responde 405.</p>
 </div>
-<div class="pie"><p>tienda-mcp · video gratis</p><p class="num"></p></div>
+<div class="pie"><p>tienda-mcp</p><p class="num"></p></div>
 <aside>Los mensajes son JSON-RPC 2.0. En el inputSchema de productos_stock_bajo, umbral no aparece en required porque tiene valor por defecto; en consultar_stock, sku sí es requerido. El modelo del cliente lee estos schemas y las descriptions para decidir qué llamar y con qué. Si el navegador muestra 405 al abrir /mcp, el servidor está bien: el navegador hace GET.</aside>
 </section>
