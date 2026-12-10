@@ -21,4 +21,4 @@ Son los archivos fuente de artefactos de Claude Slides (privados, solo los ve Da
 - `deck.css`: el estilo compartido. `modulo-01` es una copia del de `video-mcp` con algunas clases extra (`.leccion-num`, `.columna`, `.fragment`); los módulos siguientes copian el de `modulo-01` sin cambios.
 - `slides/<id>.html`: una lámina por archivo, con un solo `<section>`.
 
-La copia que se edita es el artefacto. Si cambias una lámina allá, vuelve a copiar sus archivos aquí; si la cambias aquí, publícala en el artefacto. Pendiente en `video-mcp/slides/cierre.html`: el link real en lugar de «[link al curso o a la lista de espera]».
+La copia que se edita es el artefacto. Si cambias una lámina allá, vuelve a copiar sus archivos aquí; si la cambias aquí, publícala en el artefacto.

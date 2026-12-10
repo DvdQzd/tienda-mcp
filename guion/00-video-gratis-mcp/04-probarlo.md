@@ -9,7 +9,6 @@
 - Para el Inspector: internet (se baja con `npx`) y un navegador. La versión probada es la 2.18.0; para grabar con esa misma, usa `npx @modelcontextprotocol/inspector@2.18.0` en vez de `npm run inspector`.
 - Para Claude Code: instalado y con sesión iniciada. Antes de grabar, revisa con `claude mcp list` que no exista ya un servidor llamado `tienda`.
 - Para Claude web (opcional): plan pago y `cloudflared` instalado.
-- El link real del curso o de la lista de espera para la lámina `cierre`.
 - Láminas listas: `probarlo`, `sin-login` y `cierre`.
 - Ensaya los pasos 6 y 7 antes de grabar: Claude Code y Claude web no se probaron al escribir este guion. Lo probado es el servidor con `curl` y con el Inspector en modo línea de comandos.
 
@@ -34,7 +33,7 @@
    ```
    Agregar `https://<subdominio>.trycloudflare.com/mcp` como conector personalizado en la configuración de conectores de Claude. Al terminar, cerrar el túnel con Ctrl+C.
 8. Lámina `sin-login`.
-9. Lámina `cierre`: lo que viene en el curso y el link.
+9. Lámina `cierre`: lo que viene en el curso. La lámina no lleva link.
 
 ## Decir sí o sí
 - El Inspector muestra el protocolo sin un modelo de por medio: es lo primero que se prueba cuando una tool no se comporta como esperas.
@@ -45,7 +44,7 @@
 ## Cierre
 - Las tres tools responden en el Inspector y Claude Code usa `productos_stock_bajo` para contestar.
 - Al terminar de grabar: `claude mcp remove tienda`, para no dejar el servidor registrado.
-- Cerrar con el llamado a la acción de la lámina `cierre`.
+- Cerrar invitando al curso con la lámina `cierre`.
 
 ## A fondo
 
