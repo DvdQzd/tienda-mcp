@@ -1,6 +1,6 @@
 # Módulo 8 · Observabilidad, evals y seguridad
 
-Al terminar, cada llamada al modelo deja una traza con su request id, costo y duración (sin datos personales), el equipo tiene un resumen en `/observabilidad`, hay un set de evals con casos de red team que se corre con `npm run evals`, los ajustes de stock esperan la aprobación de una persona y el asistente tiene un límite de preguntas por minuto y por IP. Punto de partida: rama `modulo-07`. Código final: rama `modulo-08`, con 121 tests pasando (36 nuevos). Duración total: unos 91 minutos.
+Al terminar, cada llamada al modelo deja una traza con su request id, costo y duración (sin datos personales), el equipo tiene un resumen en `/observabilidad`, hay un set de evals con casos de red team que se corre con `npm run evals`, los ajustes de stock esperan la aprobación de una persona y el asistente tiene un límite de preguntas por minuto y por IP. Punto de partida: rama `modulo-07`. Código final: rama `modulo-08`, con 121 tests pasando (38 nuevos). Duración total: unos 91 minutos.
 
 **Aprobación humana antes de ajustar stock.**
 

@@ -1,6 +1,6 @@
 # Módulo 6 · Agentes en producción
 
-Al terminar, el asistente recuerda la conversación sin gastar tokens de más, hace tareas largas en segundo plano con progreso visible, la vectorización sobrevive a caídas del proveedor y hay un tope diario de gasto. Código final: rama `modulo-06` (parte de `modulo-05b`), con 74 tests pasando (53 del módulo 5b + 9 nuevos). Duración total: unos 80 minutos.
+Al terminar, el asistente recuerda la conversación sin gastar tokens de más, hace tareas largas en segundo plano con progreso visible, la vectorización sobrevive a caídas del proveedor y hay un tope diario de gasto. Código final: rama `modulo-06` (parte de `modulo-05b`), con 74 tests pasando (61 del módulo 5b + 13 nuevos). Duración total: unos 80 minutos.
 
 ## Tareas en segundo plano con BullMQ
 
