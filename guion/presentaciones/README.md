@@ -4,7 +4,7 @@ Láminas de apoyo para los videos: abren y cierran cada lección y muestran los 
 
 | Carpeta | Para | Láminas | Artefacto |
 | --- | --- | --- | --- |
-| `video-mcp/` | Video gratis · Tu API NestJS como servidor MCP | 13 | https://claude.ai/artifact/6VH4Ket11S6g645LHj5bLj |
+| `video-mcp/` | Tu API NestJS como servidor MCP | 13 | https://claude.ai/artifact/6VH4Ket11S6g645LHj5bLj |
 | `modulo-01/` | Módulo 1 · Cuándo usar IA en un backend | 27 | https://claude.ai/artifact/GWCLR9PEsMz1mFuY7ufMoL |
 | `modulo-02/` | Módulo 2 · Una capa de LLM inyectable | 33 | https://claude.ai/artifact/44Pstvk6SSqzBq5og1GKqi |
 | `modulo-03/` | Módulo 3 · Salida estructurada | 30 | https://claude.ai/artifact/Tg3bfEjfZuPr7KYpPtxBUu |
